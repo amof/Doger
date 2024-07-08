@@ -39,6 +39,11 @@ InventoryPage::InventoryPage(QWidget *parent)
         inventoryTableView.filter(string);
     });
 
+
+    connect(ui->itemDetailView, &ItemDetails::dbOperationPerformed, this, [=]{
+        inventoryTableView.fetchData();
+        ui->itemDetailView->setVisible(false);
+    });
     // Set the item detail
 }
 

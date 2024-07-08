@@ -13,7 +13,18 @@ ItemDetails::ItemDetails(QWidget *parent)
     updateBrandsCategories();
 
     connect(ui->btn_add, &QPushButton::clicked, this, [=]{
-        GearItemModel().NewGearItem(gearItem);
+        GearItemModel().newGearItem(gearItem);
+        emit dbOperationPerformed();
+    });
+
+    connect(ui->btn_update, &QPushButton::clicked, this, [=]{
+        GearItemModel().updateGearItem(gearItem);
+        emit dbOperationPerformed();
+    });
+
+    connect(ui->btn_delete, &QPushButton::clicked, this, [=]{
+        GearItemModel().deleteGearItem(gearItem->getId());
+        emit dbOperationPerformed();
     });
 }
 
@@ -25,12 +36,20 @@ ItemDetails::~ItemDetails()
 void ItemDetails::setItem(GearItem *item)
 {
     gearItem = item;
+    ui->btn_add->hide();
+    ui->btn_update->show();
+    ui->btn_delete->show();
     updateView();
 }
 
 void ItemDetails::newItem()
 {
     gearItem = new GearItem();
+    gearItem->setCategory(categories.at(0));
+    gearItem->setBrand(brands.at(0));
+    ui->btn_update->hide();
+    ui->btn_add->show();
+    ui->btn_delete->hide();
     updateView();
 }
 
@@ -93,15 +112,8 @@ void ItemDetails::updateView()
         ui->wishList->setCheckState(Qt::Checked);
     ui->purchaseDate->setDate(gearItem->getPurchaseDate());
 
-    if(gearItem->getCategory() == NULL)
-        ui->category->setCurrentIndex(0);
-    else
-        ui->category->setCurrentText(gearItem->getCategory()->getName());
-
-    if(gearItem->getBrand() == NULL)
-        ui->brand->setCurrentIndex(0);
-    else
-        ui->brand->setCurrentText(gearItem->getBrand()->getName());
+    ui->category->setCurrentText(gearItem->getCategory()->getName());
+    ui->brand->setCurrentText(gearItem->getBrand()->getName());
 }
 
 void ItemDetails::updateBrandsCategories()

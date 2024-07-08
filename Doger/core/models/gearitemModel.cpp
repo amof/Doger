@@ -1,5 +1,7 @@
 #include "gearitemModel.h"
 #include "qsqlquery.h"
+#include <QMessageBox>
+#include <QSqlError>
 
 GearItemModel::GearItemModel() {}
 
@@ -48,7 +50,7 @@ QVector<GearItem *> GearItemModel::getGearItems()
 }
 
 
-void GearItemModel::NewGearItem(GearItem * gearItem)
+void GearItemModel::newGearItem(GearItem *gearItem)
 {
     QSqlQuery query;
     query.prepare("INSERT INTO GearItems (id_category, id_brand, name, weight, quantity, purchaseDate, purchasePrice, wishList, urlManufacturer, note)"
@@ -69,7 +71,7 @@ void GearItemModel::NewGearItem(GearItem * gearItem)
     query.exec();
 }
 
-void GearItemModel::UpdateGearItem(GearItem * gearItem)
+void GearItemModel::updateGearItem(GearItem *gearItem)
 {
     QSqlQuery query;
     query.prepare("UPDATE GearItems "
@@ -100,11 +102,11 @@ void GearItemModel::UpdateGearItem(GearItem * gearItem)
     query.exec();
 }
 
-void GearItemModel::deleteGearItem(qint64 id)
+void GearItemModel::deleteGearItem(qint32 id)
 {
     QSqlQuery query;
     query.prepare("DELETE FROM GearItems WHERE id_item=:id;");
     query.bindValue(":id", id);
 
-    query.exec();
+    if(!query.exec()) qDebug()<<"Error when deleting gear item: "<< query.lastError();
 }

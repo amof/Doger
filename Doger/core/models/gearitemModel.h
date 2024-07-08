@@ -12,9 +12,9 @@ public:
      * @return
      */
     static QVector<GearItem *> getGearItems();
-    static void deleteGearItem(qint64 id);
-    void UpdateGearItem(GearItem *gearItem);
-    void NewGearItem(GearItem *gearItem);
+    static void deleteGearItem(qint32 id);
+    static void updateGearItem(GearItem *gearItem);
+    static void newGearItem(GearItem *gearItem);
 };
 
 #endif // GEARITEMMODEL_H

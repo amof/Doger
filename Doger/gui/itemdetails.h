@@ -18,6 +18,10 @@ public:
     void setItem(GearItem *item);
     void updateBrandsCategories();
     void newItem();
+
+signals:
+    void dbOperationPerformed();
+
 private:
     Ui::ItemDetails *ui;
     GearItem *gearItem;
