@@ -105,3 +105,13 @@ def test_reports_error_statuses(site):
 
     with pytest.raises(f.FetchError, match="404"):
         f.fetch(base + "/missing", max_bytes=1000)
+
+
+@pytest.mark.parametrize("status", [401, 403, 429])
+def test_sites_that_refuse_automatic_requests_get_a_clear_message(site, status):
+    base, routes = site
+    routes["/shop"] = (status, {"Content-Type": "text/html"}, b"blocked")
+
+    with pytest.raises(f.FetchError, match="refuses automatic requests") as exc:
+        f.fetch(base + "/shop", max_bytes=1000)
+    assert "Fill in the details by hand" in str(exc.value)

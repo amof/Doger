@@ -86,6 +86,10 @@ def fetch(url, *, max_bytes, timeout=8, accept="*/*"):
             if response.status in (301, 302, 303, 307, 308) and response.getheader("Location"):
                 url = urljoin(url, response.getheader("Location"))
                 continue
+            if response.status in (401, 403, 429):
+                site = (parts.hostname or "").removeprefix("www.")
+                raise FetchError(f"{site} refuses automatic requests (it answered {response.status}), "
+                                 "so Doger can't read this page. Fill in the details by hand.")
             if response.status != 200:
                 raise FetchError(f"The site answered {response.status}.")
             length = response.getheader("Content-Length")
