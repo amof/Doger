@@ -3,11 +3,19 @@
 {% block content %}
 <form class="card card-pad" method="post" style="max-width:480px;margin:40px auto;display:grid;gap:12px">
   {% csrf_token %}
+  {% if used %}
+  <h1>{{ item.name }} can't be deleted</h1>
+  <p class="muted" style="margin:0">It went on a Done Trek, so it is part of your history and Usage. If you sold, broke or lost it, set its status to <b>Retired</b>: it leaves your inventory but keeps its history.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <a class="btn btn-primary" href="{% url 'gear:item_edit' item.pk %}">Back to {{ item.name }}</a>
+  </div>
+  {% else %}
   <h1>Delete {{ item.name }}?</h1>
   <p class="muted" style="margin:0">Deleting is for Gear Items entered by mistake. If you sold, broke or lost it, set its status to <b>Retired</b> instead: it then keeps its history.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end">
     <a class="btn btn-ghost" href="{% url 'gear:item_edit' item.pk %}">Cancel</a>
     <button type="submit" class="btn" style="color:var(--danger);border-color:var(--danger)">Delete</button>
   </div>
+  {% endif %}
 </form>
 {% endblock %}

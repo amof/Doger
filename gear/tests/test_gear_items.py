@@ -95,7 +95,9 @@ def test_inventory_tiles(signed_in, make_item):
     html = signed_in.get("/").content.decode()
     tiles = signed_in.get("/").context["tiles"]
 
-    assert tiles == {"count": 2, "wishlist": 0, "weight_grams": 898, "value": Decimal("288.00")}
+    assert {k: tiles[k] for k in ("count", "wishlist", "weight_grams", "value")} == {
+        "count": 2, "wishlist": 0, "weight_grams": 898, "value": Decimal("288.00")}
+    assert tiles["done"] == {"count": 0, "nights": 0, "km": 0}
     assert "898 g" in html and "€288" in html
 
 

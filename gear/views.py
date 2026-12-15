@@ -5,6 +5,7 @@ from django.urls import reverse
 
 from .forms import GearItemForm
 from .models import GearItem
+from .usage import done_treks_summary, usage_by_gear_item, was_on_a_done_trek
 
 
 def inventory(request):
@@ -12,6 +13,9 @@ def inventory(request):
     user = request.user
     categories = list(user.categories.all())
     all_items = list(user.gear_items.select_related("category").prefetch_related("labels"))
+    usage = usage_by_gear_item(user)
+    for i in all_items:
+        i.usage = usage.get(i.pk)
 
     status = request.GET.get("status", GearItem.Status.OWNED)
     if status not in GearItem.Status.values:
@@ -58,6 +62,7 @@ def inventory(request):
             "wishlist": sum(1 for i in all_items if i.status == GearItem.Status.WISHLIST),
             "weight_grams": sum(i.total_weight_grams for i in owned),
             "value": sum((i.price or 0) * i.quantity_owned for i in owned),
+            "done": done_treks_summary(user),
         },
     }
     return render(request, "gear/inventory.html", context)
@@ -94,6 +99,12 @@ def item_edit(request, pk):
 def item_delete(request, pk):
     """Delete a Gear Item entered by mistake (retiring is for gear you no longer have)."""
     item = get_object_or_404(GearItem, pk=pk, owner=request.user)
+    if was_on_a_done_trek(item):
+        # Usage is history: gear that went on a Done Trek can only be retired (ticket 15).
+        if request.method == "POST":
+            messages.error(request, f"{item.name} went on a Done Trek, so it can't be deleted. Retire it instead.")
+            return redirect("gear:item_edit", pk=pk)
+        return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item, "used": True})
     if request.method == "POST":
         name = item.name
         item.delete()

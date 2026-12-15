@@ -81,7 +81,8 @@ def test_tiles_count_owned_gear_only(signed_in, make_item):
 
     tiles = signed_in.get("/").context["tiles"]
 
-    assert tiles == {"count": 1, "wishlist": 1, "weight_grams": 800, "value": Decimal("300")}
+    assert {k: tiles[k] for k in ("count", "wishlist", "weight_grams", "value")} == {
+        "count": 1, "wishlist": 1, "weight_grams": 800, "value": Decimal("300")}
 
 
 def test_badges_mark_wishlist_and_retired_gear(signed_in, make_item):
