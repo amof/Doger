@@ -15,7 +15,7 @@
     Doger
   </a>
   <nav class="nav" aria-label="Main">
-    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>Pack Lists</a>{% endblock %}{% endif %}
+    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>Pack Lists</a><a href="{% url 'packing:treks' %}"{% if nav == "treks" %} aria-current="page"{% endif %}>Treks</a>{% endblock %}{% endif %}
   </nav>
   <div class="topbar-right">
     {% if user.is_authenticated %}

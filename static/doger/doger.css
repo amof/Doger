@@ -492,3 +492,9 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
 .list-grid > * { min-width: 0; }
 .list-grid > aside { grid-template-columns: minmax(0, 1fr); }
 .share-box { min-width: 0; }
+
+.hide-packed-scope.hiding .check-row.is-checked { display: none; }
+@media (max-width: 640px) {
+  .check-row { padding: 8px 12px; gap: 10px; }
+  .check-row .thumb { width: 32px; height: 32px; font-size: 14px; }
+}

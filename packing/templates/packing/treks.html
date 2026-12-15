@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load doger_units %}
+{% block title %}Treks{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow">
+    <h1>Treks</h1>
+    <p class="muted">Outings you plan and the ones you did. Only Done Treks count toward Usage.</p>
+  </div>
+</div>
+
+<section class="card" style="margin-bottom:16px">
+  <table class="gear">
+    <thead><tr><th>Trek</th><th class="hide-sm">Dates</th><th class="r">Nights</th><th class="r hide-sm">Distance</th></tr></thead>
+    <tbody>
+      <tr class="cat-head"><td colspan="4">Planned · {{ planned|length }}</td></tr>
+      {% for t in planned %}{% include "packing/_trek_row.html" %}{% empty %}<tr><td colspan="4" class="muted">No Planned Treks.</td></tr>{% endfor %}
+      <tr class="cat-head"><td colspan="4">Done · {{ done|length }}</td></tr>
+      {% for t in done %}{% include "packing/_trek_row.html" %}{% empty %}<tr><td colspan="4" class="muted">No Done Treks yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<details class="card card-pad" style="max-width:640px"{% if open_form or not planned and not done %} open{% endif %}>
+  <summary style="cursor:pointer;font-weight:600">New Trek</summary>
+  <form method="post" style="display:grid;gap:12px;margin-top:12px">
+    {% csrf_token %}
+    <div class="fields">
+      {% include "gear/_field.html" with field=form.name span=6 %}
+      {% include "gear/_field.html" with field=form.start_date span=2 %}
+      {% include "gear/_field.html" with field=form.end_date span=2 %}
+      {% include "gear/_field.html" with field=form.distance_km span=2 suffix="km" %}
+      {% include "gear/_field.html" with field=form.source span=6 %}
+    </div>
+    <p class="muted small" style="margin:0">Entries are copied, so changing the Pack List later does not change this Trek. Retired gear is left out.</p>
+    <div><button class="btn btn-primary" type="submit">Start Trek</button></div>
+  </form>
+</details>
+{% endblock %}

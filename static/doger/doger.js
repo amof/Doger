@@ -160,3 +160,9 @@ document.addEventListener("click", async (e) => {
   catch { window.prompt("Copy this link:", btn.dataset.copy); }
   setTimeout(() => { btn.textContent = "Copy"; }, 1500);
 });
+
+// "Hide packed" on the Trek checklist: remembered while the page is open, also across htmx swaps.
+document.addEventListener("change", (e) => {
+  if (!e.target.matches("[data-hide-packed]")) return;
+  document.querySelector(".hide-packed-scope")?.classList.toggle("hiding", e.target.checked);
+});

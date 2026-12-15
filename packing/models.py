@@ -64,3 +64,60 @@ class PackListEntry(EntryBase):
         constraints = [
             models.CheckConstraint(condition=~Q(worn=True, consumable=True), name="packlist_entry_worn_xor_consumable"),
         ]
+
+
+class Trek(models.Model):
+    """A dated outing with its own Entries, copied from a Pack List or started empty (ADR 0001)."""
+
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Planned"
+        DONE = "done", "Done"
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="treks")
+    name = models.CharField(max_length=120)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    distance_km = models.DecimalField("distance (km)", max_digits=7, decimal_places=1, null=True, blank=True,
+                                      validators=[MinValueValidator(0)])
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PLANNED)
+    source_pack_list = models.ForeignKey(PackList, on_delete=models.SET_NULL, null=True, blank=True,
+                                         related_name="treks", help_text="For information only.")
+    done_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-start_date", "-pk"]
+        constraints = [
+            models.CheckConstraint(condition=Q(end_date__gte=models.F("start_date")), name="trek_ends_after_it_starts"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def nights(self):
+        return (self.end_date - self.start_date).days
+
+    @property
+    def is_done(self):
+        return self.status == self.Status.DONE
+
+
+class TrekEntry(EntryBase):
+    trek = models.ForeignKey(Trek, on_delete=models.CASCADE, related_name="entries")
+    packed = models.BooleanField(default=False)
+    # Set when the Trek is marked Done (ticket 14, ADR 0001).
+    frozen_weight_grams = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name_plural = "trek entries"
+        constraints = [
+            models.CheckConstraint(condition=~Q(worn=True, consumable=True), name="trek_entry_worn_xor_consumable"),
+        ]
+
+    def weight_grams(self):
+        if self.frozen_weight_grams is not None:
+            return self.frozen_weight_grams * self.quantity
+        return super().weight_grams()

@@ -17,6 +17,7 @@
   </div>
   <form method="post" action="{% url 'packing:duplicate' pack_list.pk %}">{% csrf_token %}<button class="btn" type="submit">Duplicate</button></form>
   <a class="btn btn-ghost" href="{% url 'packing:delete' pack_list.pk %}" style="color:var(--danger)">Delete…</a>
+  <a class="btn btn-primary" href="{% url 'packing:treks' %}?from={{ pack_list.pk }}">Start a Trek from this list</a>
 </div>
 {% include "packing/_editor.html" %}
 {% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ trek.name }}{% endblock %}
+{% block content %}
+<div class="trek">
+  <a href="{% url 'packing:treks' %}" class="muted small" style="text-decoration:none">← Treks</a>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap">
+    <h1>{{ trek.name }}</h1>
+    <span class="badge {% if trek.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ trek.get_status_display }}</span>
+  </div>
+  <div class="trek-meta">
+    <span>📅 {{ trek.start_date|date:"j M Y" }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:"j M Y" }}{% endif %} · <b>{{ trek.nights }} night{{ trek.nights|pluralize }}</b></span>
+    {% if trek.distance_km is not None %}<span>🥾 {{ trek.distance_km }} km</span>{% endif %}
+    {% if trek.source_pack_list %}<span>From Pack List <a href="{% url 'packing:edit' trek.source_pack_list.pk %}">{{ trek.source_pack_list.name }}</a></span>{% endif %}
+  </div>
+
+  {% block trek_body %}
+  <div class="hide-packed-scope">
+    {% include "packing/_checklist.html" %}
+  </div>
+  <div class="bottom-bar card" style="margin-top:12px;border-radius:var(--radius);flex-wrap:wrap">
+    <label class="muted small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hide-packed> Hide packed</label>
+    <span style="flex:1"></span>
+    <a class="btn" href="{% url 'packing:trek_entries' trek.pk %}">Edit Entries</a>
+    {% block done_button %}{% endblock %}
+  </div>
+  {% endblock %}
+
+  <details class="card card-pad" style="margin-top:16px">
+    <summary style="cursor:pointer;font-weight:600">Trek details</summary>
+    <form method="post" style="display:grid;gap:12px;margin-top:12px">
+      {% csrf_token %}
+      <div class="fields">
+        {% include "gear/_field.html" with field=form.name span=6 %}
+        {% include "gear/_field.html" with field=form.start_date span=2 %}
+        {% include "gear/_field.html" with field=form.end_date span=2 %}
+        {% include "gear/_field.html" with field=form.distance_km span=2 suffix="km" %}
+        {% include "gear/_field.html" with field=form.notes span=6 %}
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-ghost" href="{% url 'packing:trek_delete' trek.pk %}" style="margin-left:auto;color:var(--danger)">Delete Trek…</a></div>
+    </form>
+  </details>
+</div>
+{% endblock %}

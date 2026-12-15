@@ -3,13 +3,15 @@
 from django import forms
 from django.contrib import messages
 from django.db import transaction
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from gear.models import GearItem
 
-from .models import PackList, PackListEntry
+from .models import PackList, PackListEntry, Trek
 from .weights import group_by_category, summarize
 
 
@@ -38,14 +40,33 @@ def pack_list_index(request):
     return render(request, "packing/index.html", {"nav": "lists", "lists": lists, "form": form})
 
 
-def _editor_context(request, pack_list):
-    entries = _entries(pack_list)
+def _container(request, kind, pk):
+    """The Pack List or Trek whose Entries are edited; a Done Trek can no longer be edited."""
+    if kind == "trek":
+        trek = get_object_or_404(Trek, pk=pk, owner=request.user)
+        if trek.is_done:
+            raise PermissionDenied("A Done Trek can no longer be edited.")
+        return trek
+    return get_object_or_404(PackList, pk=pk, owner=request.user)
+
+
+def _entry(request, kind, pk, entry_pk):
+    container = _container(request, kind, pk)
+    return container, get_object_or_404(container.entries, pk=entry_pk)
+
+
+def _editor_context(request, container, kind="list"):
+    entries = list(container.entries.select_related("gear_item__category"))
     user = request.user
     addable = (user.gear_items.exclude(status=GearItem.Status.RETIRED)
                .select_related("category").order_by("category__position", "name"))
     return {
-        "nav": "lists",
-        "pack_list": pack_list,
+        "nav": "treks" if kind == "trek" else "lists",
+        "kind": kind,
+        "container": container,
+        "pack_list": container if kind == "list" else None,
+        "trek": container if kind == "trek" else None,
+        "entries_url": reverse("packing:trek_entry_add" if kind == "trek" else "packing:entry_add", args=[container.pk]),
         "groups": group_by_category(entries, user.categories.all()),
         "summary": summarize(entries),
         "addable": addable,
@@ -56,9 +77,15 @@ def _editor_context(request, pack_list):
     }
 
 
-def _render_editor(request, pack_list):
-    template = "packing/_editor.html" if request.headers.get("HX-Request") else "packing/edit.html"
-    return render(request, template, _editor_context(request, pack_list))
+def _render_editor(request, container, kind="list"):
+    if request.headers.get("HX-Request"):
+        template = "packing/_editor.html"
+    else:
+        template = "packing/trek_entries.html" if kind == "trek" else "packing/edit.html"
+    context = _editor_context(request, container, kind)
+    if kind == "list" and template == "packing/edit.html":
+        context["form"] = PackListForm(instance=container)
+    return render(request, template, context)
 
 
 def pack_list_edit(request, pk):
@@ -77,36 +104,36 @@ def pack_list_edit(request, pk):
 
 
 @require_POST
-def entry_add(request, pk):
-    pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
+def entry_add(request, pk, kind="list"):
+    container = _container(request, kind, pk)
     item = get_object_or_404(request.user.gear_items, pk=request.POST.get("gear_item"))
     if item.status == GearItem.Status.RETIRED:
-        return HttpResponseBadRequest("Retired Gear Items cannot be added to a Pack List.")
-    pack_list.entries.create(gear_item=item, quantity=1)
-    pack_list.save(update_fields=["updated_at"])
-    return _render_editor(request, pack_list)
+        return HttpResponseBadRequest("Retired Gear Items cannot be added.")
+    container.entries.create(gear_item=item, quantity=1)
+    return _render_editor(request, container, kind)
 
 
 @require_POST
-def entries_add_label(request, pk):
+def entries_add_label(request, pk, kind="list"):
     """Add every non-retired Gear Item with a Label that is not in the list yet (ticket 11)."""
-    pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
+    container = _container(request, kind, pk)
     label = get_object_or_404(request.user.labels, name=request.POST.get("label", ""))
-    present = set(pack_list.entries.values_list("gear_item_id", flat=True))
+    present = set(container.entries.values_list("gear_item_id", flat=True))
     to_add = [i for i in label.gear_items.exclude(status=GearItem.Status.RETIRED).order_by("name")
               if i.pk not in present]
-    PackListEntry.objects.bulk_create(PackListEntry(pack_list=pack_list, gear_item=i) for i in to_add)
+    for i in to_add:
+        container.entries.create(gear_item=i)
     if to_add:
         names = ", ".join(i.name for i in to_add)
         request.editor_notice = f"Added {len(to_add)} Gear Item{'s' if len(to_add) > 1 else ''} labelled #{label.name}: {names}."
     else:
         request.editor_notice = f"Every Gear Item labelled #{label.name} is already in this list."
-    return _render_editor(request, pack_list)
+    return _render_editor(request, container, kind)
 
 
 @require_POST
-def entry_update(request, pk, entry_pk):
-    entry = get_object_or_404(PackListEntry, pk=entry_pk, pack_list__pk=pk, pack_list__owner=request.user)
+def entry_update(request, pk, entry_pk, kind="list"):
+    container, entry = _entry(request, kind, pk, entry_pk)
     if "quantity" in request.POST:
         try:
             entry.quantity = max(1, int(request.POST["quantity"]))
@@ -118,15 +145,14 @@ def entry_update(request, pk, entry_pk):
     elif toggle == "consumable":
         entry.consumable, entry.worn = not entry.consumable, False
     entry.save()
-    return _render_editor(request, entry.pack_list)
+    return _render_editor(request, container, kind)
 
 
 @require_POST
-def entry_remove(request, pk, entry_pk):
-    entry = get_object_or_404(PackListEntry, pk=entry_pk, pack_list__pk=pk, pack_list__owner=request.user)
-    pack_list = entry.pack_list
+def entry_remove(request, pk, entry_pk, kind="list"):
+    container, entry = _entry(request, kind, pk, entry_pk)
     entry.delete()
-    return _render_editor(request, pack_list)
+    return _render_editor(request, container, kind)
 
 
 @require_POST

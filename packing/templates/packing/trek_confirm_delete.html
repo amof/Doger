@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ trek.name }}{% endblock %}
+{% block content %}
+<form class="card card-pad" method="post" style="max-width:480px;margin:40px auto;display:grid;gap:12px">
+  {% csrf_token %}
+  <h1>Delete {{ trek.name }}?</h1>
+  <p class="muted" style="margin:0">{% if trek.is_done %}It no longer counts toward the Usage of its Gear Items.{% else %}Its Entries and checklist are deleted.{% endif %} Your Gear Items and Pack Lists are not affected.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <a class="btn btn-ghost" href="{% url 'packing:trek' trek.pk %}">Cancel</a>
+    <button type="submit" class="btn" style="color:var(--danger);border-color:var(--danger)">Delete</button>
+  </div>
+</form>
+{% endblock %}
