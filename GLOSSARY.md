@@ -1,0 +1,73 @@
+# MyGear
+
+A self-hosted inventory of a hiker's trekking gear: what they own, what they pack for an outing, and how much each piece gets used.
+
+## Language
+
+### Gear
+
+**User**:
+A person who signs in to MyGear; each User owns their own Gear, Pack Lists and Treks, private to them.
+_Avoid_: Account, member
+
+**Gear Item**:
+A physical piece of equipment a User owns, such as a tent, a stove or a jacket.
+_Avoid_: Item, product, equipment, stuff
+
+**Category**:
+A User-editable group that each Gear Item is filed under, such as Shelter or Kitchen; it belongs to the Gear Item, not to a Pack List.
+_Avoid_: Type, section
+
+**Label**:
+A free-form tag a User puts on Gear Items to mark a facet that cuts across Categories, such as "winter" or "rain"; a Gear Item may have any number of Labels, and Labels never affect weight totals.
+_Avoid_: Tag, category
+
+**Owned**:
+The status of a Gear Item the User currently has.
+
+**Wishlist**:
+The status of a Gear Item the User is considering buying; it can be put in a Pack List to see its effect on weight.
+_Avoid_: Desired
+
+**Retired**:
+The status of a Gear Item the User no longer has (sold, broken, lost); it stays in Trek history but is out of the inventory.
+_Avoid_: Archived, deleted
+
+**Usage**:
+How much a Gear Item has been used, counted only from Done Treks: number of Treks, nights out, and distance.
+
+### Packing
+
+**Pack List**:
+A reusable template listing the Gear Items to bring for a kind of outing, such as "Summer 3-day solo".
+_Avoid_: Gear list, checklist, loadout
+
+**Trek**:
+A dated outing with its own Entries, either started empty or copied from a Pack List, after which the two are independent.
+_Avoid_: Trip, hike, list
+
+**Planned**:
+The status of a Trek not done yet; its Entries serve as a packing checklist.
+
+**Done**:
+The status of a Trek that happened; only Done Treks count toward Usage.
+
+**Entry**:
+One line of a Pack List or Trek: a Gear Item, how many of it are taken, and whether it is Worn or Consumable; the same Gear Item may have several Entries in one list (one pair of socks Worn, two packed).
+_Avoid_: Line item, row
+
+**Base Weight**:
+The weight of everything carried in the pack that is neither Worn nor Consumable.
+_Avoid_: Pack weight, dry weight
+
+**Worn**:
+Said of an entry in a Pack List or Trek carried on the body rather than in the pack; the same Gear Item may be Worn on one Trek and packed on another.
+_Avoid_: Self, on body
+
+**Consumable**:
+Said of an entry in a Pack List or Trek that is used up during the outing, such as food, fuel or water.
+_Avoid_: Disposable
+
+**Share Link**:
+A read-only public link to a Pack List or Trek that anyone can open without signing in; it never shows prices or notes and can be revoked.
+_Avoid_: Public list, export
