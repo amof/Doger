@@ -476,3 +476,7 @@ table.gear tbody tr.row { cursor: default; }
 
 img.thumb { object-fit: cover; padding: 0; }
 span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
+
+/* ---------- autofill ---------- */
+.autofill-note.is-error { background: var(--warn-bg); }
+.image-drop.is-autofilled { border-color: var(--autofill-border); border-style: solid; }

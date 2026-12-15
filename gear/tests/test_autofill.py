@@ -1,0 +1,190 @@
+"""Ticket 09: reading product pages and the "Fetch details" flow."""
+
+import io
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from django.core.files.storage import default_storage
+from PIL import Image
+
+from gear import autofill_views
+from gear.autofill import extract
+from gear.fetch import Fetched, FetchError
+
+PRODUCT = {
+    "@context": "https://schema.org", "@type": "Product", "name": "Microlight Alpine Jacket",
+    "brand": {"@type": "Brand", "name": "Rab"}, "image": ["/img/microlight.jpg"],
+    "weight": {"@type": "QuantitativeValue", "value": "390", "unitCode": "GRM"},
+    "offers": {"@type": "Offer", "price": "260.00", "priceCurrency": "EUR"},
+}
+
+
+def page(ld=None, head=""):
+    script = f'<script type="application/ld+json">{json.dumps(ld)}</script>' if ld else ""
+    return f"<html><head><title>Shop · page</title>{head}{script}</head><body></body></html>"
+
+
+def test_reads_json_ld_product():
+    found = extract(page(PRODUCT), "https://www.rab.equipment/eu/microlight")
+
+    assert found == {
+        "name": "Microlight Alpine Jacket", "brand": "Rab", "weight_grams": 390, "price": Decimal("260.00"),
+        "currency": "EUR", "image_url": "https://www.rab.equipment/img/microlight.jpg", "source": "rab.equipment",
+    }
+
+
+@pytest.mark.parametrize("weight, grams", [
+    ({"value": 0.79, "unitCode": "KGM"}, 790), ({"value": "28", "unitText": "oz"}, 794),
+    ("390 g", 390), ("Weight: 1,2 kg", 1200), ({"value": 12, "unitCode": "XYZ"}, None),
+])
+def test_weight_units(weight, grams):
+    assert extract(page({**PRODUCT, "weight": weight}), "https://x.org/")["weight_grams"] == grams
+
+
+def test_finds_the_product_inside_a_graph_and_offer_lists():
+    ld = {"@graph": [{"@type": "WebPage"}, {**PRODUCT, "@type": ["Product"],
+          "offers": [{"@type": "AggregateOffer", "lowPrice": 249, "priceCurrency": "EUR"}]}]}
+
+    found = extract(page(ld), "https://x.org/")
+
+    assert found["name"] == "Microlight Alpine Jacket" and found["price"] == Decimal("249")
+
+
+def test_falls_back_to_opengraph_and_the_title():
+    head = ('<meta property="og:title" content="X-Mid 1 Tent"><meta property="og:image" content="https://cdn.x.org/xmid.jpg">'
+            '<meta property="product:price:amount" content="260"><meta property="product:price:currency" content="USD">'
+            '<meta property="product:brand" content="Durston">')
+
+    found = extract(page(head=head), "https://durstongear.com/x-mid")
+
+    assert (found["name"], found["brand"], found["price"], found["currency"]) == ("X-Mid 1 Tent", "Durston", Decimal("260"), "USD")
+    assert found["image_url"] == "https://cdn.x.org/xmid.jpg"
+    assert extract(page(), "https://x.org/")["name"] == "Shop · page"
+
+
+def test_broken_json_ld_is_ignored():
+    html = '<html><head><title>T</title><script type="application/ld+json">{not json</script></head></html>'
+
+    assert extract(html, "https://x.org/")["name"] == "T"
+
+
+# --- the "Fetch details" endpoint --------------------------------------------------------------
+
+def jpeg_bytes():
+    buf = io.BytesIO()
+    Image.new("RGB", (1600, 1200), (200, 60, 30)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+@pytest.fixture(autouse=True)
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return settings.MEDIA_ROOT
+
+
+@pytest.fixture
+def web(monkeypatch):
+    """Fake internet: URL → Fetched or FetchError."""
+    pages = {}
+
+    def fake_fetch(url, **kwargs):
+        result = pages.get(url)
+        if isinstance(result, Exception) or result is None:
+            raise result or FetchError("The site answered 404.")
+        return result
+
+    monkeypatch.setattr(autofill_views, "fetch", fake_fetch)
+    return pages
+
+
+@pytest.fixture
+def rab(web):
+    web["https://www.rab.equipment/eu/microlight"] = Fetched(
+        "https://www.rab.equipment/eu/microlight", "text/html", page(PRODUCT).encode())
+    web["https://www.rab.equipment/img/microlight.jpg"] = Fetched(
+        "https://www.rab.equipment/img/microlight.jpg", "image/jpeg", jpeg_bytes())
+    return web
+
+
+pytestmark = pytest.mark.django_db
+
+
+def test_fetch_details_returns_the_fields_and_an_image(signed_in, rab):
+    response = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"})
+
+    data = response.json()
+    assert data["fields"] == {"name": "Microlight Alpine Jacket", "brand": "Rab", "weight": "390", "price": "260.00",
+                              "product_url": "https://www.rab.equipment/eu/microlight"}
+    assert data["source"] == "rab.equipment"
+    assert len(data["image_token"]) == 32
+    preview = signed_in.get(f"/gear/autofill/image/{data['image_token']}/")
+    assert preview.status_code == 200 and preview["Content-Type"] == "image/webp"
+
+
+def test_weights_come_back_in_the_users_units(signed_in, hiker, rab):
+    hiker.units = "imperial"
+    hiker.save()
+
+    data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
+
+    assert data["fields"]["weight"] == "13.8"
+
+
+def test_a_price_in_another_currency_is_left_out(signed_in, hiker, rab):
+    hiker.currency = "USD"
+    hiker.save()
+
+    data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
+
+    assert "price" not in data["fields"]
+    assert "EUR" in data["notes"][0]
+
+
+def test_fetch_errors_are_reported(signed_in, web):
+    web["https://intranet.lan/"] = FetchError("intranet.lan is not a public internet address.")
+
+    response = signed_in.post("/gear/autofill/", {"url": "https://intranet.lan/"})
+
+    assert response.status_code == 422
+    assert "not a public" in response.json()["error"]
+
+
+def test_a_non_html_address_is_refused(signed_in, web):
+    web["https://x.org/file.pdf"] = Fetched("https://x.org/file.pdf", "application/pdf", b"%PDF")
+
+    assert signed_in.post("/gear/autofill/", {"url": "https://x.org/file.pdf"}).status_code == 422
+
+
+def test_saving_attaches_the_fetched_image_and_cleans_up(signed_in, hiker, rab, media):
+    data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
+
+    signed_in.post("/gear/new/", {**data["fields"], "category": hiker.categories.get(name="Clothing").pk,
+                                  "quantity_owned": 1, "fetched_image": data["image_token"]})
+
+    item = hiker.gear_items.get()
+    assert item.weight_grams == 390 and item.price == Decimal("260.00") and item.brand == "Rab"
+    with Image.open(item.image.path) as img:
+        assert img.format == "WEBP"
+    assert not default_storage.exists(autofill_views.tmp_image_name(hiker, data["image_token"]))
+
+
+def test_another_users_fetched_image_cannot_be_used_or_seen(signed_in, client, hiker, other, rab):
+    data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
+    client.force_login(other)
+
+    assert client.get(f"/gear/autofill/image/{data['image_token']}/").status_code == 404
+    response = client.post("/gear/new/", {"name": "Mine", "category": other.categories.first().pk, "weight": 1,
+                                          "quantity_owned": 1, "fetched_image": data["image_token"]})
+    assert "fetched_image" in response.context["form"].errors
+
+
+def test_an_image_that_is_not_an_image_is_skipped(signed_in, web):
+    web["https://x.org/p"] = Fetched("https://x.org/p", "text/html", page({**PRODUCT, "image": "https://x.org/i"}).encode())
+    web["https://x.org/i"] = Fetched("https://x.org/i", "image/jpeg", b"not really")
+
+    data = signed_in.post("/gear/autofill/", {"url": "https://x.org/p"}).json()
+
+    assert data["image_token"] == ""
+    assert any("image" in n for n in data["notes"])

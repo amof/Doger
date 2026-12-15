@@ -33,6 +33,8 @@ class GearItemForm(forms.ModelForm):
     new_image = forms.FileField(label="Photo", required=False,
                                 widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
     remove_image = forms.BooleanField(label="Remove the photo", required=False)
+    # Token of an image found by "Fetch details" (ticket 09).
+    fetched_image = forms.RegexField(regex=r"^[0-9a-f]{32}$", required=False, widget=forms.HiddenInput)
 
     field_order = ["name", "brand", "model", "category", "weight", "quantity_owned"]
 
@@ -69,11 +71,31 @@ class GearItemForm(forms.ModelForm):
         names = [normalise_label(part) for part in self.cleaned_data["labels_text"].split(",")]
         return list(dict.fromkeys(n for n in names if n))
 
+    def clean_fetched_image(self):
+        from django.core.files.storage import default_storage
+
+        from .autofill_views import tmp_image_name
+
+        token = self.cleaned_data.get("fetched_image")
+        if token and not default_storage.exists(tmp_image_name(self.owner, token)):
+            raise forms.ValidationError("The fetched image has expired; fetch the details again.")
+        return token
+
     def save(self, commit=True):
         self.instance.owner = self.owner
         self.instance.weight_grams = u.to_grams(self.cleaned_data["weight"], self.units)
         old_image = self.instance.image.name if self.instance.pk else ""
         new_image = self.cleaned_data.get("new_image")
+        fetched_name = None
+        if not new_image and self.cleaned_data.get("fetched_image"):
+            from django.core.files.base import ContentFile
+            from django.core.files.storage import default_storage
+
+            from .autofill_views import tmp_image_name
+
+            fetched_name = tmp_image_name(self.owner, self.cleaned_data["fetched_image"])
+            with default_storage.open(fetched_name, "rb") as f:
+                new_image = ContentFile(f.read(), name="image.webp")
         if new_image or self.cleaned_data.get("remove_image"):
             self.instance.image = None
         item = super().save(commit)
@@ -81,6 +103,8 @@ class GearItemForm(forms.ModelForm):
             item.image.save("image.webp", new_image, save=True)
         if old_image and old_image != item.image.name:
             item.image.storage.delete(old_image)
+        if fetched_name:
+            item.image.storage.delete(fetched_name)
         labels = [Label.objects.get_or_create(owner=self.owner, name=n)[0] for n in self.cleaned_data["labels_text"]]
         item.labels.set(labels)
         # Labels no Gear Item carries any more disappear from suggestions and filters.

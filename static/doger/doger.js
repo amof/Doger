@@ -71,3 +71,55 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   });
 });
+
+// "Fetch details" on the Gear Item form (ticket 09).
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.querySelector("[data-autofill]");
+  if (!box) return;
+  const form = box.closest("form");
+  const urlInput = box.querySelector("[data-autofill-url]");
+  const button = box.querySelector("[data-autofill-button]");
+  const note = box.querySelector("[data-autofill-note]");
+  const csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+
+  const say = (html, kind) => { note.hidden = false; note.className = "autofill-note" + (kind ? " " + kind : ""); note.innerHTML = html; };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); button.click(); } });
+  button.addEventListener("click", async () => {
+    if (!urlInput.value.trim()) { urlInput.focus(); return; }
+    button.disabled = true; button.textContent = "Fetching…";
+    try {
+      const body = new FormData(); body.append("url", urlInput.value.trim());
+      const res = await fetch(box.dataset.autofill, { method: "POST", body, headers: { "X-CSRFToken": csrf } });
+      const data = await res.json();
+      if (!res.ok) { say(esc(data.error || "Could not read that page."), "is-error"); return; }
+      const filled = [];
+      for (const [name, value] of Object.entries(data.fields)) {
+        const input = form.querySelector(`[name="${name}"]`);
+        if (!input) continue;
+        input.value = value;
+        const wrap = input.closest(".field");
+        if (wrap) wrap.classList.add("is-autofilled");
+        filled.push(name.replace("_", " "));
+      }
+      if (data.image_token) {
+        form.querySelector("[name=fetched_image]").value = data.image_token;
+        const drop = form.querySelector("[data-image-drop]");
+        drop.innerHTML = `<img src="${box.dataset.preview.replace("TOKEN", data.image_token)}" alt="Product image" style="width:100%;height:100%;object-fit:contain">`;
+        drop.classList.add("is-autofilled");
+        filled.push("photo");
+      }
+      const extra = (data.notes || []).map((n) => `<br><span class="muted">${esc(n)}</span>`).join("");
+      say(filled.length
+        ? `<span class="badge badge-auto">Auto-filled</span> <span>Read ${esc(filled.join(", "))} from <b>${esc(data.source)}</b>. Check the highlighted fields before saving.${extra}</span>`
+        : `Nothing useful found on <b>${esc(data.source)}</b>.${extra}`);
+    } catch (e) {
+      say("Could not reach Doger. Try again.", "is-error");
+    } finally {
+      button.disabled = false; button.textContent = "Fetch again";
+    }
+  });
+  // A field the User edits is no longer "auto-filled".
+  form.addEventListener("input", (e) => { e.target.closest(".is-autofilled")?.classList.remove("is-autofilled"); });
+});

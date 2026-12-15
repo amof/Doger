@@ -10,6 +10,16 @@
 
 <form class="card" method="post" enctype="multipart/form-data" novalidate style="max-width:1000px">
   {% csrf_token %}
+  <div class="card-pad" style="border-bottom:1px solid var(--border)" data-autofill="{% url 'gear:autofill' %}" data-preview="{% url 'gear:autofill_image' 'TOKEN' %}">
+    <p class="section-title">Fill from a product page</p>
+    <div class="autofill-bar">
+      <input type="url" data-autofill-url placeholder="Paste a manufacturer or shop URL…" aria-label="Product page URL">
+      <button type="button" class="btn" data-autofill-button>Fetch details</button>
+    </div>
+    <div class="autofill-note" data-autofill-note hidden></div>
+  </div>
+  {{ form.fetched_image }}
+  {% if form.fetched_image.errors %}<div class="card-pad form-errors">{{ form.fetched_image.errors }}</div>{% endif %}
   {% if form.non_field_errors %}<div class="card-pad form-errors">{{ form.non_field_errors }}</div>{% endif %}
   <div class="card-pad form-grid">
     <div class="fields">
@@ -39,7 +49,7 @@
     </div>
     <aside>
       <p class="section-title">Photo</p>
-      <div class="image-drop">
+      <div class="image-drop" data-image-drop>
         {% if item.image %}<img src="{% url 'gear:item_image' item.pk %}?v={{ item.image.name|slugify }}" alt="Photo of {{ item.name }}" style="width:100%;height:100%;object-fit:contain">
         {% else %}<div class="muted small" style="padding:24px"><div style="font-size:40px;margin-bottom:8px" aria-hidden="true">🖼️</div>No photo yet.</div>{% endif %}
       </div>
