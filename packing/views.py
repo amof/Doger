@@ -49,7 +49,9 @@ def _editor_context(request, pack_list):
         "groups": group_by_category(entries, user.categories.all()),
         "summary": summarize(entries),
         "addable": addable,
+        "labels": user.labels.all(),
         "entry_count": len(entries),
+        "notice": getattr(request, "editor_notice", ""),
     }
 
 
@@ -81,6 +83,23 @@ def entry_add(request, pk):
         return HttpResponseBadRequest("Retired Gear Items cannot be added to a Pack List.")
     pack_list.entries.create(gear_item=item, quantity=1)
     pack_list.save(update_fields=["updated_at"])
+    return _render_editor(request, pack_list)
+
+
+@require_POST
+def entries_add_label(request, pk):
+    """Add every non-retired Gear Item with a Label that is not in the list yet (ticket 11)."""
+    pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
+    label = get_object_or_404(request.user.labels, name=request.POST.get("label", ""))
+    present = set(pack_list.entries.values_list("gear_item_id", flat=True))
+    to_add = [i for i in label.gear_items.exclude(status=GearItem.Status.RETIRED).order_by("name")
+              if i.pk not in present]
+    PackListEntry.objects.bulk_create(PackListEntry(pack_list=pack_list, gear_item=i) for i in to_add)
+    if to_add:
+        names = ", ".join(i.name for i in to_add)
+        request.editor_notice = f"Added {len(to_add)} Gear Item{'s' if len(to_add) > 1 else ''} labelled #{label.name}: {names}."
+    else:
+        request.editor_notice = f"Every Gear Item labelled #{label.name} is already in this list."
     return _render_editor(request, pack_list)
 
 

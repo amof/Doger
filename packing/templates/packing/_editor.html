@@ -60,6 +60,15 @@
               </select>
               <button class="btn" type="submit">Add</button>
             </form>
+            {% if labels %}
+            <form style="display:flex;gap:8px;margin-top:8px" hx-post="{% url 'packing:entries_add_label' pack_list.pk %}" hx-target="#editor" hx-swap="outerHTML" hx-trigger="change">
+              <select name="label" aria-label="Add all Gear Items with a Label" style="width:auto">
+                <option value="">+ Add all with Label…</option>
+                {% for lb in labels %}<option value="{{ lb.name }}">#{{ lb.name }}</option>{% endfor %}
+              </select>
+            </form>
+            {% endif %}
+            {% if notice %}<div class="muted small" role="status" style="margin-top:6px">{{ notice }}</div>{% endif %}
           </td>
         </tr>
       </tbody>
