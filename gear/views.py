@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -68,7 +69,7 @@ def _brands(user):
 
 
 def _edit(request, item, title):
-    form = GearItemForm(request.POST or None, instance=item, owner=request.user)
+    form = GearItemForm(request.POST or None, request.FILES or None, instance=item, owner=request.user)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
         messages.success(request, f"Saved {saved.name}.")
@@ -99,3 +100,17 @@ def item_delete(request, pk):
         messages.success(request, f"Deleted {name}.")
         return redirect("gear:inventory")
     return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item})
+
+
+def item_image(request, pk):
+    """A Gear Item's photo, only for its owner (ticket 08)."""
+    item = get_object_or_404(GearItem, pk=pk, owner=request.user)
+    if not item.image:
+        raise Http404("No image")
+    try:
+        response = FileResponse(item.image.open("rb"), content_type="image/webp")
+    except FileNotFoundError as exc:
+        raise Http404("Image file missing") from exc
+    # The file name changes with every new photo, so the browser may keep it.
+    response["Cache-Control"] = "private, max-age=31536000, immutable"
+    return response

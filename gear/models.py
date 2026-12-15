@@ -3,6 +3,8 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 
+from .images import image_path
+
 DEFAULT_CATEGORIES = [
     "Shelter", "Sleep System", "Pack", "Kitchen", "Water", "Clothing",
     "Electronics", "First Aid & Hygiene", "Navigation & Tools", "Food", "Misc",
@@ -73,6 +75,7 @@ class GearItem(models.Model):
     purchase_date = models.DateField(null=True, blank=True)
     product_url = models.URLField("product URL", max_length=500, blank=True)
     notes = models.TextField(blank=True)
+    image = models.ImageField(upload_to=image_path, blank=True)
     labels = models.ManyToManyField(Label, blank=True, related_name="gear_items")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

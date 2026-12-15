@@ -1,6 +1,7 @@
 from django import forms
 
 from . import units as u
+from .images import process_upload
 from .models import GearItem, Label, normalise_label
 
 
@@ -29,6 +30,10 @@ class GearItemForm(forms.ModelForm):
     labels_text = forms.CharField(label="Labels", required=False, max_length=500,
                                   widget=forms.TextInput(attrs={"placeholder": "winter, rain…"}))
 
+    new_image = forms.FileField(label="Photo", required=False,
+                                widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
+    remove_image = forms.BooleanField(label="Remove the photo", required=False)
+
     field_order = ["name", "brand", "model", "category", "weight", "quantity_owned"]
 
     def __init__(self, *args, owner, **kwargs):
@@ -56,6 +61,10 @@ class GearItemForm(forms.ModelForm):
     def clean_status(self):
         return self.cleaned_data.get("status") or self.instance.status or GearItem.Status.OWNED
 
+    def clean_new_image(self):
+        uploaded = self.cleaned_data.get("new_image")
+        return process_upload(uploaded) if uploaded else None
+
     def clean_labels_text(self):
         names = [normalise_label(part) for part in self.cleaned_data["labels_text"].split(",")]
         return list(dict.fromkeys(n for n in names if n))
@@ -63,7 +72,15 @@ class GearItemForm(forms.ModelForm):
     def save(self, commit=True):
         self.instance.owner = self.owner
         self.instance.weight_grams = u.to_grams(self.cleaned_data["weight"], self.units)
+        old_image = self.instance.image.name if self.instance.pk else ""
+        new_image = self.cleaned_data.get("new_image")
+        if new_image or self.cleaned_data.get("remove_image"):
+            self.instance.image = None
         item = super().save(commit)
+        if new_image:
+            item.image.save("image.webp", new_image, save=True)
+        if old_image and old_image != item.image.name:
+            item.image.storage.delete(old_image)
         labels = [Label.objects.get_or_create(owner=self.owner, name=n)[0] for n in self.cleaned_data["labels_text"]]
         item.labels.set(labels)
         # Labels no Gear Item carries any more disappear from suggestions and filters.

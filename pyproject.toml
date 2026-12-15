@@ -6,6 +6,7 @@ dependencies = [
     "authlib>=1.9.11",
     "django>=6.1,<6.2",
     "gunicorn>=27.0.1",
+    "pillow>=13.0.0",
     "requests>=2.34.2",
     "whitenoise>=6.12.0",
 ]

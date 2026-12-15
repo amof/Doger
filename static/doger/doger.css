@@ -473,3 +473,6 @@ table.gear tbody tr.row { cursor: default; }
 
 .btn:disabled { opacity: .35; cursor: default; }
 .btn:disabled:hover { background: transparent; }
+
+img.thumb { object-fit: cover; padding: 0; }
+span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
