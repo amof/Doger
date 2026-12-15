@@ -35,7 +35,7 @@ def test_pages_redirect_to_sign_in_when_signed_out(client):
 
 @pytest.mark.django_db
 def test_sign_in_sends_the_browser_to_authentik_with_the_public_callback_url(client, provider):
-    response = client.get("/auth/login/?next=/")
+    response = client.get("/auth/authentik/?next=/")
 
     assert response.status_code == 302
     assert response.url.startswith("https://auth.example.org/authorize")
@@ -45,7 +45,7 @@ def test_sign_in_sends_the_browser_to_authentik_with_the_public_callback_url(cli
 
 @pytest.mark.django_db
 def test_callback_signs_in_and_returns_to_the_requested_page(client, provider):
-    client.get("/auth/login/?next=/")
+    client.get("/auth/authentik/?next=/")
 
     response = client.get("/auth/callback/?code=c&state=s")
 
@@ -58,7 +58,7 @@ def test_callback_signs_in_and_returns_to_the_requested_page(client, provider):
 
 @pytest.mark.django_db
 def test_callback_ignores_a_next_url_on_another_site(client, provider):
-    client.get("/auth/login/?next=https://evil.example/steal")
+    client.get("/auth/authentik/?next=https://evil.example/steal")
 
     response = client.get("/auth/callback/?code=c&state=s")
 
@@ -87,7 +87,7 @@ def test_callback_reports_an_error_sent_by_authentik(client, provider):
 
 @pytest.mark.django_db
 def test_disabled_user_is_refused(client, provider):
-    client.get("/auth/login/")
+    client.get("/auth/authentik/")
     client.get("/auth/callback/?code=c&state=s")
     get_user_model().objects.filter(oidc_subject="abc123").update(is_active=False)
     client.logout()
@@ -100,7 +100,7 @@ def test_disabled_user_is_refused(client, provider):
 
 @pytest.mark.django_db
 def test_sign_out_ends_the_doger_session(client, provider):
-    client.get("/auth/login/")
+    client.get("/auth/authentik/")
     client.get("/auth/callback/?code=c&state=s")
 
     response = client.post("/auth/logout/")
@@ -120,7 +120,7 @@ def test_sign_out_needs_post(client, django_user_model):
 
 @pytest.mark.django_db
 def test_top_bar_shows_the_user_and_a_sign_out_button(client, provider):
-    client.get("/auth/login/")
+    client.get("/auth/authentik/")
     client.get("/auth/callback/?code=c&state=s")
 
     html = client.get("/").content.decode()
@@ -130,25 +130,60 @@ def test_top_bar_shows_the_user_and_a_sign_out_button(client, provider):
 
 
 @pytest.mark.django_db
-def test_no_password_form_on_the_sign_in_path(client):
-    with mock.patch("accounts.oidc.client") as fake:
-        from django.http import HttpResponseRedirect
-        fake.return_value.authorize_redirect.return_value = HttpResponseRedirect("https://auth.example.org/authorize")
-        response = client.get("/auth/login/")
+def test_sign_in_page_offers_authentik_and_the_local_admin_form(client):
+    html = client.get("/auth/login/?next=/").content.decode()
 
-    assert response.status_code == 302  # straight to authentik, no local form
+    assert 'href="/auth/authentik/?next=/"' in html
+    assert 'name="password"' in html
 
 
 @pytest.mark.django_db
-def test_break_glass_admin_from_the_command_line_can_use_the_admin(client, monkeypatch):
-    from django.core.management import call_command
+def test_without_authentik_settings_only_the_local_admin_form_is_shown(client, settings):
+    settings.OIDC_ENABLED = False
 
-    monkeypatch.setenv("DJANGO_SUPERUSER_PASSWORD", "correct horse battery staple")
-    call_command("createsuperuser", "--noinput", username="admin", email="admin@example.org")
+    html = client.get("/auth/login/").content.decode()
 
-    assert client.get("/admin/login/").status_code == 200
-    assert client.login(username="admin", password="correct horse battery staple")
+    assert "/auth/authentik/" not in html
+    assert "<details open>" in html
+    assert client.get("/auth/authentik/").url == "/auth/login/"
+
+
+@pytest.fixture
+def local_admin(django_user_model):
+    return django_user_model.objects.create_superuser("admin", "", "correct horse battery staple")
+
+
+@pytest.mark.django_db
+def test_local_admin_signs_in_with_a_password(client, local_admin):
+    response = client.post("/auth/login/", {
+        "username": "admin", "password": "correct horse battery staple", "next": "/",
+    })
+
+    assert response.status_code == 302
+    assert response.url == "/"
+    assert client.session["_auth_user_id"] == str(local_admin.pk)
     assert client.get("/admin/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_wrong_password_is_refused(client, local_admin):
+    response = client.post("/auth/login/", {"username": "admin", "password": "nope"})
+
+    assert response.status_code == 200
+    assert "_auth_user_id" not in client.session
+    assert b"<details open>" in response.content
+
+
+@pytest.mark.django_db
+def test_authentik_users_have_no_password_to_sign_in_with(client, provider):
+    client.get("/auth/authentik/")
+    client.get("/auth/callback/?code=c&state=s")
+    client.logout()
+
+    response = client.post("/auth/login/", {"username": "julien", "password": ""})
+
+    assert "_auth_user_id" not in client.session
+    assert response.status_code == 200
 
 
 @pytest.mark.django_db
@@ -167,7 +202,7 @@ def test_real_client_builds_an_authorize_url_with_pkce_state_and_nonce(client):
     oidc._oauth = None
     app = oidc.client()
     with mock.patch.object(type(app), "load_server_metadata", lambda self: self.server_metadata.update(metadata) or metadata):
-        response = client.get("/auth/login/")
+        response = client.get("/auth/authentik/")
     oidc._oauth = None
 
     url = urlsplit(response.url)

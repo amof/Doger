@@ -5,6 +5,7 @@ from . import views
 
 urlpatterns = [
     path("healthz", views.healthz, name="healthz"),
+    path("setup/", include("instance.urls")),
     path("auth/", include("accounts.urls")),
     path("admin/", admin.site.urls),
     path("", include("gear.urls")),

@@ -43,8 +43,16 @@ def test_refuses_to_start_without_a_secret_key(tmp_path):
     assert "DOGER_SECRET_KEY is not set" in result.stderr
 
 
-def test_refuses_to_start_without_sign_in_settings(tmp_path):
+def test_starts_without_authentik_settings_for_a_local_admin_only_install(tmp_path):
     result = run_settings({"DOGER_SECRET_KEY": "x", "DOGER_DATA_DIR": str(tmp_path)}, with_oidc=False)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_refuses_incomplete_authentik_settings(tmp_path):
+    result = run_settings({
+        "DOGER_SECRET_KEY": "x", "DOGER_DATA_DIR": str(tmp_path), "DOGER_OIDC_CLIENT_ID": "doger",
+    }, with_oidc=False)
 
     assert result.returncode != 0
     assert "DOGER_OIDC_DISCOVERY_URL" in result.stderr

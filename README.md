@@ -15,7 +15,7 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
    python -c "import secrets; print(secrets.token_urlsafe(50))"   # paste as DOGER_SECRET_KEY
    ```
 
-   Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`, and fill in the three `DOGER_OIDC_*` values from authentik (next section).
+   Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`. The three `DOGER_OIDC_*` values connect authentik (see below); you can leave them empty at first.
 
 2. Build and start:
 
@@ -30,11 +30,21 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
    curl http://localhost:8000/healthz
    ```
 
+4. Open Doger in your browser. It shows the **setup page**: enter the setup code from the logs, create the local admin account (username and password) and choose the time zone.
+
+   ```sh
+   docker compose logs doger | grep -A2 "setup code"
+   # or a fresh code:
+   docker compose exec doger python manage.py setup_code
+   ```
+
+   The setup code makes sure only someone with access to the server can finish the setup. Once done, the setup page is gone.
+
 Database migrations run automatically every time the container starts, so upgrading is `git pull && docker compose up -d --build`.
 
 ### Connect authentik
 
-Doger has no passwords of its own: everyone signs in through authentik, and a Doger account is created automatically the first time someone signs in. Who may use Doger is decided in authentik.
+Apart from the local admin, everyone signs in through authentik, and a Doger account is created automatically the first time someone signs in. Who may use Doger is decided in authentik. Without the `DOGER_OIDC_*` settings, only the local admin can sign in.
 
 1. In authentik, go to **Applications → Providers → Create**, choose **OAuth2/OpenID Provider**, and set:
    - **Name**: `Doger`
@@ -51,15 +61,13 @@ Doger has no passwords of its own: everyone signs in through authentik, and a Do
 
 Restart Doger (`docker compose up -d`) after changing `.env`.
 
-#### Emergency admin
+#### When authentik is down
 
-If authentik is down or a setting is wrong, you can still reach Django's admin pages with a local account made from the command line:
+The local admin created on the setup page signs in with a password: on the sign-in page, open **Local admin**. The admin can also reach Django's admin pages at `/admin/`, for example to change the time zone (**Instance settings**). To reset its password:
 
 ```sh
-docker compose exec doger python manage.py createsuperuser
+docker compose exec doger python manage.py changepassword admin
 ```
-
-Then sign in at `https://doger.example.org/admin/`. The normal pages never offer a password form.
 
 ### Your data
 
@@ -79,14 +87,16 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 |---|---|---|---|
 | `DOGER_SECRET_KEY` | yes | — | Long random string used to sign sessions. Doger refuses to start without it. |
 | `DOGER_BASE_URL` | yes | `http://localhost:8000` | Public address of Doger, as reached through your reverse proxy. |
-| `DOGER_OIDC_DISCOVERY_URL` | yes | — | authentik's OpenID configuration URL for the Doger application. |
-| `DOGER_OIDC_CLIENT_ID` | yes | — | Client ID of the authentik provider. |
-| `DOGER_OIDC_CLIENT_SECRET` | yes | — | Client Secret of the authentik provider. |
+| `DOGER_OIDC_DISCOVERY_URL` | no¹ | — | authentik's OpenID configuration URL for the Doger application. |
+| `DOGER_OIDC_CLIENT_ID` | no¹ | — | Client ID of the authentik provider. |
+| `DOGER_OIDC_CLIENT_SECRET` | no¹ | — | Client Secret of the authentik provider. |
 | `DOGER_OIDC_SCOPES` | no | `openid email profile` | Scopes requested at sign-in. |
-| `DOGER_TIME_ZONE` | no | `UTC` | Time zone, e.g. `Europe/Brussels`. |
+| `DOGER_TIME_ZONE` | no | `UTC` | Time zone pre-selected on the setup page; afterwards the one chosen there applies. |
 | `DOGER_UID` / `DOGER_GID` | no | `1000` | User and group the container runs as. |
 | `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
 | `DOGER_DATA_DIR` | no | `/data` | Where state is stored. Leave as is in Docker. |
+
+¹ Set all three to enable sign-in with authentik, or none of them for a local-admin-only install.
 
 ## Develop
 
@@ -95,8 +105,9 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.15 (uv installs it if nee
 ```sh
 uv sync
 export DOGER_SECRET_KEY=dev DOGER_DATA_DIR=./data DOGER_DEBUG=true
-export DOGER_OIDC_DISCOVERY_URL=... DOGER_OIDC_CLIENT_ID=... DOGER_OIDC_CLIENT_SECRET=...   # a dev provider in authentik
+# optional: DOGER_OIDC_DISCOVERY_URL, DOGER_OIDC_CLIENT_ID, DOGER_OIDC_CLIENT_SECRET for a dev provider in authentik
 uv run python manage.py migrate
+uv run python manage.py setup_code   # the code for the setup page
 uv run python manage.py runserver
 ```
 

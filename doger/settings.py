@@ -53,22 +53,21 @@ SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
 
 DATA_DIR = Path(env("DATA_DIR", "/data"))
 
-# Sign-in through authentik (ADR 0002). There is no other way in, so these are required.
+# Sign-in through authentik (ADR 0002, ADR 0005). Optional: without it only the
+# local admin created on the setup page can sign in.
 OIDC_DISCOVERY_URL = env("OIDC_DISCOVERY_URL")
 OIDC_CLIENT_ID = env("OIDC_CLIENT_ID")
 OIDC_CLIENT_SECRET = env("OIDC_CLIENT_SECRET")
 OIDC_SCOPES = env("OIDC_SCOPES", "openid email profile")
-_missing = [
-    f"DOGER_{name}"
-    for name, value in (
-        ("OIDC_DISCOVERY_URL", OIDC_DISCOVERY_URL),
-        ("OIDC_CLIENT_ID", OIDC_CLIENT_ID),
-        ("OIDC_CLIENT_SECRET", OIDC_CLIENT_SECRET),
-    )
-    if not value
-]
-if _missing:
-    raise ImproperlyConfigured(f"Missing sign-in settings: {', '.join(_missing)}. See README, 'Connect authentik'.")
+_oidc = {
+    "DOGER_OIDC_DISCOVERY_URL": OIDC_DISCOVERY_URL,
+    "DOGER_OIDC_CLIENT_ID": OIDC_CLIENT_ID,
+    "DOGER_OIDC_CLIENT_SECRET": OIDC_CLIENT_SECRET,
+}
+OIDC_ENABLED = all(_oidc.values())
+if any(_oidc.values()) and not OIDC_ENABLED:
+    _missing = ", ".join(name for name, value in _oidc.items() if not value)
+    raise ImproperlyConfigured(f"Incomplete authentik settings, missing: {_missing}. See README, 'Connect authentik'.")
 
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"
@@ -82,6 +81,7 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
     "accounts",
+    "instance",
     "gear",
 ]
 
@@ -92,6 +92,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "instance.middleware.InstanceMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -135,9 +136,16 @@ DATABASES = {
     }
 }
 
-AUTH_PASSWORD_VALIDATORS = []
+# Only the local admin has a password (ADR 0005).
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
 
 LANGUAGE_CODE = "en"
+# Suggested on the setup page; afterwards the instance setting chosen there applies.
 TIME_ZONE = env("TIME_ZONE", "UTC")
 USE_I18N = True
 USE_TZ = True

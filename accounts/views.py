@@ -3,6 +3,7 @@ import logging
 from authlib.integrations.base_client import OAuthError
 from django.conf import settings
 from django.contrib.auth import login, logout
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -28,9 +29,29 @@ def _failed(request, reason):
 
 
 @login_not_required
-@require_GET
 def sign_in(request):
+    """The sign-in page: authentik for everyone, a password form for the local admin (ADR 0005)."""
+    if request.user.is_authenticated:
+        return redirect(_safe_next(request, request.GET.get("next")))
+    form = AuthenticationForm(request, data=request.POST or None)
+    if request.method == "POST":
+        if form.is_valid():
+            login(request, form.get_user())
+            return redirect(_safe_next(request, request.POST.get("next")))
+    return render(request, "accounts/sign_in.html", {
+        "form": form,
+        "next": _safe_next(request, request.GET.get("next") or request.POST.get("next")),
+        "oidc_enabled": settings.OIDC_ENABLED,
+        "show_password_form": request.method == "POST" or not settings.OIDC_ENABLED,
+    })
+
+
+@login_not_required
+@require_GET
+def oidc_start(request):
     """Send the browser to authentik."""
+    if not settings.OIDC_ENABLED:
+        return redirect("accounts:login")
     request.session[NEXT_KEY] = _safe_next(request, request.GET.get("next"))
     redirect_uri = settings.BASE_URL + reverse("accounts:callback")
     try:
@@ -45,6 +66,8 @@ def sign_in(request):
 @require_GET
 def callback(request):
     """authentik sends the browser back here after sign-in."""
+    if not settings.OIDC_ENABLED:
+        return redirect("accounts:login")
     if "error" in request.GET:
         return _failed(request, request.GET.get("error_description") or request.GET["error"])
     try:

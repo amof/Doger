@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="card card-pad" style="max-width:420px;margin:40px auto;display:grid;gap:16px">
+  <div style="text-align:center">
+    <h1>Sign in to Doger</h1>
+  </div>
+
+  {% if oidc_enabled %}
+  <a class="btn btn-primary" style="justify-content:center;height:40px" href="{% url 'accounts:oidc_start' %}?next={{ next|urlencode }}">Sign in with authentik</a>
+  {% endif %}
+
+  <details{% if show_password_form %} open{% endif %}>
+    <summary class="muted small" style="cursor:pointer">Local admin</summary>
+    <form method="post" style="display:grid;gap:12px;margin-top:12px" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if form.non_field_errors %}<div class="field-error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+      <label class="field"><span>Username</span>{{ form.username }}</label>
+      <label class="field"><span>Password</span>{{ form.password }}</label>
+      <button type="submit" class="btn">Sign in</button>
+    </form>
+  </details>
+</section>
+{% endblock %}
