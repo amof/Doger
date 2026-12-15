@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load doger_units %}
+{% block title %}Review import{% endblock %}
+{% block content %}
+<a href="{% url 'packing:import' %}" class="muted small" style="text-decoration:none">← Use another link or file</a>
+<h1 style="margin:4px 0 8px">Import from LighterPack</h1>
+<div class="steps"><span>1 · Source</span><span>›</span><span class="on">2 · Review matches</span><span>›</span><span>3 · Done</span></div>
+
+<form method="post" data-import-review>
+  {% csrf_token %}
+  <section class="card" style="margin-bottom:16px">
+    <div class="card-pad" style="border-bottom:1px solid var(--border)">
+      <h2>Categories</h2>
+      <p class="muted small" style="margin:4px 0 0">LighterPack Categories with the same name as yours are matched. Others are created, unless you pick one of yours.</p>
+    </div>
+    <table class="gear"><thead><tr><th>In LighterPack</th><th>In Doger</th></tr></thead>
+      <tbody>
+        {% for c in lp_categories %}
+        <tr>
+          <td>{{ c.name }} <span class="muted small">· {{ c.count }} row{{ c.count|pluralize }}</span></td>
+          <td><select class="compact" name="cat_{{ forloop.counter0 }}" style="max-width:280px" data-category-select>
+            <option value="">Create “{{ c.name }}”</option>
+            {% for mine in categories %}<option value="{{ mine.pk }}"{% if c.match.pk == mine.pk %} selected{% endif %}>{{ mine.name }}</option>{% endfor %}
+          </select></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="card-pad" style="border-bottom:1px solid var(--border)">
+      <h2>Gear</h2>
+      <p class="muted small" style="margin:4px 0 0">Rows whose name matches one of your Gear Items (ignoring case, with or without the brand) are linked to it. Check the rest: link, create, or skip.</p>
+    </div>
+    <table class="gear">
+      <thead><tr><th>LighterPack row</th><th class="r">Qty</th><th class="r">Weight</th><th style="width:360px">Import as</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><div class="item-name">{{ r.row.name }}{% if r.row.worn %} <span class="tag-worn">Worn</span>{% elif r.row.consumable %} <span class="tag-cons">Consumable</span>{% endif %}</div>
+            <div class="item-sub">{{ r.row.category }}{% if r.row.desc %} · {{ r.row.desc }}{% endif %}</div></td>
+          <td class="r num">× {{ r.row.qty }}</td>
+          <td class="r"><span class="num">{{ r.row.grams|weight:units }}</span><div class="item-sub num">{{ r.row.original }} each</div></td>
+          <td>
+            <select class="compact" name="row_{{ r.i }}" data-row-select style="width:100%">
+              {% if r.exact %}<option value="link:{{ r.exact.pk }}" selected>Link to {{ r.exact }}</option>{% endif %}
+              {% if r.similar %}<option value="link:{{ r.similar.pk }}">Link to {{ r.similar }} (similar)</option>{% endif %}
+              <option value="new"{% if not r.exact %} selected{% endif %}>Create new Gear Item</option>
+              <option value="skip">Skip this row</option>
+            </select>
+            {% if r.weight_differs %}<div class="diff">LighterPack says {{ r.row.grams|weight:units }}, yours is {{ r.exact.weight_grams|weight:units }}: yours is kept.</div>{% endif %}
+            {% if r.similar %}<div class="item-sub">Similar to your <b>{{ r.similar.name }}</b>: link it to avoid a duplicate.</div>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="summary-bar">
+      <label class="field" style="min-width:240px"><span>New Pack List name</span><input type="text" name="list_name" value="{{ name }}" maxlength="120"></label>
+      <span class="muted" data-import-summary aria-live="polite"></span>
+      <span style="flex:1"></span>
+      <a class="btn btn-ghost" href="{% url 'packing:index' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Import</button>
+    </div>
+  </section>
+</form>
+{% endblock %}

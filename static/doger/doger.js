@@ -177,3 +177,20 @@ document.addEventListener("click", (e) => {
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("dialog[data-open-now]").forEach((d) => d.showModal());
 });
+
+// LighterPack import review: running summary.
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("[data-import-review]");
+  if (!form) return;
+  const out = form.querySelector("[data-import-summary]");
+  const update = () => {
+    const rows = [...form.querySelectorAll("[data-row-select]")];
+    const linked = rows.filter((s) => s.value.startsWith("link:")).length;
+    const created = rows.filter((s) => s.value === "new").length;
+    const skipped = rows.filter((s) => s.value === "skip").length;
+    const newCats = [...form.querySelectorAll("[data-category-select]")].filter((s) => !s.value).length;
+    out.textContent = `${linked} linked · ${created} new Gear Items · ${skipped} skipped · up to ${newCats} new Categories`;
+  };
+  form.addEventListener("change", update);
+  update();
+});

@@ -7,6 +7,7 @@ Enforces a timeout and a response size cap.
 
 import http.client
 import ipaddress
+import re
 import socket
 import ssl
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ class Fetched:
     url: str
     content_type: str
     body: bytes
+    filename: str = ""  # from Content-Disposition, if any
 
 
 def is_public_ip(ip):
@@ -92,7 +94,10 @@ def fetch(url, *, max_bytes, timeout=8, accept="*/*"):
             body = response.read(max_bytes + 1)
             if len(body) > max_bytes:
                 raise FetchError("The page is too large to read.")
-            return Fetched(url, (response.getheader("Content-Type") or "").split(";")[0].strip().lower(), body)
+            disposition = response.getheader("Content-Disposition") or ""
+            match = re.search(r'filename="?([^";]+)"?', disposition)
+            return Fetched(url, (response.getheader("Content-Type") or "").split(";")[0].strip().lower(), body,
+                           match.group(1).strip() if match else "")
         except (OSError, http.client.HTTPException) as exc:
             raise FetchError("The site could not be reached.") from exc
         finally:

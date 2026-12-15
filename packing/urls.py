@@ -1,11 +1,13 @@
 from django.urls import include, path
 
-from . import share, trek_urls, views
+from . import imports, share, trek_urls, views
 
 app_name = "packing"
 
 urlpatterns = [
     path("lists/", views.pack_list_index, name="index"),
+    path("lists/import/", imports.import_source, name="import"),
+    path("lists/import/review/", imports.import_review, name="import_review"),
     path("lists/<int:pk>/", views.pack_list_edit, name="edit"),
     path("lists/<int:pk>/entries/", views.entry_add, name="entry_add"),
     path("lists/<int:pk>/entries/label/", views.entries_add_label, name="entries_add_label"),
