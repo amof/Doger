@@ -36,9 +36,15 @@ class Category(models.Model):
 class GearItem(models.Model):
     """A physical piece of equipment a User owns."""
 
+    class Status(models.TextChoices):
+        OWNED = "owned", "Owned"
+        WISHLIST = "wishlist", "Wishlist"
+        RETIRED = "retired", "Retired"
+
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="gear_items")
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="gear_items")
     name = models.CharField(max_length=150)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.OWNED)
     brand = models.CharField(max_length=100, blank=True)
     model = models.CharField(max_length=150, blank=True)
     weight_grams = models.PositiveIntegerField("weight per unit (g)", default=0)

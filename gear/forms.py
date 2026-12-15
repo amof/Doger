@@ -7,7 +7,7 @@ from .models import GearItem
 class GearItemForm(forms.ModelForm):
     class Meta:
         model = GearItem
-        fields = ["name", "brand", "model", "category", "quantity_owned",
+        fields = ["name", "status", "brand", "model", "category", "quantity_owned",
                   "price", "purchase_date", "product_url", "notes"]
         labels = {"quantity_owned": "Quantity owned"}
         widgets = {
@@ -35,9 +35,21 @@ class GearItemForm(forms.ModelForm):
         self.currency_symbol = u.CURRENCIES.get(owner.currency, owner.currency).strip()
         if self.instance.pk:
             self.initial["weight"] = u.to_display(self.instance.weight_grams, self.units)
+        else:
+            # Retired is only for gear you had (ticket 05).
+            self.fields["status"].choices = [
+                c for c in self.fields["status"].choices if c[0] != GearItem.Status.RETIRED
+            ]
+        self.fields["status"].widget = forms.RadioSelect(choices=self.fields["status"].choices)
+        self.fields["status"].required = False
+        if not self.instance.pk:
+            self.initial.setdefault("status", GearItem.Status.OWNED)
         # Only the User's own Categories can be chosen.
         self.fields["category"].queryset = owner.categories.all()
         self.fields["category"].empty_label = None
+
+    def clean_status(self):
+        return self.cleaned_data.get("status") or self.instance.status or GearItem.Status.OWNED
 
     def save(self, commit=True):
         self.instance.owner = self.owner

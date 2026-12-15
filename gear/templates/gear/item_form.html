@@ -14,6 +14,13 @@
   <div class="card-pad">
     <div class="fields">
       {% include "gear/_field.html" with field=form.name span=6 %}
+      <div class="field span-6" role="group" aria-labelledby="status-label" style="display:grid;gap:4px">
+        <span id="status-label" style="font-size:12px;font-weight:600;color:var(--text-2)">Status</span>
+        <div class="segmented radio-segmented" style="justify-self:start">
+          {% for radio in form.status %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+        </div>
+        {% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
       {% include "gear/_field.html" with field=form.brand span=3 %}
       {% include "gear/_field.html" with field=form.model span=3 %}
       {% include "gear/_field.html" with field=form.category span=6 %}
@@ -27,6 +34,7 @@
     <datalist id="brands">{% for b in brands %}<option value="{{ b }}">{% endfor %}</datalist>
   </div>
   <div class="form-actions">
+    {% if item %}<a class="btn btn-ghost" href="{% url 'gear:item_delete' item.pk %}" style="margin-right:auto;color:var(--danger)">Delete…</a>{% endif %}
     <a class="btn btn-ghost" href="{% url 'gear:inventory' %}">Cancel</a>
     {% if not item %}<button type="submit" name="add_another" class="btn">Save and add another</button>{% endif %}
     <button type="submit" class="btn btn-primary">Save Gear Item</button>

@@ -19,20 +19,24 @@
 </section>
 {% else %}
 <section class="tiles" aria-label="Summary">
-  <div class="card tile"><div class="label">Gear Items</div><div class="value">{{ tiles.count }}</div></div>
+  <div class="card tile"><div class="label">Owned Gear Items</div><div class="value">{{ tiles.count }}</div><div class="hint">{{ tiles.wishlist }} on Wishlist</div></div>
   <div class="card tile"><div class="label">Total weight owned</div><div class="value">{{ tiles.weight_grams|weight:user.units }}</div><div class="hint">all quantities</div></div>
   <div class="card tile"><div class="label">Gear value</div><div class="value">{{ tiles.value|money:user.currency }}</div><div class="hint">purchase prices</div></div>
 </section>
 
 <section class="card">
   <form class="toolbar" method="get" role="search">
+    <input type="hidden" name="status" value="{{ status }}">
+    <nav class="segmented" aria-label="Status">
+      {% for tab in tabs %}<a href="?status={{ tab.value }}" aria-current="{% if tab.value == status %}page{% else %}false{% endif %}">{{ tab.label }} <span class="count">{{ tab.count }}</span></a>{% endfor %}
+    </nav>
     <input class="search" type="search" name="q" value="{{ q }}" placeholder="Search name or brand…" aria-label="Search">
     <select name="category" aria-label="Category" onchange="this.form.submit()">
       <option value="">All Categories</option>
       {% for c in categories %}<option value="{{ c.pk }}"{% if category_id == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
     </select>
     <button class="btn btn-sm" type="submit">Search</button>
-    {% if q or category_id %}<a class="btn btn-ghost btn-sm" href="{% url 'gear:inventory' %}">Clear</a>{% endif %}
+    {% if q or category_id %}<a class="btn btn-ghost btn-sm" href="?status={{ status }}">Clear</a>{% endif %}
   </form>
   <table class="gear">
     <thead>
@@ -51,11 +55,11 @@
         <td colspan="2" class="hide-sm"></td>
       </tr>
       {% for item in group.items %}
-      <tr class="row" id="item-{{ item.pk }}">
+      <tr class="row{% if item.status == 'retired' %} is-retired{% endif %}" id="item-{{ item.pk }}">
         <td>
           <div class="item-cell">
             <div>
-              <a class="item-name row-link" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>
+              <a class="item-name row-link" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}
               <div class="item-sub">{% if item.brand %}{{ item.brand }}{% endif %}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</div>
             </div>
           </div>
@@ -66,7 +70,7 @@
       </tr>
       {% endfor %}
       {% empty %}
-      <tr><td colspan="4" class="muted" style="padding:32px;text-align:center">No Gear Items match.</td></tr>
+      <tr><td colspan="4" class="muted" style="padding:32px;text-align:center">{% if q or category_id %}No Gear Items match.{% elif status == "wishlist" %}Nothing on your Wishlist.{% elif status == "retired" %}No Retired Gear Items.{% else %}No Owned Gear Items.{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

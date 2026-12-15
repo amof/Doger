@@ -12,9 +12,14 @@ def inventory(request):
     categories = list(user.categories.all())
     all_items = list(user.gear_items.select_related("category"))
 
+    status = request.GET.get("status", GearItem.Status.OWNED)
+    if status not in GearItem.Status.values:
+        status = GearItem.Status.OWNED
+    owned = [i for i in all_items if i.status == GearItem.Status.OWNED]
+
     q = request.GET.get("q", "").strip()
     category_id = request.GET.get("category", "")
-    items = all_items
+    items = [i for i in all_items if i.status == status]
     if q:
         items = [i for i in items if q.lower() in f"{i.name} {i.brand}".lower()]
     if category_id.isdigit():
@@ -36,11 +41,17 @@ def inventory(request):
         "categories": categories,
         "q": q,
         "category_id": category_id,
+        "status": status,
+        "tabs": [
+            {"value": value, "label": label, "count": sum(1 for i in all_items if i.status == value)}
+            for value, label in GearItem.Status.choices
+        ],
         "has_any_gear": bool(all_items),
         "tiles": {
-            "count": len(all_items),
-            "weight_grams": sum(i.total_weight_grams for i in all_items),
-            "value": sum((i.price or 0) * i.quantity_owned for i in all_items),
+            "count": len(owned),
+            "wishlist": sum(1 for i in all_items if i.status == GearItem.Status.WISHLIST),
+            "weight_grams": sum(i.total_weight_grams for i in owned),
+            "value": sum((i.price or 0) * i.quantity_owned for i in owned),
         },
     }
     return render(request, "gear/inventory.html", context)
@@ -58,7 +69,7 @@ def _edit(request, item, title):
         messages.success(request, f"Saved {saved.name}.")
         if "add_another" in request.POST:
             return redirect("gear:item_create")
-        return redirect(reverse("gear:inventory") + f"#item-{saved.pk}")
+        return redirect(reverse("gear:inventory") + f"?status={saved.status}#item-{saved.pk}")
     return render(request, "gear/item_form.html", {
         "nav": "gear", "form": form, "title": title, "item": item, "brands": _brands(request.user),
     })
@@ -71,3 +82,14 @@ def item_create(request):
 def item_edit(request, pk):
     item = get_object_or_404(GearItem, pk=pk, owner=request.user)
     return _edit(request, item, f"Edit {item.name}")
+
+
+def item_delete(request, pk):
+    """Delete a Gear Item entered by mistake (retiring is for gear you no longer have)."""
+    item = get_object_or_404(GearItem, pk=pk, owner=request.user)
+    if request.method == "POST":
+        name = item.name
+        item.delete()
+        messages.success(request, f"Deleted {name}.")
+        return redirect("gear:inventory")
+    return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item})

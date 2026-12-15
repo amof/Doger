@@ -23,7 +23,7 @@ def test_adding_a_gear_item(signed_in, hiker):
 
     item = GearItem.objects.get()
     assert response.status_code == 302
-    assert response.url == f"/#item-{item.pk}"
+    assert response.url == f"/?status=owned#item-{item.pk}"
     assert (item.owner, item.category.name, item.weight_grams, item.price) == (hiker, "Clothing", 390, Decimal("260"))
 
 
@@ -95,7 +95,7 @@ def test_inventory_tiles(signed_in, make_item):
     html = signed_in.get("/").content.decode()
     tiles = signed_in.get("/").context["tiles"]
 
-    assert tiles == {"count": 2, "weight_grams": 898, "value": Decimal("288.00")}
+    assert tiles == {"count": 2, "wishlist": 0, "weight_grams": 898, "value": Decimal("288.00")}
     assert "898 g" in html and "€288" in html
 
 
