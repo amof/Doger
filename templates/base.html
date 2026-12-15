@@ -17,9 +17,15 @@
     {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a>{% endblock %}{% endif %}
   </nav>
   <div class="topbar-right">
+    {% if user.is_authenticated %}
+    <form class="segmented hide-sm" method="post" action="{% url 'accounts:set_units' %}" aria-label="Units">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button name="units" value="metric" aria-pressed="{% if user.units == 'metric' %}true{% else %}false{% endif %}">g</button><button name="units" value="imperial" aria-pressed="{% if user.units == 'imperial' %}true{% else %}false{% endif %}">oz</button>
+    </form>
+    {% endif %}
     <button class="btn btn-ghost btn-icon" type="button" data-theme-toggle aria-label="Toggle theme">◐</button>
     {% if user.is_authenticated %}
-    <span class="avatar" title="{{ user }}" aria-label="Signed in as {{ user }}">{{ user|stringformat:"s"|make_list|first|upper }}</span>
+    <a class="avatar" href="{% url 'accounts:preferences' %}" title="{{ user }} · Preferences" aria-label="Signed in as {{ user }}, preferences" style="text-decoration:none">{{ user|stringformat:"s"|make_list|first|upper }}</a>
     <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
     {% endif %}
   </div>

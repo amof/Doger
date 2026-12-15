@@ -1,19 +1,19 @@
 from django import forms
 
+from . import units as u
 from .models import GearItem
 
 
 class GearItemForm(forms.ModelForm):
     class Meta:
         model = GearItem
-        fields = ["name", "brand", "model", "category", "weight_grams", "quantity_owned",
+        fields = ["name", "brand", "model", "category", "quantity_owned",
                   "price", "purchase_date", "product_url", "notes"]
-        labels = {"weight_grams": "Weight per unit", "quantity_owned": "Quantity owned"}
+        labels = {"quantity_owned": "Quantity owned"}
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "e.g. Microlight Alpine jacket", "autofocus": True}),
             "brand": forms.TextInput(attrs={"list": "brands", "placeholder": "Start typing…", "autocomplete": "off"}),
             "model": forms.TextInput(attrs={"placeholder": "Size, version, colour…"}),
-            "weight_grams": forms.NumberInput(attrs={"min": 0, "placeholder": "0"}),
             "quantity_owned": forms.NumberInput(attrs={"min": 1}),
             "price": forms.NumberInput(attrs={"min": 0, "step": "0.01", "placeholder": "0"}),
             "purchase_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -21,13 +21,25 @@ class GearItemForm(forms.ModelForm):
             "notes": forms.Textarea(attrs={"rows": 3, "placeholder": "Size M, re-proofed 2025, hood fits over helmet…"}),
         }
 
+    # Typed in the User's units, stored in grams (ticket 04).
+    weight = forms.DecimalField(label="Weight per unit", min_value=0, max_digits=9, decimal_places=1,
+                                widget=forms.NumberInput(attrs={"min": 0, "step": "any", "placeholder": "0"}))
+
+    field_order = ["name", "brand", "model", "category", "weight", "quantity_owned"]
+
     def __init__(self, *args, owner, **kwargs):
         super().__init__(*args, **kwargs)
         self.owner = owner
+        self.units = owner.units
+        self.unit_label = u.unit_label(self.units)
+        self.currency_symbol = u.CURRENCIES.get(owner.currency, owner.currency).strip()
+        if self.instance.pk:
+            self.initial["weight"] = u.to_display(self.instance.weight_grams, self.units)
         # Only the User's own Categories can be chosen.
         self.fields["category"].queryset = owner.categories.all()
         self.fields["category"].empty_label = None
 
     def save(self, commit=True):
         self.instance.owner = self.owner
+        self.instance.weight_grams = u.to_grams(self.cleaned_data["weight"], self.units)
         return super().save(commit)

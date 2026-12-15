@@ -17,7 +17,7 @@ def test_adding_a_gear_item(signed_in, hiker):
     response = signed_in.post("/gear/new/", {
         "name": "Microlight Alpine jacket", "brand": "Rab", "model": "M",
         "category": hiker.categories.get(name="Clothing").pk,
-        "weight_grams": 390, "quantity_owned": 1, "price": "260",
+        "weight": 390, "quantity_owned": 1, "price": "260",
         "purchase_date": "2025-03-01", "product_url": "https://www.rab.equipment/x", "notes": "Size M",
     })
 
@@ -30,17 +30,17 @@ def test_adding_a_gear_item(signed_in, hiker):
 def test_save_and_add_another_returns_to_an_empty_form(signed_in, hiker):
     response = signed_in.post("/gear/new/", {
         "name": "Stake", "category": hiker.categories.first().pk,
-        "weight_grams": 13, "quantity_owned": 8, "add_another": "",
+        "weight": 13, "quantity_owned": 8, "add_another": "",
     })
 
     assert response.url == "/gear/new/"
 
 
 @pytest.mark.parametrize("field, value", [
-    ("name", ""), ("weight_grams", "-5"), ("quantity_owned", "0"), ("price", "-1"), ("product_url", "not a url"),
+    ("name", ""), ("weight", "-5"), ("quantity_owned", "0"), ("price", "-1"), ("product_url", "not a url"),
 ])
 def test_invalid_gear_items_are_refused(signed_in, hiker, field, value):
-    data = {"name": "Stake", "category": hiker.categories.first().pk, "weight_grams": 13, "quantity_owned": 1}
+    data = {"name": "Stake", "category": hiker.categories.first().pk, "weight": 13, "quantity_owned": 1}
     data[field] = value
 
     response = signed_in.post("/gear/new/", data)
@@ -52,7 +52,7 @@ def test_invalid_gear_items_are_refused(signed_in, hiker, field, value):
 
 def test_cannot_file_a_gear_item_under_another_users_category(signed_in, other):
     response = signed_in.post("/gear/new/", {
-        "name": "Stake", "category": other.categories.first().pk, "weight_grams": 13, "quantity_owned": 1,
+        "name": "Stake", "category": other.categories.first().pk, "weight": 13, "quantity_owned": 1,
     })
 
     assert "category" in response.context["form"].errors
@@ -62,7 +62,7 @@ def test_editing_a_gear_item(signed_in, make_item):
     item = make_item(weight_grams=800)
 
     signed_in.post(f"/gear/{item.pk}/", {
-        "name": "X-Mid 1", "category": item.category.pk, "weight_grams": 794, "quantity_owned": 1,
+        "name": "X-Mid 1", "category": item.category.pk, "weight": 794, "quantity_owned": 1,
     })
 
     item.refresh_from_db()

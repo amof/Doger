@@ -17,9 +17,9 @@
       {% include "gear/_field.html" with field=form.brand span=3 %}
       {% include "gear/_field.html" with field=form.model span=3 %}
       {% include "gear/_field.html" with field=form.category span=6 %}
-      {% include "gear/_field.html" with field=form.weight_grams span=2 suffix="g" %}
+      {% include "gear/_field.html" with field=form.weight span=2 suffix=form.unit_label %}
       {% include "gear/_field.html" with field=form.quantity_owned span=2 %}
-      {% include "gear/_field.html" with field=form.price span=2 suffix="€" %}
+      {% include "gear/_field.html" with field=form.price span=2 suffix=form.currency_symbol %}
       {% include "gear/_field.html" with field=form.purchase_date span=3 %}
       {% include "gear/_field.html" with field=form.product_url span=3 %}
       {% include "gear/_field.html" with field=form.notes span=6 %}

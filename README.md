@@ -92,6 +92,8 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 | `DOGER_OIDC_CLIENT_SECRET` | no¹ | — | Client Secret of the authentik provider. |
 | `DOGER_OIDC_SCOPES` | no | `openid email profile` | Scopes requested at sign-in. |
 | `DOGER_TIME_ZONE` | no | `UTC` | Time zone pre-selected on the setup page; afterwards the one chosen there applies. |
+| `DOGER_DEFAULT_UNITS` | no | `metric` | Units for new Users: `metric` or `imperial`. Each User can change theirs. |
+| `DOGER_DEFAULT_CURRENCY` | no | `EUR` | Currency for new Users' prices (EUR, USD, GBP, CHF, CAD, AUD, SEK, NOK). |
 | `DOGER_UID` / `DOGER_GID` | no | `1000` | User and group the container runs as. |
 | `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
 | `DOGER_DATA_DIR` | no | `/data` | Where state is stored. Leave as is in Docker. |

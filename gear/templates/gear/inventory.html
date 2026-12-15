@@ -20,8 +20,8 @@
 {% else %}
 <section class="tiles" aria-label="Summary">
   <div class="card tile"><div class="label">Gear Items</div><div class="value">{{ tiles.count }}</div></div>
-  <div class="card tile"><div class="label">Total weight owned</div><div class="value">{{ tiles.weight_grams|weight }}</div><div class="hint">all quantities</div></div>
-  <div class="card tile"><div class="label">Gear value</div><div class="value">{{ tiles.value|money }}</div><div class="hint">purchase prices</div></div>
+  <div class="card tile"><div class="label">Total weight owned</div><div class="value">{{ tiles.weight_grams|weight:user.units }}</div><div class="hint">all quantities</div></div>
+  <div class="card tile"><div class="label">Gear value</div><div class="value">{{ tiles.value|money:user.currency }}</div><div class="hint">purchase prices</div></div>
 </section>
 
 <section class="card">
@@ -47,7 +47,7 @@
       {% for group in groups %}
       <tr class="cat-head">
         <td>{{ group.category.name }} <span class="muted small">· {{ group.items|length }}</span></td>
-        <td class="r"><span class="num">{{ group.weight_grams|weight }}</span></td>
+        <td class="r"><span class="num">{{ group.weight_grams|weight:user.units }}</span></td>
         <td colspan="2" class="hide-sm"></td>
       </tr>
       {% for item in group.items %}
@@ -60,9 +60,9 @@
             </div>
           </div>
         </td>
-        <td class="r"><span class="num">{{ item.weight_grams|weight }}</span>{% if item.quantity_owned > 1 %}<div class="item-sub">each</div>{% endif %}</td>
+        <td class="r"><span class="num">{{ item.weight_grams|weight:user.units }}</span>{% if item.quantity_owned > 1 %}<div class="item-sub">each</div>{% endif %}</td>
         <td class="r hide-sm num">× {{ item.quantity_owned }}</td>
-        <td class="r hide-sm num">{{ item.price|money }}</td>
+        <td class="r hide-sm num">{{ item.price|money:user.currency }}</td>
       </tr>
       {% endfor %}
       {% empty %}

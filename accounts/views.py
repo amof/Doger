@@ -2,7 +2,9 @@ import logging
 
 from authlib.integrations.base_client import OAuthError
 from django.conf import settings
-from django.contrib.auth import login, logout
+from django import forms
+from django.contrib import messages
+from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
@@ -100,3 +102,29 @@ def sign_out(request):
 @require_GET
 def signed_out(request):
     return render(request, "accounts/signed_out.html")
+
+
+@require_POST
+def set_units(request):
+    """The g/oz switch in the top bar."""
+    units = request.POST.get("units")
+    if units in dict(request.user.UNITS):
+        request.user.units = units
+        request.user.save(update_fields=["units"])
+    return redirect(_safe_next(request, request.POST.get("next")))
+
+
+class PreferencesForm(forms.ModelForm):
+    class Meta:
+        model = get_user_model()
+        fields = ["units", "currency"]
+        labels = {"units": "Show weights in", "currency": "Currency of your prices"}
+
+
+def preferences(request):
+    form = PreferencesForm(request.POST or None, instance=request.user)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Preferences saved.")
+        return redirect("accounts:preferences")
+    return render(request, "accounts/preferences.html", {"form": form, "nav": "preferences"})

@@ -70,6 +70,12 @@ if any(_oidc.values()) and not OIDC_ENABLED:
     raise ImproperlyConfigured(f"Incomplete authentik settings, missing: {_missing}. See README, 'Connect authentik'.")
 
 AUTH_USER_MODEL = "accounts.User"
+
+# Display defaults for new Users; each User can change them (ticket 04).
+DEFAULT_UNITS = env("DEFAULT_UNITS", "metric")
+DEFAULT_CURRENCY = env("DEFAULT_CURRENCY", "EUR").upper()
+if DEFAULT_UNITS not in {"metric", "imperial"}:
+    raise ImproperlyConfigured("DOGER_DEFAULT_UNITS must be 'metric' or 'imperial'.")
 LOGIN_URL = "accounts:login"
 
 INSTALLED_APPS = [

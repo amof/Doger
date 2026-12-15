@@ -10,4 +10,6 @@ urlpatterns = [
     path("callback/", views.callback, name="callback"),
     path("logout/", views.sign_out, name="logout"),
     path("signed-out/", views.signed_out, name="signed_out"),
+    path("me/units/", views.set_units, name="set_units"),
+    path("me/", views.preferences, name="preferences"),
 ]
