@@ -1,0 +1,108 @@
+"""Ticket 18: the backup command."""
+
+import sqlite3
+import tarfile
+
+import pytest
+from django.core.management import CommandError, call_command
+
+from instance.management.commands.backup import snapshot_sqlite
+
+
+@pytest.fixture
+def data_dir(settings, tmp_path):
+    settings.DATA_DIR = tmp_path
+    settings.MEDIA_ROOT = tmp_path / "media"
+    (tmp_path / "media" / "gear").mkdir(parents=True)
+    (tmp_path / "media" / "gear" / "x-mid.jpg").write_bytes(b"\xff\xd8 fake jpeg")
+    return tmp_path
+
+
+def backups(data_dir):
+    return sorted((data_dir / "backups").glob("doger-*.tar.gz"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_backup_contains_the_database_and_images_and_restores(data_dir, django_user_model, tmp_path_factory):
+    user = django_user_model.objects.create(username="hiker")
+    user.gear_items.create(name="X-Mid 1", category=user.categories.get(name="Shelter"), weight_grams=794)
+
+    call_command("backup")
+
+    [archive] = backups(data_dir)
+    restore = tmp_path_factory.mktemp("restore")
+    with tarfile.open(archive) as tar:
+        tar.extractall(restore, filter="data")
+    assert (restore / "media" / "gear" / "x-mid.jpg").read_bytes() == b"\xff\xd8 fake jpeg"
+    db = sqlite3.connect(restore / "db.sqlite3")
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    assert db.execute("SELECT name, weight_grams FROM gear_gearitem").fetchall() == [("X-Mid 1", 794)]
+    db.close()
+
+
+def test_snapshot_is_consistent_while_another_connection_is_writing(tmp_path):
+    live = tmp_path / "live.sqlite3"
+    setup = sqlite3.connect(live)
+    setup.execute("PRAGMA journal_mode=WAL")
+    setup.execute("CREATE TABLE gear (name TEXT)")
+    setup.execute("INSERT INTO gear VALUES ('committed')")
+    setup.commit()
+    setup.close()
+
+    writer = sqlite3.connect(live)
+    writer.execute("BEGIN IMMEDIATE")
+    writer.execute("INSERT INTO gear VALUES ('not yet committed')")
+    reader = sqlite3.connect(live)
+    try:
+        snapshot_sqlite(reader, tmp_path / "snap.sqlite3")
+    finally:
+        writer.rollback()
+        writer.close()
+        reader.close()
+
+    snap = sqlite3.connect(tmp_path / "snap.sqlite3")
+    assert snap.execute("SELECT name FROM gear").fetchall() == [("committed",)]
+    snap.close()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_keeps_only_the_newest_backups(data_dir):
+    folder = data_dir / "backups"
+    folder.mkdir()
+    for day in range(1, 6):
+        (folder / f"doger-2026120{day}-120000.tar.gz").write_bytes(b"old")
+    (folder / "notes.txt").write_text("not a backup")
+
+    call_command("backup", keep=3)
+
+    names = [p.name for p in backups(data_dir)]
+    assert len(names) == 3
+    assert names[:2] == ["doger-20261204-120000.tar.gz", "doger-20261205-120000.tar.gz"]
+    assert (folder / "notes.txt").exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_keep_comes_from_settings_by_default(data_dir, settings):
+    settings.BACKUP_KEEP = 1
+    folder = data_dir / "backups"
+    folder.mkdir()
+    (folder / "doger-20260101-000000.tar.gz").write_bytes(b"old")
+
+    call_command("backup")
+
+    assert len(backups(data_dir)) == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_failure_raises_a_command_error(settings, tmp_path):
+    blocker = tmp_path / "not-a-folder"
+    blocker.write_text("x")
+    settings.DATA_DIR = blocker  # backups/ cannot be created inside a file
+
+    with pytest.raises(CommandError, match="Backup failed"):
+        call_command("backup")
+
+
+def test_keep_must_be_positive():
+    with pytest.raises(CommandError):
+        call_command("backup", keep=0)

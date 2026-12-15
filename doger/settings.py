@@ -52,6 +52,7 @@ SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = _base.scheme == "https"
 SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
 
 DATA_DIR = Path(env("DATA_DIR", "/data"))
+BACKUP_KEEP = int(env("BACKUP_KEEP", "7"))
 
 # Sign-in through authentik (ADR 0002, ADR 0005). Optional: without it only the
 # local admin created on the setup page can sign in.

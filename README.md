@@ -79,6 +79,31 @@ The container runs as user and group `1000:1000` by default. To use another user
 sudo chown -R 1000:1000 /srv/doger-data
 ```
 
+### Backups
+
+Copying the SQLite file while Doger runs can produce a broken copy, so use the backup command. It writes the database (with SQLite's online backup, safe while Doger is in use) and all images to `/data/backups/doger-<date>-<time>.tar.gz`, and keeps the newest 7 (`DOGER_BACKUP_KEEP`, or `--keep N`):
+
+```sh
+docker compose exec doger backup
+```
+
+Run it from the host's cron, for example every night at 03:00 (adapt the path to your compose folder):
+
+```cron
+0 3 * * * cd /srv/doger && docker compose exec -T doger backup >> /var/log/doger-backup.log 2>&1
+```
+
+It exits with an error when the backup fails, so cron can alert you. Copy `/data/backups` somewhere else too (another disk or machine): a backup on the same volume does not survive losing the volume.
+
+To restore a backup:
+
+```sh
+docker compose stop doger
+docker compose run --rm --no-deps --entrypoint sh -v "$PWD/doger-20261215-030000.tar.gz:/restore.tar.gz:ro" doger \
+  -c 'rm -rf /data/db.sqlite3* /data/media && tar -xzf /restore.tar.gz -C /data'
+docker compose start doger
+```
+
 ### Settings
 
 All settings are environment variables starting with `DOGER_`; see [.env.example](.env.example).
@@ -94,6 +119,7 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 | `DOGER_TIME_ZONE` | no | `UTC` | Time zone pre-selected on the setup page; afterwards the one chosen there applies. |
 | `DOGER_DEFAULT_UNITS` | no | `metric` | Units for new Users: `metric` or `imperial`. Each User can change theirs. |
 | `DOGER_DEFAULT_CURRENCY` | no | `EUR` | Currency for new Users' prices (EUR, USD, GBP, CHF, CAD, AUD, SEK, NOK). |
+| `DOGER_BACKUP_KEEP` | no | `7` | How many backups the `backup` command keeps. |
 | `DOGER_UID` / `DOGER_GID` | no | `1000` | User and group the container runs as. |
 | `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
 | `DOGER_DATA_DIR` | no | `/data` | Where state is stored. Leave as is in Docker. |

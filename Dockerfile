@@ -14,7 +14,7 @@ RUN DOGER_SECRET_KEY=build-only DOGER_DATA_DIR=/tmp/build-data \
 
 # ---- runtime ----
 FROM python:3.15-slim
-ENV PATH="/app/.venv/bin:$PATH" \
+ENV PATH="/app/bin:/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     DOGER_DATA_DIR=/data
