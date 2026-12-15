@@ -11,6 +11,8 @@ urlpatterns = [
     path("auth/", include("accounts.urls")),
     path("admin/", admin.site.urls),
     path("", include("packing.urls")),
+    path("s/t/<str:token>/", share.shared_trek, name="shared_trek"),
+    path("s/t/<str:token>/image/<int:item_pk>/", share.shared_trek_image, name="shared_trek_image"),
     path("s/<str:token>/", share.shared_pack_list, name="shared_pack_list"),
     path("s/<str:token>/image/<int:item_pk>/", share.shared_image, name="shared_image"),
     path("", include("gear.urls")),

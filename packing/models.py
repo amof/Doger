@@ -6,22 +6,14 @@ from django.db import models
 from django.db.models import Q
 
 
-class PackList(models.Model):
-    """A reusable template listing the Gear Items to bring for a kind of outing."""
+class Shareable(models.Model):
+    """A Share Link: a token set while sharing is on, a new one each time it is switched on."""
 
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pack_lists")
-    name = models.CharField(max_length=120)
-    description = models.TextField(blank=True)
-    # Share Link (ticket 12): set while sharing is on; a new one each time it is switched on.
     share_token = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    share_prefix = "/s/"
 
     class Meta:
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
+        abstract = True
 
     def share(self):
         self.share_token = secrets.token_urlsafe(12)
@@ -33,7 +25,24 @@ class PackList(models.Model):
 
     @property
     def share_url(self):
-        return f"{settings.BASE_URL}/s/{self.share_token}/" if self.share_token else ""
+        return f"{settings.BASE_URL}{self.share_prefix}{self.share_token}/" if self.share_token else ""
+
+
+class PackList(Shareable):
+    """A reusable template listing the Gear Items to bring for a kind of outing."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pack_lists")
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
 
 
 class EntryBase(models.Model):
@@ -66,7 +75,7 @@ class PackListEntry(EntryBase):
         ]
 
 
-class Trek(models.Model):
+class Trek(Shareable):
     """A dated outing with its own Entries, copied from a Pack List or started empty (ADR 0001)."""
 
     class Status(models.TextChoices):
@@ -85,6 +94,7 @@ class Trek(models.Model):
                                          related_name="treks", help_text="For information only.")
     done_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    share_prefix = "/s/t/"
 
     class Meta:
         ordering = ["-start_date", "-pk"]

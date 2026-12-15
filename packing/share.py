@@ -7,7 +7,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from gear import units as u
 
-from .models import PackList
+from django.shortcuts import redirect
+
+from .models import PackList, Trek
 from .views import _render_editor
 from .weights import group_by_category, summarize
 
@@ -57,6 +59,48 @@ def shared_image(request, token, item_pk):
     """Photos of Gear Items that are in the shared list, and only those."""
     pack_list = _shared(token)
     entry = pack_list.entries.select_related("gear_item").filter(gear_item_id=item_pk).first()
+    if not entry or not entry.gear_item.image:
+        raise Http404()
+    response = FileResponse(entry.gear_item.image.open("rb"), content_type="image/webp")
+    response["Cache-Control"] = "public, max-age=86400"
+    return _no_index(response)
+
+
+# --- Ticket 16: Share Link for a Trek ---------------------------------------------------------
+
+@require_POST
+def toggle_trek_share(request, pk):
+    trek = get_object_or_404(Trek, pk=pk, owner=request.user)
+    if request.POST.get("share") == "on":
+        trek.share()
+    else:
+        trek.unshare()
+    return redirect("packing:trek", pk=pk)
+
+
+def _shared_trek(token):
+    return get_object_or_404(Trek.objects.select_related("owner"), share_token=token)
+
+
+@login_not_required
+@require_GET
+def shared_trek(request, token):
+    trek = _shared_trek(token)
+    entries = list(trek.entries.select_related("gear_item__category"))
+    response = render(request, "packing/shared_trek.html", {
+        "trek": trek,
+        "groups": group_by_category(entries, trek.owner.categories.all()),
+        "summary": summarize(entries),
+        "units": _visitor_units(request),
+    })
+    return _no_index(response)
+
+
+@login_not_required
+@require_GET
+def shared_trek_image(request, token, item_pk):
+    trek = _shared_trek(token)
+    entry = trek.entries.select_related("gear_item").filter(gear_item_id=item_pk).first()
     if not entry or not entry.gear_item.image:
         raise Http404()
     response = FileResponse(entry.gear_item.image.open("rb"), content_type="image/webp")

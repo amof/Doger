@@ -57,6 +57,24 @@
   </dialog>
   {% endblock %}
 
+
+  <section class="card card-pad" style="margin-top:16px">
+    <form class="share-box" method="post" action="{% url 'packing:trek_share' trek.pk %}">
+      {% csrf_token %}
+      <label class="switch"><input type="checkbox" name="share" onchange="this.form.submit()"{% if trek.share_token %} checked{% endif %}><span></span><b class="sr-only">Share Link</b></label>
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:600">Share Link</div>
+        <div class="share-url">{% if trek.share_token %}{{ trek.share_url }}{% else %}Off — not shared{% endif %}</div>
+      </div>
+      {% if trek.share_token %}
+      <a class="btn btn-sm" href="{{ trek.share_url }}" target="_blank" rel="noopener">Open</a>
+      <button class="btn btn-sm" type="button" data-copy="{{ trek.share_url }}">Copy</button>
+      {% endif %}
+      <noscript><button class="btn btn-sm" type="submit">Apply</button></noscript>
+    </form>
+    <p class="muted small" style="margin:8px 0 0">Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance.</p>
+  </section>
+
   <details class="card card-pad" style="margin-top:16px">
     <summary style="cursor:pointer;font-weight:600">Trek details</summary>
     <form method="post" style="display:grid;gap:12px;margin-top:12px">
