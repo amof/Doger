@@ -470,3 +470,6 @@ table.gear tbody tr.row { cursor: default; }
 .radio-segmented span { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-2); cursor: pointer; }
 .radio-segmented input:checked + span { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 .radio-segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.btn:disabled { opacity: .35; cursor: default; }
+.btn:disabled:hover { background: transparent; }

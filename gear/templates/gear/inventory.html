@@ -37,6 +37,7 @@
     </select>
     <button class="btn btn-sm" type="submit">Search</button>
     {% if q or category_id %}<a class="btn btn-ghost btn-sm" href="?status={{ status }}">Clear</a>{% endif %}
+    <a class="btn btn-ghost btn-sm" href="{% url 'gear:categories' %}" style="margin-left:auto">Edit Categories</a>
   </form>
   <table class="gear">
     <thead>

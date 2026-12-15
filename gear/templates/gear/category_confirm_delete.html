@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ category.name }}{% endblock %}
+{% block content %}
+<form class="card card-pad" method="post" style="max-width:480px;margin:40px auto;display:grid;gap:12px">
+  {% csrf_token %}
+  <h1>Delete {{ category.name }}?</h1>
+  {% if category.item_count %}
+  <p class="muted" style="margin:0">{{ category.item_count }} Gear Item{{ category.item_count|pluralize }} {{ category.item_count|pluralize:"is,are" }} filed under {{ category.name }}. Move {{ category.item_count|pluralize:"it,them" }} to:</p>
+  <select name="target" aria-label="Move Gear Items to">
+    {% for c in others %}<option value="{{ c.pk }}"{% if c.pk == default_target.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select>
+  {% else %}
+  <p class="muted" style="margin:0">No Gear Items are filed under it.</p>
+  {% endif %}
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <a class="btn btn-ghost" href="{% url 'gear:categories' %}">Cancel</a>
+    <button type="submit" class="btn" style="color:var(--danger);border-color:var(--danger)">{% if category.item_count %}Move and delete{% else %}Delete{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

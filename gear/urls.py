@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import categories, views
 
 app_name = "gear"
 
@@ -9,4 +9,8 @@ urlpatterns = [
     path("gear/new/", views.item_create, name="item_create"),
     path("gear/<int:pk>/", views.item_edit, name="item_edit"),
     path("gear/<int:pk>/delete/", views.item_delete, name="item_delete"),
+    path("categories/", categories.category_list, name="categories"),
+    path("categories/<int:pk>/rename/", categories.category_rename, name="category_rename"),
+    path("categories/<int:pk>/move/", categories.category_move, name="category_move"),
+    path("categories/<int:pk>/delete/", categories.category_delete, name="category_delete"),
 ]
