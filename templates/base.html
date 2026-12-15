@@ -14,10 +14,14 @@
     Doger
   </a>
   <nav class="nav" aria-label="Main">
-    {% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a>{% endblock %}
+    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a>{% endblock %}{% endif %}
   </nav>
   <div class="topbar-right">
     <button class="btn btn-ghost btn-icon" type="button" data-theme-toggle aria-label="Toggle theme">◐</button>
+    {% if user.is_authenticated %}
+    <span class="avatar" title="{{ user }}" aria-label="Signed in as {{ user }}">{{ user|stringformat:"s"|make_list|first|upper }}</span>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
+    {% endif %}
   </div>
 </header>
 <main class="page">

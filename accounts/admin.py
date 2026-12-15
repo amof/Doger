@@ -1,0 +1,13 @@
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+
+from .models import User
+
+
+@admin.register(User)
+class DogerUserAdmin(UserAdmin):
+    list_display = ("username", "display_name", "email", "is_active", "is_superuser", "last_login")
+    readonly_fields = ("oidc_issuer", "oidc_subject")
+    fieldsets = UserAdmin.fieldsets + (
+        ("authentik identity", {"fields": ("display_name", "oidc_issuer", "oidc_subject")}),
+    )

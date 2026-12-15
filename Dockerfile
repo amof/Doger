@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build: install dependencies and collect static files ----
-FROM python:3.14-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -13,7 +13,7 @@ RUN DOGER_SECRET_KEY=build-only DOGER_DATA_DIR=/tmp/build-data \
     /app/.venv/bin/python manage.py collectstatic --noinput
 
 # ---- runtime ----
-FROM python:3.14-slim
+FROM python:3.15-slim
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

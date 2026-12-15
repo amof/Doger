@@ -53,6 +53,26 @@ SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
 
 DATA_DIR = Path(env("DATA_DIR", "/data"))
 
+# Sign-in through authentik (ADR 0002). There is no other way in, so these are required.
+OIDC_DISCOVERY_URL = env("OIDC_DISCOVERY_URL")
+OIDC_CLIENT_ID = env("OIDC_CLIENT_ID")
+OIDC_CLIENT_SECRET = env("OIDC_CLIENT_SECRET")
+OIDC_SCOPES = env("OIDC_SCOPES", "openid email profile")
+_missing = [
+    f"DOGER_{name}"
+    for name, value in (
+        ("OIDC_DISCOVERY_URL", OIDC_DISCOVERY_URL),
+        ("OIDC_CLIENT_ID", OIDC_CLIENT_ID),
+        ("OIDC_CLIENT_SECRET", OIDC_CLIENT_SECRET),
+    )
+    if not value
+]
+if _missing:
+    raise ImproperlyConfigured(f"Missing sign-in settings: {', '.join(_missing)}. See README, 'Connect authentik'.")
+
+AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "accounts:login"
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -61,6 +81,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
+    "accounts",
     "gear",
 ]
 
@@ -71,6 +92,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

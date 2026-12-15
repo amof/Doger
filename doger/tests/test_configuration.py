@@ -17,9 +17,18 @@ PRINT_SETTINGS = (
 )
 
 
-def run_settings(extra_env):
+OIDC_ENV = {
+    "DOGER_OIDC_DISCOVERY_URL": "https://auth.example.org/application/o/doger/.well-known/openid-configuration",
+    "DOGER_OIDC_CLIENT_ID": "doger",
+    "DOGER_OIDC_CLIENT_SECRET": "secret",
+}
+
+
+def run_settings(extra_env, with_oidc=True):
     env = {k: v for k, v in os.environ.items() if not k.startswith("DOGER_")}
     env["DJANGO_SETTINGS_MODULE"] = "doger.settings"
+    if with_oidc:
+        env.update(OIDC_ENV)
     env.update(extra_env)
     return subprocess.run(
         [sys.executable, "-c", PRINT_SETTINGS],
@@ -32,6 +41,14 @@ def test_refuses_to_start_without_a_secret_key(tmp_path):
 
     assert result.returncode != 0
     assert "DOGER_SECRET_KEY is not set" in result.stderr
+
+
+def test_refuses_to_start_without_sign_in_settings(tmp_path):
+    result = run_settings({"DOGER_SECRET_KEY": "x", "DOGER_DATA_DIR": str(tmp_path)}, with_oidc=False)
+
+    assert result.returncode != 0
+    assert "DOGER_OIDC_DISCOVERY_URL" in result.stderr
+    assert "DOGER_OIDC_CLIENT_SECRET" in result.stderr
 
 
 def test_refuses_a_base_url_that_is_not_http(tmp_path):

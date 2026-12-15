@@ -6,6 +6,9 @@ import tempfile
 os.environ.setdefault("DOGER_SECRET_KEY", "test-secret-key-not-for-production")
 os.environ.setdefault("DOGER_DATA_DIR", tempfile.mkdtemp(prefix="doger-test-"))
 os.environ.setdefault("DOGER_BASE_URL", "https://doger.example.org")
+os.environ.setdefault("DOGER_OIDC_DISCOVERY_URL", "https://auth.example.org/application/o/doger/.well-known/openid-configuration")
+os.environ.setdefault("DOGER_OIDC_CLIENT_ID", "doger-test")
+os.environ.setdefault("DOGER_OIDC_CLIENT_SECRET", "doger-test-secret")
 
 from .settings import *  # noqa: E402,F403
 

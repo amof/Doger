@@ -15,7 +15,7 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
    python -c "import secrets; print(secrets.token_urlsafe(50))"   # paste as DOGER_SECRET_KEY
    ```
 
-   Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`.
+   Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`, and fill in the three `DOGER_OIDC_*` values from authentik (next section).
 
 2. Build and start:
 
@@ -31,6 +31,35 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
    ```
 
 Database migrations run automatically every time the container starts, so upgrading is `git pull && docker compose up -d --build`.
+
+### Connect authentik
+
+Doger has no passwords of its own: everyone signs in through authentik, and a Doger account is created automatically the first time someone signs in. Who may use Doger is decided in authentik.
+
+1. In authentik, go to **Applications → Providers → Create**, choose **OAuth2/OpenID Provider**, and set:
+   - **Name**: `Doger`
+   - **Authorization flow**: your usual one (for example *default-provider-authorization-implicit-consent*)
+   - **Client type**: *Confidential*
+   - **Redirect URIs**: *Strict*, `https://doger.example.org/auth/callback/` (your `DOGER_BASE_URL` followed by `/auth/callback/`, with the trailing slash)
+   - **Signing key**: any certificate, for example *authentik Self-signed Certificate*
+   - **Scopes**: keep `openid`, `email` and `profile`
+
+   Copy the **Client ID** and **Client Secret** into `DOGER_OIDC_CLIENT_ID` and `DOGER_OIDC_CLIENT_SECRET`.
+2. Go to **Applications → Applications → Create**: name `Doger`, slug `doger`, provider `Doger`, launch URL your `DOGER_BASE_URL`.
+3. Set `DOGER_OIDC_DISCOVERY_URL` to `https://<your authentik>/application/o/doger/.well-known/openid-configuration` (replace `doger` if you chose another slug).
+4. To limit who can use Doger, open the application's **Policy / Group / User Bindings** tab and bind the group (or users) allowed in. Without a binding, every authentik user can sign in.
+
+Restart Doger (`docker compose up -d`) after changing `.env`.
+
+#### Emergency admin
+
+If authentik is down or a setting is wrong, you can still reach Django's admin pages with a local account made from the command line:
+
+```sh
+docker compose exec doger python manage.py createsuperuser
+```
+
+Then sign in at `https://doger.example.org/admin/`. The normal pages never offer a password form.
 
 ### Your data
 
@@ -50,6 +79,10 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 |---|---|---|---|
 | `DOGER_SECRET_KEY` | yes | — | Long random string used to sign sessions. Doger refuses to start without it. |
 | `DOGER_BASE_URL` | yes | `http://localhost:8000` | Public address of Doger, as reached through your reverse proxy. |
+| `DOGER_OIDC_DISCOVERY_URL` | yes | — | authentik's OpenID configuration URL for the Doger application. |
+| `DOGER_OIDC_CLIENT_ID` | yes | — | Client ID of the authentik provider. |
+| `DOGER_OIDC_CLIENT_SECRET` | yes | — | Client Secret of the authentik provider. |
+| `DOGER_OIDC_SCOPES` | no | `openid email profile` | Scopes requested at sign-in. |
 | `DOGER_TIME_ZONE` | no | `UTC` | Time zone, e.g. `Europe/Brussels`. |
 | `DOGER_UID` / `DOGER_GID` | no | `1000` | User and group the container runs as. |
 | `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
@@ -57,11 +90,12 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 
 ## Develop
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.14.
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.15 (uv installs it if needed).
 
 ```sh
 uv sync
 export DOGER_SECRET_KEY=dev DOGER_DATA_DIR=./data DOGER_DEBUG=true
+export DOGER_OIDC_DISCOVERY_URL=... DOGER_OIDC_CLIENT_ID=... DOGER_OIDC_CLIENT_SECRET=...   # a dev provider in authentik
 uv run python manage.py migrate
 uv run python manage.py runserver
 ```
@@ -72,4 +106,4 @@ Run the tests:
 uv run pytest
 ```
 
-The tests use their own settings (`doger/test_settings.py`) and need no environment variables.
+The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked.

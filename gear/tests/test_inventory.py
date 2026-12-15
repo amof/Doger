@@ -1,7 +1,11 @@
+import pytest
 from django.contrib.staticfiles import finders
 
 
-def test_empty_gear_page_renders_in_the_doger_look(client):
+@pytest.mark.django_db
+def test_empty_gear_page_renders_in_the_doger_look(client, django_user_model):
+    client.force_login(django_user_model.objects.create(username="hiker"))
+
     response = client.get("/")
 
     assert response.status_code == 200
