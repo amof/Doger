@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load doger_units %}
 {% block title %}Gear{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -6,11 +7,69 @@
     <h1>Gear</h1>
     <p class="muted">Everything you own, by Category.</p>
   </div>
+  <a class="btn btn-primary" href="{% url 'gear:item_create' %}">+ Add Gear Item</a>
 </div>
 
+{% if not has_any_gear %}
 <section class="card empty-state">
   <div class="empty-icon" aria-hidden="true">🎒</div>
   <h2>No Gear Items yet</h2>
   <p class="muted">Your tents, quilts, stoves and jackets will show up here, grouped by Category.</p>
+  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'gear:item_create' %}">Add your first Gear Item</a></p>
 </section>
+{% else %}
+<section class="tiles" aria-label="Summary">
+  <div class="card tile"><div class="label">Gear Items</div><div class="value">{{ tiles.count }}</div></div>
+  <div class="card tile"><div class="label">Total weight owned</div><div class="value">{{ tiles.weight_grams|weight }}</div><div class="hint">all quantities</div></div>
+  <div class="card tile"><div class="label">Gear value</div><div class="value">{{ tiles.value|money }}</div><div class="hint">purchase prices</div></div>
+</section>
+
+<section class="card">
+  <form class="toolbar" method="get" role="search">
+    <input class="search" type="search" name="q" value="{{ q }}" placeholder="Search name or brand…" aria-label="Search">
+    <select name="category" aria-label="Category" onchange="this.form.submit()">
+      <option value="">All Categories</option>
+      {% for c in categories %}<option value="{{ c.pk }}"{% if category_id == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">Search</button>
+    {% if q or category_id %}<a class="btn btn-ghost btn-sm" href="{% url 'gear:inventory' %}">Clear</a>{% endif %}
+  </form>
+  <table class="gear">
+    <thead>
+      <tr>
+        <th>Gear Item</th>
+        <th class="r">Weight</th>
+        <th class="r hide-sm">Owned</th>
+        <th class="r hide-sm">Price</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for group in groups %}
+      <tr class="cat-head">
+        <td>{{ group.category.name }} <span class="muted small">· {{ group.items|length }}</span></td>
+        <td class="r"><span class="num">{{ group.weight_grams|weight }}</span></td>
+        <td colspan="2" class="hide-sm"></td>
+      </tr>
+      {% for item in group.items %}
+      <tr class="row" id="item-{{ item.pk }}">
+        <td>
+          <div class="item-cell">
+            <div>
+              <a class="item-name row-link" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>
+              <div class="item-sub">{% if item.brand %}{{ item.brand }}{% endif %}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</div>
+            </div>
+          </div>
+        </td>
+        <td class="r"><span class="num">{{ item.weight_grams|weight }}</span>{% if item.quantity_owned > 1 %}<div class="item-sub">each</div>{% endif %}</td>
+        <td class="r hide-sm num">× {{ item.quantity_owned }}</td>
+        <td class="r hide-sm num">{{ item.price|money }}</td>
+      </tr>
+      {% endfor %}
+      {% empty %}
+      <tr><td colspan="4" class="muted" style="padding:32px;text-align:center">No Gear Items match.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
 {% endblock %}

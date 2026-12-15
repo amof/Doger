@@ -1,0 +1,5 @@
+<label class="field span-{{ span }}{% if field.errors %} has-error{% endif %}">
+  <span>{{ field.label }}</span>
+  {% if suffix %}<div class="input-suffix">{{ field }}<em>{{ suffix }}</em></div>{% else %}{{ field }}{% endif %}
+  {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+</label>

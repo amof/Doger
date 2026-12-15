@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow">
+    <a href="{% url 'gear:inventory' %}" class="muted small" style="text-decoration:none">← Gear</a>
+    <h1 style="margin-top:4px">{{ title }}</h1>
+  </div>
+</div>
+
+<form class="card" method="post" novalidate style="max-width:760px">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="card-pad form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card-pad">
+    <div class="fields">
+      {% include "gear/_field.html" with field=form.name span=6 %}
+      {% include "gear/_field.html" with field=form.brand span=3 %}
+      {% include "gear/_field.html" with field=form.model span=3 %}
+      {% include "gear/_field.html" with field=form.category span=6 %}
+      {% include "gear/_field.html" with field=form.weight_grams span=2 suffix="g" %}
+      {% include "gear/_field.html" with field=form.quantity_owned span=2 %}
+      {% include "gear/_field.html" with field=form.price span=2 suffix="€" %}
+      {% include "gear/_field.html" with field=form.purchase_date span=3 %}
+      {% include "gear/_field.html" with field=form.product_url span=3 %}
+      {% include "gear/_field.html" with field=form.notes span=6 %}
+    </div>
+    <datalist id="brands">{% for b in brands %}<option value="{{ b }}">{% endfor %}</datalist>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'gear:inventory' %}">Cancel</a>
+    {% if not item %}<button type="submit" name="add_another" class="btn">Save and add another</button>{% endif %}
+    <button type="submit" class="btn btn-primary">Save Gear Item</button>
+  </div>
+</form>
+{% endblock %}

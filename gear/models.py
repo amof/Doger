@@ -1,0 +1,62 @@
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models.functions import Lower
+
+DEFAULT_CATEGORIES = [
+    "Shelter", "Sleep System", "Pack", "Kitchen", "Water", "Clothing",
+    "Electronics", "First Aid & Hygiene", "Navigation & Tools", "Food", "Misc",
+]
+
+
+class Category(models.Model):
+    """A User-editable group that each Gear Item is filed under."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="categories")
+    name = models.CharField(max_length=80)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "name"]
+        verbose_name_plural = "categories"
+        constraints = [
+            models.UniqueConstraint("owner", Lower("name"), name="unique_category_name_per_owner"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def create_defaults(cls, owner):
+        cls.objects.bulk_create(
+            cls(owner=owner, name=name, position=i) for i, name in enumerate(DEFAULT_CATEGORIES)
+        )
+
+
+class GearItem(models.Model):
+    """A physical piece of equipment a User owns."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="gear_items")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="gear_items")
+    name = models.CharField(max_length=150)
+    brand = models.CharField(max_length=100, blank=True)
+    model = models.CharField(max_length=150, blank=True)
+    weight_grams = models.PositiveIntegerField("weight per unit (g)", default=0)
+    quantity_owned = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    price = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True,
+                                validators=[MinValueValidator(0)])
+    purchase_date = models.DateField(null=True, blank=True)
+    product_url = models.URLField("product URL", max_length=500, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.brand} {self.name}".strip()
+
+    @property
+    def total_weight_grams(self):
+        return self.weight_grams * self.quantity_owned

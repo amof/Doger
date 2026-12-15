@@ -186,7 +186,7 @@ textarea { height: auto; min-height: 84px; padding: 8px 10px; resize: vertical; 
 input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 1px;
 }
-label.field { display: grid; gap: 4px; }
+label.field { display: grid; gap: 4px; align-content: start; }
 label.field > span { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .input-suffix { position: relative; }
 .input-suffix input { padding-right: 36px; }
@@ -446,3 +446,15 @@ table.gear select.compact { height: 30px; font-size: 13px; padding: 0 6px; }
 .empty-state .empty-icon { font-size: 40px; margin-bottom: 8px; }
 .empty-state h2 { margin-bottom: 6px; }
 .empty-state p { margin: 0 auto; max-width: 420px; }
+
+/* ---------- forms: errors, messages ---------- */
+.field-error { color: var(--danger); font-size: 12px; }
+.has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
+.form-errors { color: var(--danger); border-bottom: 1px solid var(--border); }
+.form-errors ul { margin: 0; padding-left: 18px; }
+.messages { display: grid; gap: 8px; margin-bottom: 16px; }
+.message { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--accent-weak); color: var(--text); border: 1px solid var(--border); }
+.message-error { background: var(--warn-bg); }
+a.row-link { text-decoration: none; color: var(--text); display: inline-block; }
+a.row-link:hover { text-decoration: underline; }
+table.gear tbody tr.row { cursor: default; }

@@ -1,6 +1,73 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+
+from .forms import GearItemForm
+from .models import GearItem
 
 
 def inventory(request):
-    """The Gear inventory. Empty until Gear Items exist (ticket 03)."""
-    return render(request, "gear/inventory.html", {"nav": "gear"})
+    """The Gear inventory: the User's Gear Items grouped by Category."""
+    user = request.user
+    categories = list(user.categories.all())
+    all_items = list(user.gear_items.select_related("category"))
+
+    q = request.GET.get("q", "").strip()
+    category_id = request.GET.get("category", "")
+    items = all_items
+    if q:
+        items = [i for i in items if q.lower() in f"{i.name} {i.brand}".lower()]
+    if category_id.isdigit():
+        items = [i for i in items if i.category_id == int(category_id)]
+
+    groups = []
+    for category in categories:
+        rows = [i for i in items if i.category_id == category.pk]
+        if rows:
+            groups.append({
+                "category": category,
+                "items": rows,
+                "weight_grams": sum(i.total_weight_grams for i in rows),
+            })
+
+    context = {
+        "nav": "gear",
+        "groups": groups,
+        "categories": categories,
+        "q": q,
+        "category_id": category_id,
+        "has_any_gear": bool(all_items),
+        "tiles": {
+            "count": len(all_items),
+            "weight_grams": sum(i.total_weight_grams for i in all_items),
+            "value": sum((i.price or 0) * i.quantity_owned for i in all_items),
+        },
+    }
+    return render(request, "gear/inventory.html", context)
+
+
+def _brands(user):
+    return (user.gear_items.exclude(brand="").order_by("brand")
+            .values_list("brand", flat=True).distinct())
+
+
+def _edit(request, item, title):
+    form = GearItemForm(request.POST or None, instance=item, owner=request.user)
+    if request.method == "POST" and form.is_valid():
+        saved = form.save()
+        messages.success(request, f"Saved {saved.name}.")
+        if "add_another" in request.POST:
+            return redirect("gear:item_create")
+        return redirect(reverse("gear:inventory") + f"#item-{saved.pk}")
+    return render(request, "gear/item_form.html", {
+        "nav": "gear", "form": form, "title": title, "item": item, "brands": _brands(request.user),
+    })
+
+
+def item_create(request):
+    return _edit(request, None, "Add Gear Item")
+
+
+def item_edit(request, pk):
+    item = get_object_or_404(GearItem, pk=pk, owner=request.user)
+    return _edit(request, item, f"Edit {item.name}")
