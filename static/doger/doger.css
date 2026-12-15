@@ -300,6 +300,9 @@ tr.is-retired-entry .item-name { text-decoration: line-through; color: var(--tex
 .segbar .part.p-base { background: var(--series-1); }
 .segbar .part.p-worn { background: var(--series-2); color: #191919; }
 .segbar .part.p-cons { background: var(--series-3); color: #191919; }
+.legend-row .sw-base { background: var(--series-1); }
+.legend-row .sw-worn { background: var(--series-2); }
+.legend-row .sw-cons { background: var(--series-3); }
 .legend { display: grid; gap: 6px; }
 .legend-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .legend-row .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
@@ -480,3 +483,8 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
 /* ---------- autofill ---------- */
 .autofill-note.is-error { background: var(--warn-bg); }
 .image-drop.is-autofilled { border-color: var(--autofill-border); border-style: solid; }
+
+/* ---------- pack list editor ---------- */
+.title-edit > summary { list-style: none; cursor: pointer; }
+.title-edit > summary::-webkit-details-marker { display: none; }
+.htmx-request #editor, #editor.htmx-request { opacity: .7; transition: opacity .15s; }

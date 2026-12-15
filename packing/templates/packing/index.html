@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load doger_units %}
+{% block title %}Pack Lists{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow">
+    <h1>Pack Lists</h1>
+    <p class="muted">Reusable templates for a kind of outing. Start a Trek from one when you go.</p>
+  </div>
+</div>
+
+<section class="card" style="margin-bottom:16px">
+  {% if lists %}
+  <table class="gear">
+    <thead><tr><th>Pack List</th><th class="r">Entries</th><th class="r">Base Weight</th><th class="r hide-sm">Total</th></tr></thead>
+    <tbody>
+      {% for pl, s in lists %}
+      <tr class="row">
+        <td><a class="item-name row-link" href="{% url 'packing:edit' pl.pk %}">{{ pl.name }}</a>{% if pl.description %}<div class="item-sub">{{ pl.description|truncatechars:90 }}</div>{% endif %}</td>
+        <td class="r num">{{ pl.entries.count }}</td>
+        <td class="r num"><b>{{ s.base|weight:user.units }}</b></td>
+        <td class="r num hide-sm">{{ s.total|weight:user.units }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon" aria-hidden="true">📋</div><h2>No Pack Lists yet</h2><p class="muted">Make one for each kind of outing, such as “Summer 3-day solo”.</p></div>
+  {% endif %}
+</section>
+
+<form class="card card-pad" method="post" style="max-width:640px;display:grid;gap:10px">
+  {% csrf_token %}
+  <h2>New Pack List</h2>
+  {% include "gear/_field.html" with field=form.name span=6 %}
+  {% include "gear/_field.html" with field=form.description span=6 %}
+  <div><button class="btn btn-primary" type="submit">Create Pack List</button></div>
+</form>
+{% endblock %}

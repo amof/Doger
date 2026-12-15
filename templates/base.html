@@ -6,15 +6,16 @@
 <title>{% block title %}Doger{% endblock %} · Doger</title>
 <link rel="stylesheet" href="{% static 'doger/doger.css' %}">
 <script src="{% static 'doger/doger.js' %}"></script>
+<script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 </head>
-<body>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <header class="topbar">
   <a class="brand" href="{% url 'gear:inventory' %}">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 9 7l4 7 3-4 6 10Z"/></svg>
     Doger
   </a>
   <nav class="nav" aria-label="Main">
-    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a>{% endblock %}{% endif %}
+    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>Pack Lists</a>{% endblock %}{% endif %}
   </nav>
   <div class="topbar-right">
     {% if user.is_authenticated %}

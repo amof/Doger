@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     "accounts",
     "instance",
     "gear",
+    "packing",
 ]
 
 MIDDLEWARE = [

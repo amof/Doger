@@ -123,3 +123,31 @@ document.addEventListener("DOMContentLoaded", () => {
   // A field the User edits is no longer "auto-filled".
   form.addEventListener("input", (e) => { e.target.closest(".is-autofilled")?.classList.remove("is-autofilled"); });
 });
+
+// Chart tooltips: any element with data-tip, on hover and keyboard focus.
+(function () {
+  let tip;
+  // Text only (never innerHTML): names in tooltips are typed by Users.
+  const show = (x, y, el) => {
+    if (!tip) { tip = document.createElement("div"); tip.className = "tooltip"; tip.setAttribute("role", "status"); document.body.appendChild(tip); }
+    tip.replaceChildren();
+    if (el.dataset.tipTitle) { const b = document.createElement("b"); b.textContent = el.dataset.tipTitle; tip.append(b, document.createElement("br")); }
+    tip.append(document.createTextNode(el.dataset.tip));
+    const r = tip.getBoundingClientRect();
+    let left = x + 12, top = y + 12;
+    if (left + r.width > innerWidth - 8) left = x - r.width - 12;
+    if (top + r.height > innerHeight - 8) top = y - r.height - 12;
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+    tip.classList.add("show");
+  };
+  const hide = () => tip && tip.classList.remove("show");
+  document.addEventListener("mousemove", (e) => {
+    const t = e.target.closest && e.target.closest("[data-tip]");
+    t ? show(e.clientX, e.clientY, t) : hide();
+  });
+  document.addEventListener("focusin", (e) => {
+    const t = e.target.closest && e.target.closest("[data-tip]");
+    if (t) { const r = t.getBoundingClientRect(); show(r.left + 40, r.bottom, t); }
+  });
+  document.addEventListener("focusout", hide);
+})();
