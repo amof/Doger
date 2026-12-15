@@ -1,0 +1,34 @@
+{% extends "packing/trek.html" %}
+{% load doger_units %}
+{% block trek_body %}
+<div class="frozen" style="margin-top:16px">🔒 <span>Weights frozen on {{ trek.done_at|date:"j M Y" }}. Later edits to your Gear Items don't change this Trek, and it counts toward their Usage.</span></div>
+<div class="tiles" style="margin-top:12px">
+  <div class="card tile"><div class="label">Base Weight</div><div class="value">{{ summary.base|weight:units }}</div></div>
+  <div class="card tile"><div class="label">Worn</div><div class="value">{{ summary.worn|weight:units }}</div></div>
+  <div class="card tile"><div class="label">Consumable</div><div class="value">{{ summary.consumable|weight:units }}</div></div>
+  <div class="card tile"><div class="label">Total pack weight</div><div class="value">{{ summary.total|weight:units }}</div></div>
+</div>
+<section class="card" style="overflow:hidden">
+  <table class="gear">
+    <thead><tr><th>Entry</th><th class="r">Qty</th><th class="r">Weight</th></tr></thead>
+    <tbody>
+      {% for category, rows, done in groups %}
+      <tr class="cat-head"><td colspan="3">{{ category.name }}</td></tr>
+      {% for e in rows %}
+      {% with item=e.gear_item %}
+      <tr>
+        <td><div class="item-cell">
+          {% if item.image %}<img class="thumb" src="{% url 'gear:item_image' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category.name|make_list|first }}</span>{% endif %}
+          <div><div class="item-name">{{ item.name }}{% if e.worn %} <span class="tag-worn">Worn</span>{% elif e.consumable %} <span class="tag-cons">Consumable</span>{% endif %}</div><div class="item-sub">{{ item.brand|default:"&nbsp;" }}</div></div>
+        </div></td>
+        <td class="r num">× {{ e.quantity }}</td>
+        <td class="r"><span class="num">{{ e.weight_grams|weight:units }}</span></td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if trek.notes %}<section class="card card-pad" style="margin-top:12px"><p class="section-title">Trek notes</p><p style="margin:0;white-space:pre-line">{{ trek.notes }}</p></section>{% endif %}
+{% endblock %}

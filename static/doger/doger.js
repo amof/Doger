@@ -166,3 +166,14 @@ document.addEventListener("change", (e) => {
   if (!e.target.matches("[data-hide-packed]")) return;
   document.querySelector(".hide-packed-scope")?.classList.toggle("hiding", e.target.checked);
 });
+
+// Dialogs: [data-open-dialog="id"] opens, [data-close-dialog] closes, [data-open-now] opens on load.
+document.addEventListener("click", (e) => {
+  const opener = e.target.closest && e.target.closest("[data-open-dialog]");
+  if (opener) document.getElementById(opener.dataset.openDialog)?.showModal();
+  const closer = e.target.closest && e.target.closest("[data-close-dialog]");
+  if (closer) closer.closest("dialog")?.close();
+});
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("dialog[data-open-now]").forEach((d) => d.showModal());
+});

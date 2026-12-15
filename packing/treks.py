@@ -103,6 +103,10 @@ def _checklist_context(request, trek):
 def trek_detail(request, pk):
     trek = get_object_or_404(Trek, pk=pk, owner=request.user)
     form = TrekForm(request.POST or None, instance=trek)
+    if trek.is_done:
+        # Dates, distance and Entries are history now; only name and notes stay editable.
+        for name in ("start_date", "end_date", "distance_km"):
+            form.fields[name].disabled = True
     if request.method == "POST":
         if form.is_valid():
             form.save()
@@ -110,6 +114,9 @@ def trek_detail(request, pk):
             return redirect("packing:trek", pk=pk)
     context = _checklist_context(request, trek)
     context["form"] = form
+    if trek.is_done:
+        return render(request, "packing/trek_done.html", context)
+    context["done_form"] = MarkDoneForm(trek=trek, initial={"end_date": trek.end_date, "distance_km": trek.distance_km})
     return render(request, "packing/trek.html", context)
 
 
@@ -136,3 +143,64 @@ def trek_delete(request, pk):
         messages.success(request, f"Deleted {trek.name}.")
         return redirect("packing:treks")
     return render(request, "packing/trek_confirm_delete.html", {"nav": "treks", "trek": trek})
+
+
+class MarkDoneForm(forms.Form):
+    """Ticket 14: confirm end date and distance; resolve every Wishlist Gear Item first."""
+
+    end_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    distance_km = forms.DecimalField(label="Distance", required=False, min_value=0, max_digits=7, decimal_places=1,
+                                     widget=forms.NumberInput(attrs={"min": 0, "step": "0.1", "placeholder": "optional"}))
+
+    def __init__(self, *args, trek, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.trek = trek
+        self.wishlist = list(
+            GearItem.objects.filter(pk__in=trek.entries.values("gear_item"), status=GearItem.Status.WISHLIST).order_by("name")
+        )
+        for item in self.wishlist:
+            self.fields[f"resolve_{item.pk}"] = forms.ChoiceField(
+                label=item.name, choices=[("owned", "I bought it"), ("remove", "Remove")], widget=forms.RadioSelect,
+                error_messages={"required": "Choose: you bought it, or remove it from this Trek."},
+            )
+
+    def wishlist_fields(self):
+        return [(item, self[f"resolve_{item.pk}"]) for item in self.wishlist]
+
+    def clean_end_date(self):
+        end = self.cleaned_data["end_date"]
+        if end < self.trek.start_date:
+            raise forms.ValidationError("A Trek cannot end before it starts.")
+        return end
+
+
+@transaction.atomic
+def mark_done(trek, data, wishlist):
+    for item in wishlist:
+        if data[f"resolve_{item.pk}"] == "owned":
+            item.status = GearItem.Status.OWNED
+            item.save(update_fields=["status", "updated_at"])
+        else:
+            trek.entries.filter(gear_item=item).delete()
+    # Freeze weights (ADR 0001): later edits to Gear Items do not change a Done Trek.
+    for entry in trek.entries.select_related("gear_item"):
+        entry.frozen_weight_grams = entry.gear_item.weight_grams
+        entry.save(update_fields=["frozen_weight_grams"])
+    trek.end_date = data["end_date"]
+    trek.distance_km = data["distance_km"]
+    trek.status = Trek.Status.DONE
+    trek.done_at = timezone.now()
+    trek.save()
+
+
+@require_POST
+def trek_mark_done(request, pk):
+    trek = get_object_or_404(Trek, pk=pk, owner=request.user, status=Trek.Status.PLANNED)
+    form = MarkDoneForm(request.POST, trek=trek)
+    if form.is_valid():
+        mark_done(trek, form.cleaned_data, form.wishlist)
+        messages.success(request, f"{trek.name} is Done. Its weights are frozen and it counts toward Usage.")
+        return redirect("packing:trek", pk=pk)
+    context = _checklist_context(request, trek)
+    context.update(form=TrekForm(instance=trek), done_form=form, open_done=True)
+    return render(request, "packing/trek.html", context, status=400)
