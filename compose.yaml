@@ -1,0 +1,16 @@
+services:
+  doger:
+    build: .
+    image: doger:latest
+    container_name: doger
+    restart: unless-stopped
+    env_file: .env
+    # Run as this user and group; the data volume must be writable by them.
+    user: "${DOGER_UID:-1000}:${DOGER_GID:-1000}"
+    ports:
+      - "8000:8000"
+    volumes:
+      - doger-data:/data
+
+volumes:
+  doger-data:
