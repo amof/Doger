@@ -10,7 +10,7 @@ def inventory(request):
     """The Gear inventory: the User's Gear Items grouped by Category."""
     user = request.user
     categories = list(user.categories.all())
-    all_items = list(user.gear_items.select_related("category"))
+    all_items = list(user.gear_items.select_related("category").prefetch_related("labels"))
 
     status = request.GET.get("status", GearItem.Status.OWNED)
     if status not in GearItem.Status.values:
@@ -19,7 +19,10 @@ def inventory(request):
 
     q = request.GET.get("q", "").strip()
     category_id = request.GET.get("category", "")
+    label = request.GET.get("label", "")
     items = [i for i in all_items if i.status == status]
+    if label:
+        items = [i for i in items if any(lb.name == label for lb in i.labels.all())]
     if q:
         items = [i for i in items if q.lower() in f"{i.name} {i.brand}".lower()]
     if category_id.isdigit():
@@ -41,6 +44,8 @@ def inventory(request):
         "categories": categories,
         "q": q,
         "category_id": category_id,
+        "label": label,
+        "labels": user.labels.all(),
         "status": status,
         "tabs": [
             {"value": value, "label": label, "count": sum(1 for i in all_items if i.status == value)}
@@ -72,6 +77,7 @@ def _edit(request, item, title):
         return redirect(reverse("gear:inventory") + f"?status={saved.status}#item-{saved.pk}")
     return render(request, "gear/item_form.html", {
         "nav": "gear", "form": form, "title": title, "item": item, "brands": _brands(request.user),
+        "known_labels": request.user.labels.all(),
     })
 
 

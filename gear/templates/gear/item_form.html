@@ -27,6 +27,11 @@
       {% include "gear/_field.html" with field=form.weight span=2 suffix=form.unit_label %}
       {% include "gear/_field.html" with field=form.quantity_owned span=2 %}
       {% include "gear/_field.html" with field=form.price span=2 suffix=form.currency_symbol %}
+      <div class="field span-6{% if form.labels_text.errors %} has-error{% endif %}" style="display:grid;gap:4px">
+        <label for="{{ form.labels_text.id_for_label }}" style="font-size:12px;font-weight:600;color:var(--text-2)">Labels <span style="font-weight:400;color:var(--text-3)">— optional, for filtering; never affect totals</span></label>
+        <div data-chip-input>{{ form.labels_text }}</div>
+        <datalist id="label-list">{% for lb in known_labels %}<option value="{{ lb.name }}">{% endfor %}</datalist>
+      </div>
       {% include "gear/_field.html" with field=form.purchase_date span=3 %}
       {% include "gear/_field.html" with field=form.product_url span=3 %}
       {% include "gear/_field.html" with field=form.notes span=6 %}

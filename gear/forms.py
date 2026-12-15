@@ -1,7 +1,7 @@
 from django import forms
 
 from . import units as u
-from .models import GearItem
+from .models import GearItem, Label, normalise_label
 
 
 class GearItemForm(forms.ModelForm):
@@ -25,6 +25,10 @@ class GearItemForm(forms.ModelForm):
     weight = forms.DecimalField(label="Weight per unit", min_value=0, max_digits=9, decimal_places=1,
                                 widget=forms.NumberInput(attrs={"min": 0, "step": "any", "placeholder": "0"}))
 
+    # Comma-separated in the form; the chip input in doger.js fills it (ticket 07).
+    labels_text = forms.CharField(label="Labels", required=False, max_length=500,
+                                  widget=forms.TextInput(attrs={"placeholder": "winter, rain…"}))
+
     field_order = ["name", "brand", "model", "category", "weight", "quantity_owned"]
 
     def __init__(self, *args, owner, **kwargs):
@@ -35,6 +39,7 @@ class GearItemForm(forms.ModelForm):
         self.currency_symbol = u.CURRENCIES.get(owner.currency, owner.currency).strip()
         if self.instance.pk:
             self.initial["weight"] = u.to_display(self.instance.weight_grams, self.units)
+            self.initial["labels_text"] = ", ".join(self.instance.labels.values_list("name", flat=True))
         else:
             # Retired is only for gear you had (ticket 05).
             self.fields["status"].choices = [
@@ -51,7 +56,16 @@ class GearItemForm(forms.ModelForm):
     def clean_status(self):
         return self.cleaned_data.get("status") or self.instance.status or GearItem.Status.OWNED
 
+    def clean_labels_text(self):
+        names = [normalise_label(part) for part in self.cleaned_data["labels_text"].split(",")]
+        return list(dict.fromkeys(n for n in names if n))
+
     def save(self, commit=True):
         self.instance.owner = self.owner
         self.instance.weight_grams = u.to_grams(self.cleaned_data["weight"], self.units)
-        return super().save(commit)
+        item = super().save(commit)
+        labels = [Label.objects.get_or_create(owner=self.owner, name=n)[0] for n in self.cleaned_data["labels_text"]]
+        item.labels.set(labels)
+        # Labels no Gear Item carries any more disappear from suggestions and filters.
+        self.owner.labels.filter(gear_items=None).delete()
+        return item

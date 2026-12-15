@@ -33,6 +33,25 @@ class Category(models.Model):
         )
 
 
+def normalise_label(text):
+    """'#Winter Camping ' → 'winter-camping'"""
+    return "-".join(text.strip().lstrip("#").lower().split())[:40]
+
+
+class Label(models.Model):
+    """A free-form tag marking a facet that cuts across Categories (ticket 07)."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="labels")
+    name = models.CharField(max_length=40)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["owner", "name"], name="unique_label_per_owner")]
+
+    def __str__(self):
+        return self.name
+
+
 class GearItem(models.Model):
     """A physical piece of equipment a User owns."""
 
@@ -54,6 +73,7 @@ class GearItem(models.Model):
     purchase_date = models.DateField(null=True, blank=True)
     product_url = models.URLField("product URL", max_length=500, blank=True)
     notes = models.TextField(blank=True)
+    labels = models.ManyToManyField(Label, blank=True, related_name="gear_items")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
