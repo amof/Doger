@@ -1,4 +1,4 @@
-# MyGear
+# Doger
 
 A self-hosted inventory of a hiker's trekking gear: what they own, what they pack for an outing, and how much each piece gets used.
 
@@ -7,7 +7,7 @@ A self-hosted inventory of a hiker's trekking gear: what they own, what they pac
 ### Gear
 
 **User**:
-A person who signs in to MyGear; each User owns their own Gear, Pack Lists and Treks, private to them.
+A person who signs in to Doger; each User owns their own Gear, Pack Lists and Treks, private to them.
 _Avoid_: Account, member
 
 **Gear Item**:
