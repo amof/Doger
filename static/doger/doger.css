@@ -488,3 +488,7 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
 .title-edit > summary { list-style: none; cursor: pointer; }
 .title-edit > summary::-webkit-details-marker { display: none; }
 .htmx-request #editor, #editor.htmx-request { opacity: .7; transition: opacity .15s; }
+
+.list-grid > * { min-width: 0; }
+.list-grid > aside { grid-template-columns: minmax(0, 1fr); }
+.share-box { min-width: 0; }

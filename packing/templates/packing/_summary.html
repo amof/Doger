@@ -1,0 +1,34 @@
+{% load doger_units %}
+    <section class="card card-pad" aria-labelledby="w-title">
+      <div class="hero-label" id="w-title">Base Weight</div>
+      <div class="hero">{{ summary.base|weight:units }}</div>
+      {% if summary.total %}
+      <div class="segbar" role="img" aria-label="{% for p in summary.parts %}{{ p.label }} {{ p.grams|weight:units }} ({{ p.share }}%){% if not forloop.last %}, {% endif %}{% endfor %}">
+        {% for p in summary.parts %}{% if p.grams %}<div class="part p-{{ p.key }}" style="flex:{{ p.grams }} 1 0" data-tip-title="{{ p.label }}" data-tip="{{ p.grams|weight:units }} · {{ p.share }}%">{% if p.share >= 14 %}{{ p.share }}%{% endif %}</div>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      <div class="legend">
+        {% for p in summary.parts %}<div class="legend-row"><span class="sw sw-{{ p.key }}"></span>{{ p.label }}<span class="val">{{ p.grams|weight:units }}</span></div>{% endfor %}
+        <div class="legend-row total"><span class="sw"></span>Total pack weight<span class="val">{{ summary.total|weight:units }}</span></div>
+      </div>
+    </section>
+
+    {% if summary.category_bars %}
+    <section class="card card-pad" aria-labelledby="c-title">
+      <h2 id="c-title" style="margin-bottom:10px">Base Weight by Category</h2>
+      <div class="catbars">
+        {% for b in summary.category_bars %}
+        <div class="catbar" tabindex="0" data-tip-title="{{ b.category.name }}" data-tip="{{ b.grams|weight:units }} · {{ b.share }}% of Base Weight">
+          <span class="name">{{ b.category.name }}</span>
+          <span class="lane"><span class="bar" style="width:calc((100% - 64px) * {{ b.width }} / 100)"></span><span class="val">{{ b.grams|weight:units }}</span></span>
+        </div>
+        {% endfor %}
+      </div>
+      <details class="tableview">
+        <summary>Show as table</summary>
+        <table><thead><tr><th>Category</th><th class="r">Base Weight</th><th class="r">Share</th></tr></thead>
+          <tbody>{% for b in summary.category_bars %}<tr><td>{{ b.category.name }}</td><td class="r">{{ b.grams|weight:units }}</td><td class="r">{{ b.share }}%</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+    </section>
+    {% endif %}

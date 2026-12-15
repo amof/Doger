@@ -151,3 +151,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("focusout", hide);
 })();
+
+// Copy buttons (Share Links).
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest && e.target.closest("[data-copy]");
+  if (!btn) return;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied"; }
+  catch { window.prompt("Copy this link:", btn.dataset.copy); }
+  setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+});

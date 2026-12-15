@@ -1,3 +1,5 @@
+import secrets
+
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -10,6 +12,8 @@ class PackList(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pack_lists")
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
+    # Share Link (ticket 12): set while sharing is on; a new one each time it is switched on.
+    share_token = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -18,6 +22,18 @@ class PackList(models.Model):
 
     def __str__(self):
         return self.name
+
+    def share(self):
+        self.share_token = secrets.token_urlsafe(12)
+        self.save(update_fields=["share_token"])
+
+    def unshare(self):
+        self.share_token = None
+        self.save(update_fields=["share_token"])
+
+    @property
+    def share_url(self):
+        return f"{settings.BASE_URL}/s/{self.share_token}/" if self.share_token else ""
 
 
 class EntryBase(models.Model):

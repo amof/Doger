@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import share, views
 
 app_name = "packing"
 
@@ -12,5 +12,6 @@ urlpatterns = [
     path("<int:pk>/entries/<int:entry_pk>/", views.entry_update, name="entry_update"),
     path("<int:pk>/entries/<int:entry_pk>/remove/", views.entry_remove, name="entry_remove"),
     path("<int:pk>/duplicate/", views.pack_list_duplicate, name="duplicate"),
+    path("<int:pk>/share/", share.toggle_share, name="share"),
     path("<int:pk>/delete/", views.pack_list_delete, name="delete"),
 ]

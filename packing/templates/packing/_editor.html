@@ -13,7 +13,7 @@
       </thead>
       <tbody>
         {% for category, rows, grams in groups %}
-        <tr class="cat-head"><td colspan="3">{{ category.name }}</td><td class="r"><span class="num">{{ grams|weight:user.units }}</span></td><td></td></tr>
+        <tr class="cat-head"><td colspan="3">{{ category.name }}</td><td class="r"><span class="num">{{ grams|weight:units }}</span></td><td></td></tr>
         {% for e in rows %}
         {% with item=e.gear_item %}
         <tr class="{% if item.status == 'retired' %}is-retired-entry{% endif %}">
@@ -35,7 +35,7 @@
           </td>
           <td class="r"><input class="qty" type="number" min="1" name="quantity" value="{{ e.quantity }}" aria-label="Quantity of {{ item.name }} taken"
                     hx-post="{% url 'packing:entry_update' pack_list.pk e.pk %}" hx-trigger="change" hx-target="#editor" hx-swap="outerHTML"></td>
-          <td class="r"><span class="num">{{ e.weight_grams|weight:user.units }}</span>{% if e.quantity > 1 %}<div class="item-sub num">{{ e.quantity }} × {{ item.weight_grams|weight:user.units }}</div>{% endif %}</td>
+          <td class="r"><span class="num">{{ e.weight_grams|weight:units }}</span>{% if e.quantity > 1 %}<div class="item-sub num">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</div>{% endif %}</td>
           <td class="r" style="width:1%">
             <button class="btn btn-ghost btn-icon btn-sm" data-rm aria-label="Remove {{ item.name }}" title="Remove"
                     hx-post="{% url 'packing:entry_remove' pack_list.pk e.pk %}" hx-target="#editor" hx-swap="outerHTML">
@@ -56,7 +56,7 @@
               <select name="gear_item" aria-label="Gear Item to add" style="flex:1;min-width:220px" required>
                 <option value="">+ Add a Gear Item to this list…</option>
                 {% regroup addable by category as by_cat %}
-                {% for g in by_cat %}<optgroup label="{{ g.grouper.name }}">{% for i in g.list %}<option value="{{ i.pk }}">{% if i.brand %}{{ i.brand }} {% endif %}{{ i.name }}{% if i.status == "wishlist" %} (Wishlist){% endif %} · {{ i.weight_grams|weight:user.units }}</option>{% endfor %}</optgroup>{% endfor %}
+                {% for g in by_cat %}<optgroup label="{{ g.grouper.name }}">{% for i in g.list %}<option value="{{ i.pk }}">{% if i.brand %}{{ i.brand }} {% endif %}{{ i.name }}{% if i.status == "wishlist" %} (Wishlist){% endif %} · {{ i.weight_grams|weight:units }}</option>{% endfor %}</optgroup>{% endfor %}
               </select>
               <button class="btn" type="submit">Add</button>
             </form>
@@ -76,38 +76,20 @@
   </section>
 
   <aside class="sticky" style="display:grid;gap:16px">
-    <section class="card card-pad" aria-labelledby="w-title">
-      <div class="hero-label" id="w-title">Base Weight</div>
-      <div class="hero">{{ summary.base|weight:user.units }}</div>
-      {% if summary.total %}
-      <div class="segbar" role="img" aria-label="{% for p in summary.parts %}{{ p.label }} {{ p.grams|weight:user.units }} ({{ p.share }}%){% if not forloop.last %}, {% endif %}{% endfor %}">
-        {% for p in summary.parts %}{% if p.grams %}<div class="part p-{{ p.key }}" style="flex:{{ p.grams }} 1 0" data-tip-title="{{ p.label }}" data-tip="{{ p.grams|weight:user.units }} · {{ p.share }}%">{% if p.share >= 14 %}{{ p.share }}%{% endif %}</div>{% endif %}{% endfor %}
-      </div>
-      {% endif %}
-      <div class="legend">
-        {% for p in summary.parts %}<div class="legend-row"><span class="sw sw-{{ p.key }}"></span>{{ p.label }}<span class="val">{{ p.grams|weight:user.units }}</span></div>{% endfor %}
-        <div class="legend-row total"><span class="sw"></span>Total pack weight<span class="val">{{ summary.total|weight:user.units }}</span></div>
-      </div>
-    </section>
-
-    {% if summary.category_bars %}
-    <section class="card card-pad" aria-labelledby="c-title">
-      <h2 id="c-title" style="margin-bottom:10px">Base Weight by Category</h2>
-      <div class="catbars">
-        {% for b in summary.category_bars %}
-        <div class="catbar" tabindex="0" data-tip-title="{{ b.category.name }}" data-tip="{{ b.grams|weight:user.units }} · {{ b.share }}% of Base Weight">
-          <span class="name">{{ b.category.name }}</span>
-          <span class="lane"><span class="bar" style="width:calc((100% - 64px) * {{ b.width }} / 100)"></span><span class="val">{{ b.grams|weight:user.units }}</span></span>
+    {% include "packing/_summary.html" %}
+    <section class="card card-pad">
+      <form class="share-box" hx-post="{% url 'packing:share' pack_list.pk %}" hx-target="#editor" hx-swap="outerHTML" hx-trigger="change">
+        <label class="switch"><input type="checkbox" name="share"{% if pack_list.share_token %} checked{% endif %}><span></span><b class="sr-only">Share Link</b></label>
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:600">Share Link</div>
+          <div class="share-url">{% if pack_list.share_token %}{{ pack_list.share_url }}{% else %}Off — not shared{% endif %}</div>
         </div>
-        {% endfor %}
-      </div>
-      <details class="tableview">
-        <summary>Show as table</summary>
-        <table><thead><tr><th>Category</th><th class="r">Base Weight</th><th class="r">Share</th></tr></thead>
-          <tbody>{% for b in summary.category_bars %}<tr><td>{{ b.category.name }}</td><td class="r">{{ b.grams|weight:user.units }}</td><td class="r">{{ b.share }}%</td></tr>{% endfor %}</tbody>
-        </table>
-      </details>
+        {% if pack_list.share_token %}
+        <a class="btn btn-sm" href="{{ pack_list.share_url }}" target="_blank" rel="noopener">Open</a>
+        <button class="btn btn-sm" type="button" data-copy="{{ pack_list.share_url }}">Copy</button>
+        {% endif %}
+      </form>
+      <p class="muted small" style="margin:8px 0 0">Anyone with the link sees names, weights and photos, never prices, notes or Labels. Switching it off kills the link; switching it on again makes a new one.</p>
     </section>
-    {% endif %}
   </aside>
 </div>

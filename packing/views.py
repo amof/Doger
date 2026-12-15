@@ -50,6 +50,7 @@ def _editor_context(request, pack_list):
         "summary": summarize(entries),
         "addable": addable,
         "labels": user.labels.all(),
+        "units": user.units,
         "entry_count": len(entries),
         "notice": getattr(request, "editor_notice", ""),
     }

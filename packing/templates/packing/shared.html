@@ -1,0 +1,18 @@
+{% extends "public_base.html" %}
+{% block title %}{{ pack_list.name }}{% endblock %}
+{% block kind %}shared Pack List{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow">
+    <h1>{{ pack_list.name }}</h1>
+    {% if pack_list.description %}<p class="muted">{{ pack_list.description }}</p>{% endif %}
+  </div>
+</div>
+<div class="list-grid">
+  {% include "packing/_shared_entries.html" with token=pack_list.share_token image_url_name="shared_image" %}
+  <aside class="sticky" style="display:grid;gap:16px">
+    {% include "packing/_summary.html" %}
+    <p class="muted small" style="margin:0 4px">Made with Doger, a self-hosted gear tracker. Prices and private notes are never shown on shared lists.</p>
+  </aside>
+</div>
+{% endblock %}
