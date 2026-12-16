@@ -1,3 +1,5 @@
+<img src="static/doger/logo.svg" alt="Doger logo: a gear tag with a D" width="54" height="72">
+
 # Doger
 
 A self-hosted gear tracker for trekking: what you own, what you pack for an outing, and how much each piece gets used. A self-hosted alternative to LighterPack, and the successor of the original Doger desktop app.

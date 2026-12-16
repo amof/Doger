@@ -6,13 +6,15 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>{% block title %}{% endblock %} · shared with Doger</title>
+<link rel="icon" href="{% static 'doger/favicon.svg' %}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{% static 'doger/apple-touch-icon.png' %}">
 <link rel="stylesheet" href="{% static 'doger/doger.css' %}">
 <script src="{% static 'doger/doger.js' %}"></script>
 </head>
 <body>
 <div class="public-top">
   <span class="brand" style="display:flex;align-items:center;gap:6px;font-weight:700;color:var(--text)">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 9 7l4 7 3-4 6 10Z"/></svg>Doger
+    {% include "_logo.html" with width=15 height=20 %}Doger
   </span>
   <span>· {% block kind %}shared{% endblock %} · read-only</span>
   <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
