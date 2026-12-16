@@ -13,6 +13,8 @@ from gear import fetch as f
     ("127.0.0.1", False), ("10.1.2.3", False), ("192.168.1.10", False), ("172.16.0.5", False),
     ("169.254.169.254", False), ("100.64.0.1", False), ("0.0.0.0", False), ("::1", False),
     ("fd00::1", False), ("fe80::1", False), ("224.0.0.1", False), ("::ffff:127.0.0.1", False),
+    # NAT64: judged by the IPv4 address a gateway would forward to.
+    ("64:ff9b::7f00:1", False), ("64:ff9b::a00:1", False), ("64:ff9b::808:808", True),
 ])
 def test_only_public_addresses_count_as_public(ip, public):
     assert f.is_public_ip(ip) is public
@@ -21,6 +23,8 @@ def test_only_public_addresses_count_as_public(ip, public):
 @pytest.mark.parametrize("url", [
     "http://127.0.0.1/", "http://localhost:8000/admin/", "http://10.0.0.1/", "http://169.254.169.254/latest/meta-data/",
     "http://[::1]/", "file:///etc/passwd", "ftp://example.org/x", "http://user:pw@example.org/", "not a url",
+    # Malformed: a port out of range, an unclosed IPv6 address, a name part longer than DNS allows.
+    "http://example.org:99999/", "http://[::1/", "http://" + "a" * 100 + ".org/",
 ])
 def test_refuses_internal_and_non_http_addresses(url):
     with pytest.raises(f.FetchError):
@@ -115,3 +119,67 @@ def test_sites_that_refuse_automatic_requests_get_a_clear_message(site, status):
     with pytest.raises(f.FetchError, match="refuses automatic requests") as exc:
         f.fetch(base + "/shop", max_bytes=1000)
     assert "Fill in the details by hand" in str(exc.value)
+
+
+
+@pytest.fixture
+def raw_site(monkeypatch):
+    """A local server that sends exactly the bytes a test gives it, then, if asked, one more byte at a time forever."""
+    import socket
+    import time
+
+    listener = socket.create_server(("127.0.0.1", 0))
+    listener.settimeout(0.2)
+    monkeypatch.setattr(f, "is_public_ip", lambda ip: ip == "127.0.0.1")
+    stop = threading.Event()
+    answer = {"head": b"", "drip": b""}
+
+    def serve():
+        while not stop.is_set():
+            try:
+                conn, _ = listener.accept()
+            except TimeoutError:
+                continue
+            with conn:
+                try:
+                    conn.recv(4096)
+                    conn.sendall(answer["head"])
+                    while answer["drip"] and not stop.is_set():
+                        conn.sendall(answer["drip"])
+                        time.sleep(0.05)
+                except OSError:
+                    pass
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{listener.getsockname()[1]}/", answer
+    stop.set()
+    thread.join()
+    listener.close()
+
+
+OK_HEAD = b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n"
+
+
+def test_an_odd_content_length_is_ignored(raw_site):
+    url, answer = raw_site
+    answer["head"] = OK_HEAD + "Content-Length: ²\r\n\r\nok".encode("latin-1")
+
+    assert f.fetch(url, max_bytes=1000).body == b"ok"
+
+
+@pytest.mark.parametrize("head, drip", [
+    (OK_HEAD + b"X-Slow: ", b"X"),  # one never-ending header line
+    (OK_HEAD + b"\r\n", b"x"),  # a never-ending body
+], ids=["headers", "body"])
+def test_a_site_answering_byte_by_byte_is_given_up_on_in_time(raw_site, head, drip):
+    import time
+
+    url, answer = raw_site
+    answer.update(head=head, drip=drip)
+    started = time.monotonic()
+
+    with pytest.raises(f.FetchError, match="too long"):
+        f.fetch(url, max_bytes=1_000_000, timeout=5, total_timeout=1)
+    # Each byte comes well within the 5 s socket timeout; only the limit on the whole fetch stops it.
+    assert time.monotonic() - started < 3
