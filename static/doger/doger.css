@@ -648,3 +648,35 @@ input[type=file]::file-selector-button {
 details.more-rows > summary { padding: 10px 16px; cursor: pointer; color: var(--text-2); font-size: 13px; }
 details.more-rows > summary:hover { color: var(--accent); }
 details.more-rows[open] > summary { border-bottom: 1px solid var(--border); }
+
+/* Ticket 29: the gap to a Pack List's Target Base Weight, under Base Weight */
+.target-line { margin-top: 2px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.target-line.is-reached { color: var(--accent); font-weight: 600; }
+
+/* Tickets 30–32: the statistics page of a Pack List */
+.stats-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; align-items: start; }
+@media (max-width: 960px) { .stats-top { grid-template-columns: minmax(0, 1fr); } }
+.stats-top > *, .stats-section { min-width: 0; }
+.table-scroll { overflow-x: auto; }
+.stats-section { margin-bottom: 16px; }
+.stats-head h2 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.stats-head p { margin: 0; }
+.stat-count { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.share { display: inline-block; width: 80px; height: 6px; margin-right: 8px; border-radius: 3px; background: var(--track); vertical-align: middle; overflow: hidden; }
+.share-bar { display: block; height: 100%; background: var(--bar); }
+.findings { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; gap: 8px; }
+.findings li { line-height: 1.5; }
+@media (max-width: 640px) { .share { display: none; } }
+.badge-free { background: var(--accent-weak); color: var(--accent); }
+.trek-findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; padding: 0 16px; }
+.trek-findings .section-title { margin: 0 0 6px; }
+.trek-findings .findings { padding: 0 0 16px; }
+@media (max-width: 640px) { .trek-findings { grid-template-columns: 1fr; } }
+.finding-row { display: flex; align-items: center; gap: 12px; }
+.finding-row .grow { flex: 1; min-width: 0; }
+
+/* The Pack List editor: export, duplicate and delete sit under the Share Link */
+.list-actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.list-actions-row .push { margin-left: auto; }
+.btn .ico { width: 16px; height: 16px; flex: none; }
+.btn-sm .ico { width: 14px; height: 14px; }

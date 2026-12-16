@@ -52,6 +52,30 @@ def summarize(entries, weight=lambda e: e.weight_grams()):
     return s
 
 
+@dataclass
+class TargetGap:
+    """Ticket 29: how far Base Weight is from the Pack List's Target Base Weight."""
+
+    target: int
+    base: int
+
+    @property
+    def to_go(self):
+        return max(self.base - self.target, 0)
+
+    @property
+    def under(self):
+        return max(self.target - self.base, 0)
+
+    @property
+    def reached(self):
+        return self.base <= self.target
+
+
+def target_gap(base, target):
+    return None if target is None else TargetGap(target=target, base=base)
+
+
 def group_by_category(entries, categories):
     """[(Category, [entries], grams)] in the User's Category order."""
     groups = []

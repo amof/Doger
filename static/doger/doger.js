@@ -156,9 +156,10 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("click", async (e) => {
   const btn = e.target.closest && e.target.closest("[data-copy]");
   if (!btn) return;
-  try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied"; }
+  const label = btn.querySelector("[data-copy-label]") || btn;  // keeps an icon next to the text
+  try { await navigator.clipboard.writeText(btn.dataset.copy); label.textContent = "Copied"; }
   catch { window.prompt("Copy this link:", btn.dataset.copy); }
-  setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+  setTimeout(() => { label.textContent = "Copy"; }, 1500);
 });
 
 // [data-autosubmit]: a filter or switch that sends its form as soon as it changes.

@@ -42,6 +42,11 @@
         <div data-chip-input>{{ form.labels_text }}</div>
         <datalist id="label-list">{% for lb in known_labels %}<option value="{{ lb.name }}">{% endfor %}</datalist>
       </div>
+      <div class="field span-6{% if form.replaces.errors %} has-error{% endif %}" style="display:grid;gap:4px">
+        <label for="{{ form.replaces.id_for_label }}" style="font-size:12px;font-weight:600;color:var(--text-2)">Replaces <span style="font-weight:400;color:var(--text-3)">— optional; if this one is lighter, Pack Lists holding the other suggest a Swap</span></label>
+        {{ form.replaces }}
+        {% for error in form.replaces.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
       {% include "gear/_field.html" with field=form.purchase_date span=3 %}
       {% include "gear/_field.html" with field=form.product_url span=3 %}
       {% include "gear/_field.html" with field=form.notes span=6 %}

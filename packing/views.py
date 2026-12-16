@@ -11,11 +11,13 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from doger.params import int_param
+from gear import units as u
 from gear.models import GearItem
 
 from . import undo
 from .models import MAX_QUANTITY, PackList, PackListEntry, Trek
-from .weights import group_by_category, summarize
+from .statistics import suggestion_count
+from .weights import group_by_category, summarize, target_gap
 
 
 class PackListForm(forms.ModelForm):
@@ -26,6 +28,23 @@ class PackListForm(forms.ModelForm):
             "name": forms.TextInput(attrs={"placeholder": "e.g. Summer 3-day solo"}),
             "description": forms.Textarea(attrs={"rows": 2, "placeholder": "Above the tree line, July–August, no resupply…"}),
         }
+
+    # Ticket 29: typed in the User's units, stored in grams; empty means no target.
+    target = forms.DecimalField(label="Target Base Weight", required=False, min_value=0, max_digits=9,
+                                decimal_places=1, widget=forms.NumberInput(attrs={"min": 0, "step": "any",
+                                                                                  "placeholder": "none"}))
+
+    def __init__(self, *args, units=u.METRIC, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.units = units
+        self.unit_label = u.unit_label(units)
+        if self.instance.pk:
+            self.initial["target"] = u.to_display(self.instance.target_base_weight_grams, units)
+
+    def save(self, commit=True):
+        target = self.cleaned_data.get("target")
+        self.instance.target_base_weight_grams = None if target is None else u.to_grams(target, self.units)
+        return super().save(commit)
 
 
 def _entries(pack_list):
@@ -60,6 +79,7 @@ def _entry(request, kind, pk, entry_pk):
 
 def _editor_context(request, container, kind="list"):
     entries = list(container.entries.select_related("gear_item__category"))
+    summary = summarize(entries)
     user = request.user
     addable = (user.gear_items.exclude(status=GearItem.Status.RETIRED)
                .select_related("category").order_by("category__position", "name"))
@@ -71,7 +91,8 @@ def _editor_context(request, container, kind="list"):
         "trek": container if kind == "trek" else None,
         "entries_url": reverse("packing:trek_entry_add" if kind == "trek" else "packing:entry_add", args=[container.pk]),
         "groups": group_by_category(entries, user.categories.all()),
-        "summary": summarize(entries),
+        "summary": summary,
+        "target": target_gap(summary.base, container.target_base_weight_grams) if kind == "list" else None,
         "addable": addable,
         "labels": user.labels.all(),
         "units": user.units,
@@ -87,22 +108,26 @@ def _render_editor(request, container, kind="list"):
         template = "packing/trek_entries.html" if kind == "trek" else "packing/edit.html"
     context = _editor_context(request, container, kind)
     if kind == "list" and template == "packing/edit.html":
-        context["form"] = PackListForm(instance=container)
+        context["form"] = PackListForm(instance=container, units=request.user.units)
+        context["suggestions"] = suggestion_count(container)
     return render(request, template, context)
 
 
 def pack_list_edit(request, pk):
     pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
-    form = PackListForm(request.POST or None, instance=pack_list)
+    form = PackListForm(request.POST or None, instance=pack_list, units=request.user.units)
     if request.method == "POST":
         if form.is_valid():
             form.save()
             messages.success(request, "Saved.")
-        else:
+        elif "name" in form.errors:
             messages.error(request, "A Pack List needs a name.")
+        else:
+            messages.error(request, "The Target Base Weight must be a weight of 0 or more.")
         return redirect("packing:edit", pk=pk)
     context = _editor_context(request, pack_list)
     context["form"] = form
+    context["suggestions"] = suggestion_count(pack_list)
     return render(request, "packing/edit.html", context)
 
 
@@ -165,7 +190,8 @@ def entry_remove(request, pk, entry_pk, kind="list"):
 def pack_list_duplicate(request, pk):
     original = get_object_or_404(PackList, pk=pk, owner=request.user)
     copy = PackList.objects.create(owner=request.user, name=f"{original.name} (copy)"[:120],
-                                   description=original.description)
+                                   description=original.description,
+                                   target_base_weight_grams=original.target_base_weight_grams)
     PackListEntry.objects.bulk_create(
         PackListEntry(pack_list=copy, gear_item_id=e.gear_item_id, quantity=e.quantity,
                       worn=e.worn, consumable=e.consumable)

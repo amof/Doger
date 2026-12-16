@@ -10,15 +10,14 @@
         {% csrf_token %}
         {% include "gear/_field.html" with field=form.name span=6 %}
         {% include "gear/_field.html" with field=form.description span=6 %}
+        {% include "gear/_field.html" with field=form.target span=3 suffix=form.unit_label %}
         <div><button class="btn btn-primary btn-sm" type="submit">Save</button></div>
       </form>
     </details>
     {% if pack_list.description %}<p class="muted">{{ pack_list.description }}</p>{% endif %}
   </div>
-  <a class="btn" href="{% url 'packing:export' pack_list.pk %}" download>Export to LighterPack</a>
-  <form method="post" action="{% url 'packing:duplicate' pack_list.pk %}">{% csrf_token %}<button class="btn" type="submit">Duplicate</button></form>
-  <form method="post" action="{% url 'packing:delete' pack_list.pk %}">{% csrf_token %}<button class="btn btn-ghost" type="submit" style="color:var(--danger)">Delete</button></form>
-  <a class="btn btn-primary" href="{% url 'packing:treks' %}?from={{ pack_list.pk }}">Start a Trek from this list</a>
+  <a class="btn" href="{% url 'packing:statistics' pack_list.pk %}">{% include "_icon.html" with name="chart" %}Statistics{% if suggestions %} <span class="stat-count" title="Swaps and data problems to look at">{{ suggestions }}</span>{% endif %}</a>
+  <a class="btn btn-primary" href="{% url 'packing:treks' %}?from={{ pack_list.pk }}">{% include "_icon.html" with name="trek" %}Start a Trek from this list</a>
 </div>
 {% include "packing/_editor.html" %}
 {% endblock %}

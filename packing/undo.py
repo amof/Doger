@@ -45,6 +45,7 @@ def _entry_fields(e, trek):
 def snapshot_pack_list(pack_list):
     return {
         "kind": "pack_list", "pk": pack_list.pk, "name": pack_list.name, "description": pack_list.description,
+        "target_base_weight_grams": pack_list.target_base_weight_grams,
         "share_token": pack_list.share_token, "created_at": _iso(pack_list.created_at),
         "updated_at": _iso(pack_list.updated_at),
         "entries": [_entry_fields(e, trek=False) for e in pack_list.entries.all()],
@@ -87,6 +88,7 @@ def restore_pack_list(user, data):
     if PackList.objects.filter(pk=data["pk"]).exists():
         return None
     pack_list = PackList.objects.create(pk=data["pk"], owner=user, name=data["name"], description=data["description"],
+                                        target_base_weight_grams=data.get("target_base_weight_grams"),
                                         share_token=_free_token(PackList, data["share_token"]))
     PackList.objects.filter(pk=pack_list.pk).update(created_at=_datetime(data["created_at"]),
                                                     updated_at=_datetime(data["updated_at"]))
@@ -121,7 +123,39 @@ def restore_entry(user, data):
     return container
 
 
-RESTORE = {"pack_list": restore_pack_list, "trek": restore_trek, "list_entry": restore_entry, "trek_entry": restore_entry}
+def snapshot_swap(pack_list, entry):
+    """Ticket 31: before an Entry's Gear Item is swapped for a lighter one."""
+    return {"kind": "swap_entry", "container": pack_list.pk, "pk": entry.pk, "gear_item": entry.gear_item_id}
+
+
+def snapshot_added(pack_list, entry):
+    """Ticket 32: after an Entry is added from the statistics page."""
+    return {"kind": "added_entry", "container": pack_list.pk, "pk": entry.pk}
+
+
+def _list_entry(user, data):
+    return PackListEntry.objects.filter(pk=data["pk"], pack_list_id=data["container"], pack_list__owner=user).first()
+
+
+def restore_swap(user, data):
+    entry = _list_entry(user, data)
+    if entry is None or not user.gear_items.filter(pk=data["gear_item"]).exists():
+        return None
+    entry.gear_item_id = data["gear_item"]
+    entry.save(update_fields=["gear_item"])
+    return entry.pack_list
+
+
+def remove_added(user, data):
+    entry = _list_entry(user, data)
+    if entry is None:
+        return None
+    entry.delete()
+    return entry.pack_list
+
+
+RESTORE = {"pack_list": restore_pack_list, "trek": restore_trek, "list_entry": restore_entry, "trek_entry": restore_entry,
+           "swap_entry": restore_swap, "added_entry": remove_added}
 
 
 # ---------- the session ----------

@@ -86,11 +86,19 @@
           <div class="share-url">{% if pack_list.share_token %}{{ pack_list.share_url }}{% else %}Off — not shared{% endif %}</div>
         </div>
         {% if pack_list.share_token %}
-        <a class="btn btn-sm" href="{{ pack_list.share_url }}" target="_blank" rel="noopener">Open</a>
-        <button class="btn btn-sm" type="button" data-copy="{{ pack_list.share_url }}">Copy</button>
+        <a class="btn btn-sm" href="{{ pack_list.share_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="open" %}Open</a>
+        <button class="btn btn-sm" type="button" data-copy="{{ pack_list.share_url }}">{% include "_icon.html" with name="copy" %}<span data-copy-label>Copy</span></button>
         {% endif %}
       </form>
       <p class="muted small" style="margin:8px 0 0">Anyone with the link sees names, weights and photos, never prices, notes or Labels. Switching it off kills the link; switching it on again makes a new one.</p>
+    </section>
+    <section class="card card-pad list-actions" aria-label="Export, copy or delete this Pack List">
+      <div class="list-actions-row">
+        <a class="btn btn-sm" href="{% url 'packing:export' pack_list.pk %}" download title="A CSV file LighterPack can import">{% include "_icon.html" with name="export" %}Export</a>
+        <form method="post" action="{% url 'packing:duplicate' pack_list.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% include "_icon.html" with name="copy" %}Duplicate</button></form>
+        <form method="post" action="{% url 'packing:delete' pack_list.pk %}" class="push">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger)">{% include "_icon.html" with name="trash" %}Delete</button></form>
+      </div>
+      <p class="muted small" style="margin:8px 0 0">Export saves a CSV file LighterPack can import. Duplicate starts a copy you can change freely.</p>
     </section>
     {% endif %}
   </aside>

@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from . import units as u
 from .images import process_upload
@@ -9,7 +10,7 @@ class GearItemForm(forms.ModelForm):
     class Meta:
         model = GearItem
         fields = ["name", "status", "brand", "model", "category", "quantity_owned",
-                  "price", "purchase_date", "product_url", "notes"]
+                  "price", "purchase_date", "product_url", "notes", "replaces"]
         labels = {"quantity_owned": "Quantity owned"}
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "e.g. Microlight Alpine jacket", "autofocus": True}),
@@ -59,6 +60,24 @@ class GearItemForm(forms.ModelForm):
         # Only the User's own Categories can be chosen.
         self.fields["category"].queryset = owner.categories.all()
         self.fields["category"].empty_label = None
+        self._replaces_choices()
+
+    def _replaces_choices(self):
+        """Ticket 28: the User's own Gear Items, by Category, except this one and Retired ones (unless chosen)."""
+        field = self.fields["replaces"]
+        current = self.instance.replaces_id if self.instance.pk else None
+        candidates = self.owner.gear_items.select_related("category").order_by("category__position", "category__name",
+                                                                               "name")
+        if self.instance.pk:
+            candidates = candidates.exclude(pk=self.instance.pk)
+        candidates = candidates.exclude(Q(status=GearItem.Status.RETIRED) & ~Q(pk=current))
+        field.queryset = candidates
+        field.required = False
+        groups = {}
+        for item in candidates:
+            label = f"{item.brand} {item.name}".strip()
+            groups.setdefault(item.category.name, []).append((item.pk, label))
+        field.widget.choices = [("", "Nothing")] + list(groups.items())
 
     def clean_status(self):
         return self.cleaned_data.get("status") or self.instance.status or GearItem.Status.OWNED

@@ -41,6 +41,10 @@ _Avoid_: Desired
 The status of a Gear Item the User no longer has (sold, broken, lost); it stays in Trek history but is out of the inventory.
 _Avoid_: Archived, deleted
 
+**Swap**:
+A lighter **Gear Item** the User has set to replace another one they carry; a Swap is free when the lighter one is already **Owned**.
+_Avoid_: Upgrade, alternative, replacement
+
 **Usage**:
 How much a Gear Item has been used, counted only from Done Treks: number of Treks, nights out, and distance.
 
@@ -67,6 +71,10 @@ _Avoid_: Line item, row
 **Base Weight**:
 The weight of everything carried in the pack that is neither Worn nor Consumable.
 _Avoid_: Pack weight, dry weight
+
+**Target Base Weight**:
+The **Base Weight** a User aims for with one **Pack List**; each Pack List may have its own, or none.
+_Avoid_: Goal, weight class, limit
 
 **Worn**:
 Said of an entry in a Pack List or Trek carried on the body rather than in the pack; the same Gear Item may be Worn on one Trek and packed on another.

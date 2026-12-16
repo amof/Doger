@@ -14,7 +14,7 @@ def inventory(request):
     """The Gear inventory: the User's Gear Items grouped by Category."""
     user = request.user
     categories = list(user.categories.all())
-    all_items = list(user.gear_items.select_related("category").prefetch_related("labels"))
+    all_items = list(user.gear_items.select_related("category", "replaces").prefetch_related("labels"))
     usage = usage_by_gear_item(user)
     for i in all_items:
         i.usage = usage.get(i.pk)

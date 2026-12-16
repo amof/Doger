@@ -77,6 +77,9 @@ class GearItem(models.Model):
     notes = models.TextField(blank=True)
     image = models.ImageField(upload_to=image_path, blank=True)
     labels = models.ManyToManyField(Label, blank=True, related_name="gear_items")
+    # Ticket 28: the Gear Item this one would replace; a lighter one makes a Swap.
+    replaces = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name="replaced_by")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

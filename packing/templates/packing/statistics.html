@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load doger_units %}
+{% block title %}Statistics · {{ pack_list.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow">
+    <a href="{% url 'packing:edit' pack_list.pk %}" class="muted small" style="text-decoration:none">← {{ pack_list.name }}</a>
+    <h1 style="margin-top:4px">Statistics</h1>
+    <p class="muted">Where the weight of this Pack List is, and what could make it lighter.</p>
+  </div>
+  <a class="btn" href="{% url 'packing:edit' pack_list.pk %}">{% include "_icon.html" with name="edit" %}Edit the list</a>
+</div>
+
+{% if not stats.entries %}
+<section class="card empty-state">
+  <div class="empty-icon" aria-hidden="true">📊</div>
+  <h2>No Entries yet</h2>
+  <p class="muted">Add Gear Items to this Pack List, and this page shows where the weight is and how to lose some.</p>
+  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'packing:edit' pack_list.pk %}">Open the editor</a></p>
+</section>
+{% else %}
+
+<div class="stats-top">
+  {% include "packing/_summary.html" with summary=stats.summary target=stats.target owned_today=stats.owned_today %}
+</div>
+
+{% include "packing/_statistics_swaps.html" %}
+{% include "packing/_statistics_treks.html" %}
+
+{% if stats.heaviest %}
+<section class="card stats-section" aria-labelledby="heaviest-title">
+  <div class="card-pad stats-head">
+    <h2 id="heaviest-title">Heaviest Entries</h2>
+    <p class="muted small">The {{ stats.heaviest|length }} heaviest Entries of Base Weight: the first places to look.</p>
+  </div>
+  <table class="gear">
+    <thead><tr><th>Entry</th><th class="r">Weight</th><th class="r">Share of Base Weight</th></tr></thead>
+    <tbody>
+      {% for r in stats.heaviest %}{% with item=r.entry.gear_item %}
+      <tr>
+        <td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}
+          <div class="item-sub">{{ item.category.name }}{% if r.entry.quantity > 1 %} · {{ r.entry.quantity }} × {{ item.weight_grams|weight:units }}{% endif %}</div></td>
+        <td class="r num">{{ r.grams|weight:units }}</td>
+        <td class="r"><span class="share"><span class="share-bar" style="width:{{ r.share }}%"></span></span><span class="num">{{ r.share }}%</span></td>
+      </tr>
+      {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if stats.small.rows %}
+<section class="card stats-section" aria-labelledby="small-title">
+  <div class="card-pad stats-head">
+    <h2 id="small-title">Small stuff</h2>
+    <p><b>{{ stats.small.rows|length }}</b> Entr{{ stats.small.rows|length|pluralize:"y,ies" }} under {{ small_limit|weight:units }} add{{ stats.small.rows|length|pluralize:"s," }} up to <b>{{ stats.small.grams|weight:units }}</b>, {{ stats.small.share }}% of Base Weight. Each one is light; together they may be worth a look.</p>
+  </div>
+  <details class="more-rows">
+    <summary>Show them</summary>
+    <table class="gear"><tbody>
+      {% for r in stats.small.rows %}<tr><td>{{ r.entry.gear_item.name }}<div class="item-sub">{{ r.entry.gear_item.category.name }}</div></td><td class="r num">{{ r.grams|weight:units }}</td></tr>{% endfor %}
+    </tbody></table>
+  </details>
+</section>
+{% endif %}
+
+{% include "packing/_statistics_problems.html" %}
+
+{% endif %}
+{% endblock %}

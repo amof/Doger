@@ -71,6 +71,7 @@
             <div>
               <a class="item-name row-link" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}
               <div class="item-sub">{% if item.brand %}{{ item.brand }}{% endif %}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}{% with item_labels=item.labels.all %}{% if item_labels %}<span class="chips">{% for lb in item_labels %}<a class="chip" href="?status={{ status }}&amp;label={{ lb.name|urlencode }}">{{ lb.name }}</a>{% endfor %}</span>{% endif %}{% endwith %}</div>
+              {% if item.replaces %}<div class="item-sub">Replaces {{ item.replaces.name }}</div>{% endif %}
             </div>
           </div>
         </td>

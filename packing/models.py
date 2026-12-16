@@ -34,6 +34,8 @@ class PackList(Shareable):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pack_lists")
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
+    # Ticket 29: the Base Weight the User aims for with this list, if any.
+    target_base_weight_grams = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

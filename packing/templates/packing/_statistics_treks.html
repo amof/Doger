@@ -1,0 +1,44 @@
+{% load doger_units %}{% with f=stats.treks %}
+<section class="card stats-section" aria-labelledby="treks-title">
+  <div class="card-pad stats-head">
+    <h2 id="treks-title">What Treks did</h2>
+    {% if f.enough %}
+    <p class="muted small">From the {{ f.treks }} Done Treks copied from this list. A Pack List changes after Treks are copied from it, so this counts what each Trek carried, not what it removed.</p>
+    {% else %}
+    <p class="muted small">Mark 2 Treks from this list as Done to see this: which Entries rarely go along, and which Gear Items you keep adding.{% if f.treks %} {{ f.treks }} so far.{% endif %}</p>
+    {% endif %}
+  </div>
+  {% if f.enough %}
+  {% if f.rarely or f.often_added %}
+  <div class="trek-findings">
+    {% if f.rarely %}
+    <div>
+      <p class="section-title">Rarely carried</p>
+      <ul class="findings">
+        {% for e, n in f.rarely %}<li class="finding-row"><span class="grow">{{ e.gear_item.name }}<div class="item-sub">Carried on {{ n }} of {{ f.treks }} Treks · {{ e.weight_grams|weight:units }}{% if e.worn %} · Worn{% elif e.consumable %} · Consumable{% endif %}</div></span>
+          <form method="post" action="{% url 'packing:statistics_remove' pack_list.pk e.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit" aria-label="Remove {{ e.gear_item.name }} from this list">{% include "_icon.html" with name="minus" %}Remove</button></form></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if f.often_added %}
+    <div>
+      <p class="section-title">Often added</p>
+      <ul class="findings">
+        {% for item, n in f.often_added %}<li class="finding-row"><span class="grow">{{ item.name }}{% include "gear/_status_badge.html" %}<div class="item-sub">Carried on {{ n }} of {{ f.treks }} Treks · {{ item.weight_grams|weight:units }}</div></span>
+          <form method="post" action="{% url 'packing:statistics_add' pack_list.pk %}">{% csrf_token %}<input type="hidden" name="gear_item" value="{{ item.pk }}"><button class="btn btn-sm" type="submit" aria-label="Add {{ item.name }} to this list">{% include "_icon.html" with name="plus" %}Add to list</button></form></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="card-pad muted small" style="padding-top:0">Every Entry went on at least half of those Treks, and nothing else did.</p>
+  {% endif %}
+  <details class="more-rows">
+    <summary>Every Gear Item in the list</summary>
+    <table class="gear"><thead><tr><th>Gear Item</th><th class="r">Carried on</th></tr></thead><tbody>
+      {% for item, n in f.rows %}<tr><td>{{ item.name }}</td><td class="r num">{{ n }} of {{ f.treks }}</td></tr>{% endfor %}
+    </tbody></table>
+  </details>
+  {% endif %}
+</section>
+{% endwith %}

@@ -43,8 +43,8 @@ def everything(hiker, make_item, media):
     tent.image.save("image.webp", SimpleUploadedFile("t.webp", webp()))
     tent.labels.set([Label.objects.create(owner=hiker, name="winter")])
     jacket = make_item("Houdini", "Clothing", weight_grams=102, quantity_owned=2)
-    harness = make_item("Harness", "Climbing", status=GearItem.Status.WISHLIST, weight_grams=300)
-    summer = hiker.pack_lists.create(name="Summer", description="Light and fast")
+    harness = make_item("Harness", "Climbing", status=GearItem.Status.WISHLIST, weight_grams=300, replaces=jacket)
+    summer = hiker.pack_lists.create(name="Summer", description="Light and fast", target_base_weight_grams=4500)
     summer.entries.create(gear_item=tent)
     summer.entries.create(gear_item=jacket, worn=True, quantity=2)
     done = Trek.objects.create(owner=hiker, name="Eychauda", start_date=D(2026, 7, 12), end_date=D(2026, 7, 14),
@@ -75,11 +75,12 @@ def snapshot(user):
         "categories": sorted(user.categories.values_list("name", flat=True)),
         "gear": sorted(
             (i.name, i.brand, i.model, i.status, i.category.name, i.weight_grams, i.quantity_owned, i.price,
-             i.purchase_date, i.product_url, i.notes, bool(i.image), tuple(i.labels.values_list("name", flat=True)))
+             i.purchase_date, i.product_url, i.notes, bool(i.image), tuple(i.labels.values_list("name", flat=True)),
+             i.replaces.name if i.replaces else None)
             for i in user.gear_items.all()
         ),
         "pack_lists": sorted(
-            (p.name, p.description, tuple((e.gear_item.name, e.quantity, e.worn, e.consumable) for e in p.entries.all()))
+            (p.name, p.description, p.target_base_weight_grams, tuple((e.gear_item.name, e.quantity, e.worn, e.consumable) for e in p.entries.all()))
             for p in user.pack_lists.all()
         ),
         "treks": sorted(
@@ -109,6 +110,31 @@ def test_importing_into_the_same_user_changes_nothing(everything):
     assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (0, 0, 0, 6)
     assert snapshot(everything) == before
     assert "already there were left as they were" in str(result)
+
+
+def test_replaces_points_to_the_imported_gear_item(everything, other):
+    archive.import_(other, as_file(archive.export(everything)))
+
+    assert other.gear_items.get(name="Harness").replaces == other.gear_items.get(name="Houdini")
+
+
+def test_a_gear_item_already_there_keeps_what_it_replaces(everything, other, make_item):
+    make_item("Harness", "Misc", owner=other)
+
+    archive.import_(other, as_file(archive.export(everything)))
+
+    assert other.gear_items.get(name="Harness").replaces is None
+
+
+def test_replaces_pointing_outside_the_archive_is_left_empty(hiker, media):
+    data = {"format": archive.FORMAT, "version": 1, "gear_items": [
+        {"id": 1, "name": "Quilt", "category": "Sleep System", "weight_grams": 500, "replaces": 99},
+        {"id": 2, "name": "Tarp", "category": "Shelter", "weight_grams": 300, "replaces": "x"},
+    ]}
+
+    archive.import_(hiker, as_file(zip_with(data)))
+
+    assert list(hiker.gear_items.values_list("replaces", flat=True)) == [None, None]
 
 
 def test_share_links_are_not_carried_over(everything, other):
@@ -152,6 +178,8 @@ GOOD = {"format": archive.FORMAT, "version": 1, "gear_items": [
     (zip_with("[" * 100_000 + "]" * 100_000), "damaged"),
     (zip_with({**GOOD, "gear_items": "nope"}), "damaged (gear_items)"),
     (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "weight_grams": "heavy"}]}), "Gear Item “Tent”: weight_grams"),
+    (zip_with({**GOOD, "pack_lists": [{"name": "Summer", "target_base_weight_grams": -5}]}),
+     "Pack List “Summer”: target_base_weight_grams"),
     (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "weight_grams": -5}]}), "Gear Item “Tent”: weight_grams"),
     (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "status": "stolen"}]}), "Gear Item “Tent”: status"),
     (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "price": "1e99"}]}), "Gear Item “Tent”: price"),

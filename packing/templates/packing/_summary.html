@@ -2,6 +2,8 @@
     <section class="card card-pad" aria-labelledby="w-title">
       <div class="hero-label" id="w-title">Base Weight</div>
       <div class="hero">{{ summary.base|weight:units }}</div>
+      {% if target %}<div class="target-line{% if target.reached %} is-reached{% endif %}">{% if target.reached %}✓ {% if target.under %}{{ target.under|weight:units }} under target{% else %}On target{% endif %}{% else %}Target {{ target.target|weight:units }} · {{ target.to_go|weight:units }} to go{% endif %}</div>{% endif %}
+      {% if owned_today is not None %}<div class="target-line" title="Leaves out the Wishlist Gear Items in this list">{{ owned_today|weight:units }} with what you own today</div>{% endif %}
       {% if summary.total %}
       <div class="segbar" role="img" aria-label="{% for p in summary.parts %}{{ p.label }} {{ p.grams|weight:units }} ({{ p.share }}%){% if not forloop.last %}, {% endif %}{% endfor %}">
         {% for p in summary.parts %}{% if p.grams %}<div class="part p-{{ p.key }}" style="flex:{{ p.grams }} 1 0" data-tip-title="{{ p.label }}" data-tip="{{ p.grams|weight:units }} · {{ p.share }}%">{% if p.share >= 14 %}{{ p.share }}%{% endif %}</div>{% endif %}{% endfor %}

@@ -64,6 +64,7 @@ def export(user):
         "gear_items": [],
         "pack_lists": [
             {"name": p.name, "description": p.description, "created_at": _iso(p.created_at),
+             "target_base_weight_grams": p.target_base_weight_grams,
              "entries": [_entry(e, trek=False) for e in p.entries.all()]}
             for p in user.pack_lists.prefetch_related("entries").order_by("pk")
         ],
@@ -95,7 +96,7 @@ def export(user):
                 "quantity_owned": item.quantity_owned, "price": str(item.price) if item.price is not None else None,
                 "purchase_date": _iso(item.purchase_date), "product_url": item.product_url, "notes": item.notes,
                 "labels": sorted(label.name for label in item.labels.all()), "image": image,
-                "created_at": _iso(item.created_at),
+                "created_at": _iso(item.created_at), "replaces": item.replaces_id,
             })
         zf.writestr(DATA, json.dumps(data, ensure_ascii=False, indent=1))
     return out.getvalue()
@@ -240,6 +241,7 @@ def _import(user, zf, data, saved_images):
             _category(user, name, categories)
 
     gear = {}  # the archive's Gear Item ids → this User's Gear Items
+    replaces = {}  # Gear Items added here → the archive id of the Gear Item they replace
     for row in _list(data, "gear_items"):
         name, brand = _text(row, "name"), _text(row, "brand")
         what = f"Gear Item “{name[:60]}”"
@@ -271,7 +273,14 @@ def _import(user, zf, data, saved_images):
         if created_at := _moment(row.get("created_at")):
             GearItem.objects.filter(pk=item.pk).update(created_at=created_at)
         gear[row["id"]] = item
+        replaces[item] = row.get("replaces")
         result.gear_items += 1
+    for item, ref in replaces.items():
+        # Optional: a link to a Gear Item the archive does not have is left empty rather than refused.
+        target = gear.get(ref) if isinstance(ref, int) and not isinstance(ref, bool) else None
+        if target is not None and target != item:
+            item.replaces = target
+            item.save(update_fields=["replaces"])
 
     def entries(rows, what, model, **parent):
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
@@ -292,7 +301,8 @@ def _import(user, zf, data, saved_images):
         if name and user.pack_lists.filter(name__iexact=name).exists():
             result.kept += 1
             continue
-        pack_list = _checked(PackList(owner=user, name=name, description=_text(row, "description")), what)
+        pack_list = _checked(PackList(owner=user, name=name, description=_text(row, "description"),
+                                      target_base_weight_grams=row.get("target_base_weight_grams")), what)
         entries(row.get("entries", []), what, PackListEntry, pack_list=pack_list)
         if created_at := _moment(row.get("created_at")):
             PackList.objects.filter(pk=pack_list.pk).update(created_at=created_at, updated_at=created_at)
