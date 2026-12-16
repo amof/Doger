@@ -207,3 +207,19 @@ def test_json_ld_nested_too_deep_is_ignored(depth):
             f'<script type="application/ld+json">{json.dumps(PRODUCT)}</script></head></html>')
 
     assert extract(html, "https://x.org/")["name"] == "Microlight Alpine Jacket"
+
+
+def test_an_uploaded_photo_wins_and_the_fetched_one_is_still_cleaned_up(signed_in, hiker, rab, media):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
+    buf = io.BytesIO()
+    Image.new("RGB", (30, 20), "red").save(buf, "PNG")
+
+    signed_in.post("/gear/new/", {**data["fields"], "category": hiker.categories.get(name="Clothing").pk,
+                                  "quantity_owned": 1, "fetched_image": data["image_token"],
+                                  "new_image": SimpleUploadedFile("mine.png", buf.getvalue(), "image/png")})
+
+    with Image.open(hiker.gear_items.get().image.path) as img:
+        assert img.size == (30, 20)
+    assert not default_storage.exists(autofill_views.tmp_image_name(hiker, data["image_token"]))

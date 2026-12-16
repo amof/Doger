@@ -76,3 +76,15 @@ def test_the_import_button_is_only_on_the_pack_lists_page(signed_in, make_item):
 
     assert "Import from LighterPack" not in signed_in.get("/").content.decode()
     assert "Import from LighterPack" in signed_in.get("/lists/").content.decode()
+
+
+@pytest.mark.parametrize("name", ["=HYPERLINK(\"https://evil.example\")", "+1", "-2 °C quilt", "@SUM(A1)"])
+def test_text_a_spreadsheet_would_run_as_a_formula_is_exported_as_text_and_imported_back(signed_in, pack_list, make_item, name):
+    pack_list.owner.categories.create(name="=Cat")
+    pack_list.entries.create(gear_item=make_item(name, "=Cat", brand="@Brand"))
+
+    exported = rows(signed_in.get(f"/lists/{pack_list.pk}/export.csv"))[1]
+
+    assert exported[:3] == ["'" + name, "'=Cat", "'@Brand"]
+    parsed = lp.parse(signed_in.get(f"/lists/{pack_list.pk}/export.csv").content)[0]
+    assert (parsed.name, parsed.category, parsed.desc) == (name, "=Cat", "@Brand")

@@ -87,15 +87,17 @@ class GearItemForm(forms.ModelForm):
         old_image = self.instance.image.name if self.instance.pk else ""
         new_image = self.cleaned_data.get("new_image")
         fetched_name = None
-        if not new_image and self.cleaned_data.get("fetched_image"):
+        if self.cleaned_data.get("fetched_image"):
             from django.core.files.base import ContentFile
             from django.core.files.storage import default_storage
 
             from .autofill_views import tmp_image_name
 
+            # Deleted below even when an uploaded photo wins over it.
             fetched_name = tmp_image_name(self.owner, self.cleaned_data["fetched_image"])
-            with default_storage.open(fetched_name, "rb") as f:
-                new_image = ContentFile(f.read(), name="image.webp")
+            if not new_image:
+                with default_storage.open(fetched_name, "rb") as f:
+                    new_image = ContentFile(f.read(), name="image.webp")
         if new_image or self.cleaned_data.get("remove_image"):
             self.instance.image = None
         item = super().save(commit)

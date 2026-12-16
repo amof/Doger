@@ -62,6 +62,20 @@ def _number(text, default=Decimal(0)):
     return value if value.is_finite() and 0 <= value <= MAX_NUMBER else default
 
 
+# A cell starting with one of these is run as a formula by spreadsheets; text Users typed could start so.
+_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _text_cell(text):
+    """For the export: a leading apostrophe makes a spreadsheet show such text as it is."""
+    return "'" + text if text.startswith(_FORMULA) else text
+
+
+def _from_text_cell(text):
+    """For the import: the apostrophe _text_cell added, taken off again."""
+    return text[1:] if text.startswith("'") and text[1:].startswith(_FORMULA) else text
+
+
 def parse(data):
     text = data.decode("utf-8-sig", errors="replace") if isinstance(data, bytes) else data
     reader = csv.reader(io.StringIO(text))
@@ -72,7 +86,7 @@ def parse(data):
     for raw in reader:
         if not any(cell.strip() for cell in raw):
             continue
-        cells = dict(zip(EXPECTED, (c.strip() for c in raw + [""] * len(EXPECTED))))
+        cells = dict(zip(EXPECTED, (_from_text_cell(c.strip()) for c in raw + [""] * len(EXPECTED))))
         if not cells["item name"]:
             continue
         unit = cells["unit"].lower() or "gram"
@@ -107,8 +121,9 @@ def write(entries, categories):
         item = e.gear_item
         frozen = getattr(e, "frozen_weight_grams", None)
         writer.writerow([
-            item.name, item.category.name, " ".join(p for p in (item.brand, item.model) if p), e.quantity,
-            item.weight_grams if frozen is None else frozen, "gram", item.product_url,
+            _text_cell(item.name), _text_cell(item.category.name),
+            _text_cell(" ".join(p for p in (item.brand, item.model) if p)), e.quantity,
+            item.weight_grams if frozen is None else frozen, "gram", _text_cell(item.product_url),
             f"{item.price:f}" if item.price is not None else "",
             "Worn" if e.worn else "", "Consumable" if e.consumable else "",
         ])

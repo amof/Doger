@@ -33,6 +33,13 @@ def _visitor_units(request):
     return units if units in (u.METRIC, u.IMPERIAL) else u.METRIC
 
 
+def _shared_photo(item):
+    # Kept by the visitor's browser only: a shared cache could go on serving it after the link is turned off.
+    response = FileResponse(item.image.open("rb"), content_type="image/webp")
+    response["Cache-Control"] = "private, max-age=3600"
+    return _no_index(response)
+
+
 def _no_index(response):
     response["X-Robots-Tag"] = "noindex, nofollow"
     response["Referrer-Policy"] = "no-referrer"
@@ -61,9 +68,7 @@ def shared_image(request, token, item_pk):
     entry = pack_list.entries.select_related("gear_item").filter(gear_item_id=item_pk).first()
     if not entry or not entry.gear_item.image:
         raise Http404()
-    response = FileResponse(entry.gear_item.image.open("rb"), content_type="image/webp")
-    response["Cache-Control"] = "public, max-age=86400"
-    return _no_index(response)
+    return _shared_photo(entry.gear_item)
 
 
 # --- Ticket 16: Share Link for a Trek ---------------------------------------------------------
@@ -103,6 +108,4 @@ def shared_trek_image(request, token, item_pk):
     entry = trek.entries.select_related("gear_item").filter(gear_item_id=item_pk).first()
     if not entry or not entry.gear_item.image:
         raise Http404()
-    response = FileResponse(entry.gear_item.image.open("rb"), content_type="image/webp")
-    response["Cache-Control"] = "public, max-age=86400"
-    return _no_index(response)
+    return _shared_photo(entry.gear_item)
