@@ -1,0 +1,323 @@
+"""A User's whole Doger in one file: export it to keep a copy or move to another Doger, import it back.
+
+The file is a ZIP holding doger.json (Categories, Gear Items with their Labels, Pack Lists, Treks and their
+Entries) and the Gear Items' photos under images/. Importing adds what the User does not have yet and leaves
+everything else as it is, so importing the same file twice changes nothing:
+
+- a Category or Label with the same name is reused;
+- a Gear Item with the same name and brand is kept as it is, and the file's Entries point to it;
+- a Pack List with the same name, or a Trek with the same name and start date, is left out.
+
+An imported file is untrusted: sizes are capped before reading, every value is checked as a form would, and
+photos go through the same checks as an upload. Share Links are not carried over.
+"""
+
+import datetime
+import io
+import json
+import zipfile
+import zlib
+from dataclasses import dataclass
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.db import transaction
+from django.utils import timezone
+
+from doger import version
+from gear.images import process_upload
+from gear.models import GearItem, Label, normalise_label
+from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
+
+FORMAT = "doger-archive"
+VERSION = 1
+DATA = "doger.json"
+MAX_DATA_BYTES = 20_000_000
+
+
+class ArchiveError(Exception):
+    """The file cannot be imported; the message says why, in words for the User."""
+
+
+# ---------- export ----------
+
+def _iso(value):
+    return value.isoformat() if value is not None else None
+
+
+def _entry(e, trek):
+    data = {"gear_item": e.gear_item_id, "quantity": e.quantity, "worn": e.worn, "consumable": e.consumable}
+    if trek:
+        data.update(packed=e.packed, frozen_weight_grams=e.frozen_weight_grams)
+    return data
+
+
+def export(user):
+    """The ZIP file's bytes, with everything the User has in Doger."""
+    items = list(user.gear_items.select_related("category").prefetch_related("labels").order_by("pk"))
+    data = {
+        "format": FORMAT, "version": VERSION, "exported_at": timezone.now().isoformat(),
+        "doger_version": version.label(),
+        "preferences": {"units": user.units, "currency": user.currency},
+        "categories": [{"name": c.name, "position": c.position} for c in user.categories.order_by("position", "pk")],
+        "gear_items": [],
+        "pack_lists": [
+            {"name": p.name, "description": p.description, "created_at": _iso(p.created_at),
+             "entries": [_entry(e, trek=False) for e in p.entries.all()]}
+            for p in user.pack_lists.prefetch_related("entries").order_by("pk")
+        ],
+        "treks": [
+            {"name": t.name, "start_date": _iso(t.start_date), "end_date": _iso(t.end_date),
+             "distance_km": str(t.distance_km) if t.distance_km is not None else None, "notes": t.notes,
+             "status": t.status, "done_at": _iso(t.done_at), "created_at": _iso(t.created_at),
+             "source_pack_list": t.source_pack_list.name if t.source_pack_list else None,
+             "entries": [_entry(e, trek=True) for e in t.entries.all()]}
+            for t in user.treks.select_related("source_pack_list").prefetch_related("entries").order_by("pk")
+        ],
+    }
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        for item in items:
+            image = None
+            if item.image:
+                try:
+                    with item.image.open("rb") as f:
+                        content = f.read()
+                except OSError:  # the file went missing on disk: export the rest
+                    content = None
+                if content:
+                    image = f"images/{item.pk}.webp"
+                    zf.writestr(image, content, compress_type=zipfile.ZIP_STORED)  # WebP is compressed already
+            data["gear_items"].append({
+                "id": item.pk, "name": item.name, "status": item.status, "brand": item.brand, "model": item.model,
+                "category": item.category.name, "weight_grams": item.weight_grams,
+                "quantity_owned": item.quantity_owned, "price": str(item.price) if item.price is not None else None,
+                "purchase_date": _iso(item.purchase_date), "product_url": item.product_url, "notes": item.notes,
+                "labels": sorted(label.name for label in item.labels.all()), "image": image,
+                "created_at": _iso(item.created_at),
+            })
+        zf.writestr(DATA, json.dumps(data, ensure_ascii=False, indent=1))
+    return out.getvalue()
+
+
+def filename(today=None):
+    return f"doger-{(today or timezone.localdate()).isoformat()}.zip"
+
+
+# ---------- import ----------
+
+@dataclass
+class Imported:
+    gear_items: int = 0
+    pack_lists: int = 0
+    treks: int = 0
+    kept: int = 0  # already there, left as they were
+
+    def __str__(self):
+        added = (f"{self.gear_items} Gear Item{'s' * (self.gear_items != 1)}, "
+                 f"{self.pack_lists} Pack List{'s' * (self.pack_lists != 1)} and "
+                 f"{self.treks} Trek{'s' * (self.treks != 1)}")
+        return f"Imported {added}." + (f" {self.kept} already there were left as they were." if self.kept else "")
+
+
+def _read(upload):
+    try:
+        zf = zipfile.ZipFile(upload)
+        info = zf.getinfo(DATA)
+        if info.file_size > MAX_DATA_BYTES:
+            raise ArchiveError("This archive's data is too large.")
+        with zf.open(info) as f:
+            raw = f.read(MAX_DATA_BYTES + 1)
+    except (zipfile.BadZipFile, KeyError, RuntimeError, NotImplementedError, EOFError, OSError, zlib.error) as exc:
+        raise ArchiveError("This is not a Doger archive: use a file made by “Download all my data”.") from exc
+    if len(raw) > MAX_DATA_BYTES:
+        raise ArchiveError("This archive's data is too large.")
+    try:
+        data = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise ArchiveError("This archive's data is damaged.") from exc
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        raise ArchiveError("This is not a Doger archive: use a file made by “Download all my data”.")
+    if not isinstance(data.get("version"), int) or data["version"] > VERSION:
+        raise ArchiveError("This archive was made by a newer Doger; update this one first.")
+    return zf, data
+
+
+def _list(data, key):
+    value = data.get(key, [])
+    if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
+        raise ArchiveError(f"This archive's data is damaged ({key}).")
+    return value
+
+
+def _text(row, key, default=""):
+    value = row.get(key, default)
+    if value is None:
+        return default
+    if not isinstance(value, str):
+        raise ArchiveError(f"This archive's data is damaged ({key} is not text).")
+    return value.strip()
+
+
+def _checked(obj, what, exclude=()):
+    """Run the model's own checks, as a form would, and save."""
+    try:
+        obj.full_clean(exclude=list(exclude), validate_unique=False)
+    except ValidationError as exc:
+        problems = "; ".join(f"{field}: {' '.join(msgs)}" for field, msgs in exc.message_dict.items())
+        raise ArchiveError(f"{what}: {problems}") from exc
+    obj.save()
+    return obj
+
+
+def _moment(text):
+    try:
+        moment = datetime.datetime.fromisoformat(text) if isinstance(text, str) else None
+    except ValueError:
+        return None
+    if moment is not None and timezone.is_naive(moment):
+        moment = timezone.make_aware(moment)
+    return moment
+
+
+def _quantity(value):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ArchiveError("This archive's data is damaged (a quantity is not a whole number).")
+    return min(max(value, 1), MAX_QUANTITY)
+
+
+def _image(zf, name, what):
+    if name is None:
+        return None
+    if not isinstance(name, str):
+        raise ArchiveError(f"{what}: the photo is damaged.")
+    try:
+        info = zf.getinfo(name)
+        if info.file_size > settings.GEAR_IMAGE_MAX_BYTES:
+            raise ArchiveError(f"{what}: the photo is too large.")
+        with zf.open(info) as f:
+            raw = f.read(settings.GEAR_IMAGE_MAX_BYTES + 1)
+    except (KeyError, zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError, zlib.error) as exc:
+        raise ArchiveError(f"{what}: the photo is missing or damaged.") from exc
+    try:
+        return process_upload(ContentFile(raw, name="image"))
+    except ValidationError as exc:
+        raise ArchiveError(f"{what}: {' '.join(exc.messages)}") from exc
+
+
+def import_(user, upload):
+    """Add what the archive has and the User does not; returns the counts. Nothing changes on an error."""
+    zf, data = _read(upload)
+    saved_images = []
+    try:
+        with zf, transaction.atomic():
+            result = _import(user, zf, data, saved_images)
+    except BaseException:
+        for name in saved_images:  # the database rolled back; the photo files must go too
+            GearItem.image.field.storage.delete(name)
+        raise
+    return result
+
+
+def _category(user, name, cache):
+    key = name.casefold()
+    if key not in cache:
+        category = user.categories.filter(name__iexact=name).first()
+        if category is None:
+            last = user.categories.order_by("-position").first()
+            category = user.categories.create(name=name[:80], position=last.position + 1 if last else 0)
+        cache[key] = category
+    return cache[key]
+
+
+def _import(user, zf, data, saved_images):
+    result = Imported()
+    categories = {}
+    for row in _list(data, "categories"):
+        name = _text(row, "name")
+        if name:
+            _category(user, name, categories)
+
+    gear = {}  # the archive's Gear Item ids → this User's Gear Items
+    for row in _list(data, "gear_items"):
+        name, brand = _text(row, "name"), _text(row, "brand")
+        what = f"Gear Item “{name[:60]}”"
+        if not isinstance(row.get("id"), int) or isinstance(row.get("id"), bool):
+            raise ArchiveError(f"{what}: the archive's data is damaged (id).")
+        existing = user.gear_items.filter(name__iexact=name, brand__iexact=brand).first() if name else None
+        if existing:
+            gear[row["id"]] = existing
+            result.kept += 1
+            continue
+        item = GearItem(
+            owner=user, name=name, brand=brand, model=_text(row, "model"),
+            status=_text(row, "status", GearItem.Status.OWNED),
+            category=_category(user, _text(row, "category") or "Misc", categories),
+            weight_grams=row.get("weight_grams", 0), quantity_owned=row.get("quantity_owned", 1),
+            price=row.get("price"), purchase_date=row.get("purchase_date"),
+            product_url=_text(row, "product_url"), notes=_text(row, "notes"),
+        )
+        image = _image(zf, row.get("image"), what)
+        item = _checked(item, what, exclude=["image"])
+        if image:
+            item.image.save("image.webp", image, save=True)
+            saved_images.append(item.image.name)
+        labels = row.get("labels", [])
+        if not isinstance(labels, list) or not all(isinstance(n, str) for n in labels):
+            raise ArchiveError(f"{what}: the archive's data is damaged (labels).")
+        names = dict.fromkeys(n for n in (normalise_label(t) for t in labels) if n)
+        item.labels.set([Label.objects.get_or_create(owner=user, name=n)[0] for n in names])
+        if created_at := _moment(row.get("created_at")):
+            GearItem.objects.filter(pk=item.pk).update(created_at=created_at)
+        gear[row["id"]] = item
+        result.gear_items += 1
+
+    def entries(rows, what, model, **parent):
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise ArchiveError(f"{what}: the archive's data is damaged (entries).")
+        for row in rows:
+            item = gear.get(row.get("gear_item"))
+            if item is None:
+                raise ArchiveError(f"{what}: an Entry points to a Gear Item the archive does not have.")
+            fields = {"quantity": _quantity(row.get("quantity", 1)), "worn": row.get("worn", False),
+                      "consumable": row.get("consumable", False)}
+            if model is TrekEntry:
+                fields.update(packed=row.get("packed", False), frozen_weight_grams=row.get("frozen_weight_grams"))
+            _checked(model(gear_item=item, **parent, **fields), what)
+
+    for row in _list(data, "pack_lists"):
+        name = _text(row, "name")
+        what = f"Pack List “{name[:60]}”"
+        if name and user.pack_lists.filter(name__iexact=name).exists():
+            result.kept += 1
+            continue
+        pack_list = _checked(PackList(owner=user, name=name, description=_text(row, "description")), what)
+        entries(row.get("entries", []), what, PackListEntry, pack_list=pack_list)
+        if created_at := _moment(row.get("created_at")):
+            PackList.objects.filter(pk=pack_list.pk).update(created_at=created_at, updated_at=created_at)
+        result.pack_lists += 1
+
+    for row in _list(data, "treks"):
+        name = _text(row, "name")
+        what = f"Trek “{name[:60]}”"
+        trek = Trek(owner=user, name=name, start_date=row.get("start_date"), end_date=row.get("end_date"),
+                    distance_km=row.get("distance_km"), notes=_text(row, "notes"),
+                    status=_text(row, "status", Trek.Status.PLANNED), done_at=None)
+        try:
+            trek.clean_fields(exclude=["owner", "source_pack_list", "done_at", "created_at", "share_token"])
+        except ValidationError:
+            pass  # reported with every problem by _checked below
+        else:
+            if user.treks.filter(name__iexact=name, start_date=trek.start_date).exists():
+                result.kept += 1
+                continue
+        source = _text(row, "source_pack_list")
+        trek.source_pack_list = user.pack_lists.filter(name__iexact=source).first() if source else None
+        trek.done_at = _moment(row.get("done_at")) if trek.status == Trek.Status.DONE else None
+        trek = _checked(trek, what)
+        entries(row.get("entries", []), what, TrekEntry, trek=trek)
+        if created_at := _moment(row.get("created_at")):
+            Trek.objects.filter(pk=trek.pk).update(created_at=created_at)
+        result.treks += 1
+    return result

@@ -11,4 +11,6 @@ urlpatterns = [
     path("logout/", views.sign_out, name="logout"),
     path("signed-out/", views.signed_out, name="signed_out"),
     path("me/", views.profile, name="profile"),
+    path("me/export/", views.export_data, name="export_data"),
+    path("me/import/", views.import_data, name="import_data"),
 ]

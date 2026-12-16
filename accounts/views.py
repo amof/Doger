@@ -6,6 +6,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_not_required
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -14,7 +15,7 @@ from requests import RequestException
 
 from gear.statistics import profile_statistics
 
-from . import oidc
+from . import archive, oidc
 from .throttle import SignInForm
 
 logger = logging.getLogger(__name__)
@@ -113,6 +114,10 @@ class PreferencesForm(forms.ModelForm):
         labels = {"units": "Show weights in", "currency": "Currency of your prices"}
 
 
+class ImportForm(forms.Form):
+    archive = forms.FileField(label="Archive file", widget=forms.ClearableFileInput(attrs={"accept": ".zip,application/zip"}))
+
+
 def profile(request):
     """Ticket 21: the User's Profile — their statistics and how Doger shows them weights and prices."""
     form = PreferencesForm(request.POST or None, instance=request.user)
@@ -121,5 +126,29 @@ def profile(request):
         messages.success(request, "Preferences saved.")
         return redirect("accounts:profile")
     return render(request, "accounts/profile.html", {
-        "form": form, "nav": "profile", "stats": profile_statistics(request.user),
+        "form": form, "nav": "profile", "stats": profile_statistics(request.user), "import_form": ImportForm(),
     })
+
+
+@require_GET
+def export_data(request):
+    """Everything the User has in Doger, in one file they can keep or import elsewhere."""
+    response = HttpResponse(archive.export(request.user), content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{archive.filename()}"'
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@require_POST
+def import_data(request):
+    form = ImportForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, "Choose an archive file to import.")
+        return redirect("accounts:profile")
+    try:
+        result = archive.import_(request.user, form.cleaned_data["archive"])
+    except archive.ArchiveError as exc:
+        messages.error(request, f"Nothing was imported. {exc}")
+    else:
+        messages.success(request, str(result))
+    return redirect("accounts:profile")

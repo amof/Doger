@@ -80,12 +80,45 @@ def test_the_profile_page_shows_statistics_preferences_and_version(signed_in, hi
 
     assert "<title>Profile · Doger</title>" in page
     assert "Owned Gear Items" in page and "X-Mid 1" in page and "Save preferences" in page
-    assert "No Done Treks yet" in page
+    assert "Usage is counted on Done Treks only" in page
 
 
 def test_an_empty_profile_still_shows(signed_in):
     page = signed_in.get("/auth/me/").content.decode()
 
-    assert "No Owned Gear Items yet" in page and "Nothing used on a Done Trek yet" in page
+    assert "No Owned Gear Items yet" in page and "Usage is counted on Done Treks only" in page
     assert "Every Owned Gear Item has been on a Done Trek" not in page
     assert page.count(f"v{version.number()}") == 1  # in the footer only
+
+
+def test_never_used_waits_for_a_first_done_trek(signed_in, hiker, gear):
+    trek(hiker, D(2026, 7, 12), D(2026, 7, 13), status=Trek.Status.PLANNED, items=[gear["tent"]])
+
+    assert profile_statistics(hiker)["never_used"] == []
+    page = signed_in.get("/auth/me/").content.decode()
+    assert "Usage is counted on Done Treks only" in page and "Never used <span" not in page
+
+
+def test_activity_shows_the_next_planned_trek(signed_in, hiker, gear):
+    trek(hiker, D(2020, 1, 1), D(2020, 1, 2), status=Trek.Status.PLANNED)
+    trek(hiker, D(2099, 8, 1), D(2099, 8, 3), status=Trek.Status.PLANNED)
+    later = trek(hiker, D(2099, 9, 1), D(2099, 9, 3), status=Trek.Status.PLANNED)
+
+    stats = profile_statistics(hiker)["activity"]
+    page = signed_in.get("/auth/me/").content.decode()
+
+    assert stats["planned"] == 3 and stats["upcoming"].name == "Trek 2099-08-01" and stats["upcoming"] != later
+    assert "Next: <a" in page and "Trek 2099-08-01</a>, 1 Aug" in page
+
+
+def test_never_used_shows_the_five_heaviest_and_folds_the_rest(signed_in, hiker, make_item):
+    for grams in range(10, 80, 10):
+        make_item(f"Item {grams} g", weight_grams=grams)
+    trek(hiker, D(2026, 7, 12), D(2026, 7, 13), items=[make_item("Taken")])
+
+    html = signed_in.get("/auth/me/").content.decode()
+
+    assert [i.name for i in profile_statistics(hiker)["never_used"]][:2] == ["Item 70 g", "Item 60 g"]
+    shown, folded = html.split("Never used", 1)[1].split("<details", 1)
+    assert "Item 30 g" in shown and "Item 20 g" not in shown
+    assert "Show the other 2" in folded and "Item 10 g" in folded and "Taken" not in html.split("Never used", 1)[1]

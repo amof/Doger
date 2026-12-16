@@ -79,3 +79,7 @@ _Avoid_: Disposable
 **Share Link**:
 A read-only public link to a Pack List or Trek that anyone can open without signing in; it never shows prices or notes and can be revoked.
 _Avoid_: Public list, export
+
+**Archive**:
+One file holding everything a User has in Doger (Gear Items with their photos, Pack Lists, Treks), downloaded from their Profile; importing it adds what the User does not have yet and changes nothing else.
+_Avoid_: Backup (the whole installation, made by the `backup` command), dump

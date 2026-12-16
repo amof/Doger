@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from django.utils import timezone
+
 from .models import GearItem
 from .usage import usage_by_gear_item
 
@@ -30,6 +32,8 @@ def profile_statistics(user):
     usage = usage_by_gear_item(user)
 
     treks = list(user.treks.filter(status=Trek.Status.DONE))
+    planned = user.treks.filter(status=Trek.Status.PLANNED)
+    upcoming = planned.filter(start_date__gte=timezone.localdate()).order_by("start_date", "pk").first()
     years = {}
     for t in treks:
         y = years.setdefault(t.start_date.year, Year(t.start_date.year))
@@ -52,8 +56,12 @@ def profile_statistics(user):
             "nights": sum(y.nights for y in years.values()),
             "km": sum((y.km for y in years.values()), Decimal(0)),
             "years": sorted(years.values(), key=lambda y: -y.year),
+            "planned": planned.count(),
+            "upcoming": upcoming,
         },
         "most_used": sorted(used, key=lambda iu: (-iu[1].nights, -iu[1].treks, iu[0].name.lower()))[:HIGHLIGHTS],
         "heaviest": sorted(owned, key=lambda i: (-i.weight_grams, i.name.lower()))[:HIGHLIGHTS],
-        "never_used": sorted((i for i in owned if i.pk not in usage), key=lambda i: i.name.lower()),
+        # Heaviest first: the ones most worth leaving at home or selling. Before any Done Trek it would be everything.
+        "never_used": sorted((i for i in owned if i.pk not in usage), key=lambda i: (-i.weight_grams, i.name.lower()))
+        if treks else [],
     }

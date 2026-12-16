@@ -1,0 +1,205 @@
+"""Download all my data, and import it back: here or into another Doger."""
+
+import datetime
+import re
+import io
+import json
+import zipfile
+from decimal import Decimal
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import RequestFactory
+from django.utils import timezone
+from PIL import Image
+
+from accounts import archive
+from doger.middleware import RequestSizeLimitMiddleware
+from gear.models import GearItem, Label
+from gear.tests.conftest import hiker, make_item, other, signed_in  # noqa: F401
+from packing.models import PackList, Trek
+
+pytestmark = pytest.mark.django_db
+D = datetime.date
+
+
+@pytest.fixture
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return settings.MEDIA_ROOT
+
+
+def webp(colour="red"):
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 30), colour).save(buf, "WEBP")
+    return buf.getvalue()
+
+
+@pytest.fixture
+def everything(hiker, make_item, media):
+    hiker.categories.create(name="Climbing", position=20)
+    tent = make_item("X-Mid 1", brand="Durston", model="2023", weight_grams=794, price=Decimal("260.00"),
+                     purchase_date=D(2024, 5, 1), product_url="https://durstongear.com/x-mid", notes="Seam sealed")
+    tent.image.save("image.webp", SimpleUploadedFile("t.webp", webp()))
+    tent.labels.set([Label.objects.create(owner=hiker, name="winter")])
+    jacket = make_item("Houdini", "Clothing", weight_grams=102, quantity_owned=2)
+    harness = make_item("Harness", "Climbing", status=GearItem.Status.WISHLIST, weight_grams=300)
+    summer = hiker.pack_lists.create(name="Summer", description="Light and fast")
+    summer.entries.create(gear_item=tent)
+    summer.entries.create(gear_item=jacket, worn=True, quantity=2)
+    done = Trek.objects.create(owner=hiker, name="Eychauda", start_date=D(2026, 7, 12), end_date=D(2026, 7, 14),
+                               distance_km=Decimal("31.5"), notes="Bring cash", status=Trek.Status.DONE,
+                               done_at=timezone.now(), source_pack_list=summer)
+    done.entries.create(gear_item=tent, packed=True, frozen_weight_grams=800)
+    planned = Trek.objects.create(owner=hiker, name="Ecrins", start_date=D(2027, 7, 1), end_date=D(2027, 7, 3))
+    planned.entries.create(gear_item=harness)
+    return hiker
+
+
+def as_file(content, name="doger.zip"):
+    return SimpleUploadedFile(name, content, "application/zip")
+
+
+def zip_with(data, extra=()):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as zf:
+        zf.writestr(archive.DATA, data if isinstance(data, (str, bytes)) else json.dumps(data))
+        for name, content in extra:
+            zf.writestr(name, content)
+    return out.getvalue()
+
+
+def snapshot(user):
+    """What a User has, without ids or dates the import is free to change."""
+    return {
+        "categories": sorted(user.categories.values_list("name", flat=True)),
+        "gear": sorted(
+            (i.name, i.brand, i.model, i.status, i.category.name, i.weight_grams, i.quantity_owned, i.price,
+             i.purchase_date, i.product_url, i.notes, bool(i.image), tuple(i.labels.values_list("name", flat=True)))
+            for i in user.gear_items.all()
+        ),
+        "pack_lists": sorted(
+            (p.name, p.description, tuple((e.gear_item.name, e.quantity, e.worn, e.consumable) for e in p.entries.all()))
+            for p in user.pack_lists.all()
+        ),
+        "treks": sorted(
+            (t.name, t.start_date, t.end_date, t.distance_km, t.notes, t.status, t.done_at is not None,
+             t.source_pack_list.name if t.source_pack_list else None,
+             tuple((e.gear_item.name, e.quantity, e.packed, e.frozen_weight_grams) for e in t.entries.all()))
+            for t in user.treks.all()
+        ),
+    }
+
+
+def test_everything_moves_to_another_user_photos_included(everything, other):
+    result = archive.import_(other, as_file(archive.export(everything)))
+
+    assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (3, 1, 2, 0)
+    assert snapshot(other) == snapshot(everything)
+    with Image.open(other.gear_items.get(name="X-Mid 1").image.path) as img:
+        assert img.size == (40, 30)
+    assert other.treks.get(name="Eychauda").created_at == everything.treks.get(name="Eychauda").created_at
+
+
+def test_importing_into_the_same_user_changes_nothing(everything):
+    before = snapshot(everything)
+
+    result = archive.import_(everything, as_file(archive.export(everything)))
+
+    assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (0, 0, 0, 6)
+    assert snapshot(everything) == before
+    assert "already there were left as they were" in str(result)
+
+
+def test_share_links_are_not_carried_over(everything, other):
+    everything.pack_lists.get().share()
+
+    archive.import_(other, as_file(archive.export(everything)))
+
+    assert other.pack_lists.get().share_token in (None, "")
+
+
+def test_download_and_import_from_the_profile(signed_in, everything, other, client):
+    response = signed_in.get("/auth/me/export/")
+    assert response["Content-Type"] == "application/zip"
+    assert 'attachment; filename="doger-' in response["Content-Disposition"]
+    assert "Download all my data" in signed_in.get("/auth/me/").content.decode()
+
+    client.force_login(other)
+    page = client.post("/auth/me/import/", {"archive": as_file(response.content)}, follow=True).content.decode()
+
+    assert "Imported 3 Gear Items, 1 Pack List and 2 Treks." in page
+    assert other.gear_items.count() == 3
+
+
+def test_only_your_own_data_is_downloaded(signed_in, everything, other, make_item):
+    make_item("Their tent", owner=other)
+
+    data = json.loads(zipfile.ZipFile(io.BytesIO(signed_in.get("/auth/me/export/").content)).read(archive.DATA))
+
+    assert "Their tent" not in [i["name"] for i in data["gear_items"]]
+
+
+GOOD = {"format": archive.FORMAT, "version": 1, "gear_items": [
+    {"id": 1, "name": "Tent", "category": "Shelter", "weight_grams": 800}]}
+
+
+@pytest.mark.parametrize("content, message", [
+    (b"not a zip", "not a Doger archive"),
+    (zip_with({"format": "something else"}), "not a Doger archive"),
+    (zip_with({**GOOD, "version": 99}), "newer Doger"),
+    (zip_with("{not json"), "damaged"),
+    (zip_with("[" * 100_000 + "]" * 100_000), "damaged"),
+    (zip_with({**GOOD, "gear_items": "nope"}), "damaged (gear_items)"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "weight_grams": "heavy"}]}), "Gear Item “Tent”: weight_grams"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "weight_grams": -5}]}), "Gear Item “Tent”: weight_grams"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "status": "stolen"}]}), "Gear Item “Tent”: status"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "price": "1e99"}]}), "Gear Item “Tent”: price"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": ""}]}), "name"),
+    (zip_with({**GOOD, "gear_items": [{"id": "x", "name": "Tent"}]}), "damaged (id)"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "image": "images/1.webp"}]}), "photo is missing"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "image": "images/1.webp"}]},
+              [("images/1.webp", b"<svg onload=alert(1)>")]), "not an image"),
+    (zip_with({**GOOD, "pack_lists": [{"name": "Summer", "entries": [{"gear_item": 2}]}]}), "Gear Item the archive does not have"),
+    (zip_with({**GOOD, "pack_lists": [{"name": "Summer", "entries": [{"gear_item": 1, "worn": True, "consumable": True}]}]}),
+     "Pack List “Summer”"),
+    (zip_with({**GOOD, "treks": [{"name": "Trip", "start_date": "2026-07-14", "end_date": "2026-07-12"}]}), "Trek “Trip”"),
+    (zip_with({**GOOD, "treks": [{"name": "Trip", "start_date": "someday", "end_date": "2026-07-12"}]}), "start_date"),
+])
+def test_a_damaged_or_hostile_archive_imports_nothing(hiker, media, content, message):
+    with pytest.raises(archive.ArchiveError, match=re.escape(message)):
+        archive.import_(hiker, as_file(content))
+
+    assert not hiker.gear_items.exists() and not hiker.pack_lists.exists() and not hiker.treks.exists()
+
+
+def test_photos_saved_before_an_error_are_removed(hiker, media):
+    data = {**GOOD, "gear_items": [{"id": 1, "name": "Tent", "image": "images/1.webp"}],
+            "pack_lists": [{"name": "Summer", "entries": [{"gear_item": 9}]}]}
+
+    with pytest.raises(archive.ArchiveError):
+        archive.import_(hiker, as_file(zip_with(data, [("images/1.webp", webp())])))
+
+    assert not [p for p in media.rglob("*") if p.is_file()]
+
+
+def test_data_larger_than_allowed_is_refused_before_it_is_parsed(hiker, monkeypatch):
+    monkeypatch.setattr(archive, "MAX_DATA_BYTES", 1000)
+
+    with pytest.raises(archive.ArchiveError, match="too large"):
+        archive.import_(hiker, as_file(zip_with({**GOOD, "padding": "x" * 5000})))
+
+
+def test_errors_are_shown_on_the_profile(signed_in, hiker):
+    page = signed_in.post("/auth/me/import/", {"archive": as_file(b"nope")}, follow=True).content.decode()
+
+    assert "Nothing was imported. This is not a Doger archive" in page
+
+
+def test_only_the_import_accepts_a_large_upload():
+    middleware = RequestSizeLimitMiddleware(lambda request: "passed on")
+    big = {"CONTENT_LENGTH": str(50_000_000)}
+
+    assert middleware(RequestFactory().post("/auth/me/import/", **big)) == "passed on"
+    assert middleware(RequestFactory().post("/gear/new/", **big)).status_code == 413
+    assert middleware(RequestFactory().post("/auth/me/import/", CONTENT_LENGTH=str(300_000_000))).status_code == 413
