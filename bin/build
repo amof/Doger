@@ -1,12 +1,16 @@
 #!/bin/sh
 # Build the Doger image with the current git commit, shown in the page footer.
+# A clean checkout of a version tag (v0.1.0) builds a release, which shows just the version.
 # Run on the host from a git checkout: bin/build [docker compose build options]
 set -e
 cd "$(dirname "$0")/.."
 GIT_COMMIT=$(git rev-parse --short HEAD)
+GIT_TAG=""
 if [ -n "$(git status --porcelain)" ]; then
   GIT_COMMIT="$GIT_COMMIT-dirty"
+else
+  GIT_TAG=$(git describe --tags --exact-match HEAD 2>/dev/null || true)
 fi
-export GIT_COMMIT
-echo "Building Doger $GIT_COMMIT"
+export GIT_COMMIT GIT_TAG
+echo "Building Doger $GIT_COMMIT${GIT_TAG:+ ($GIT_TAG)}"
 exec docker compose build "$@"

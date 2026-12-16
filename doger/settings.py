@@ -81,6 +81,8 @@ if DEFAULT_UNITS not in {"metric", "imperial"}:
 
 # The git commit the image was built from, set by bin/build through a build argument (ticket 22).
 GIT_COMMIT = env("GIT_COMMIT", "")
+# The git tag the image was built from, if any: a build from the tag v<version> is a release.
+GIT_TAG = env("GIT_TAG", "")
 LOGIN_URL = "accounts:login"
 
 INSTALLED_APPS = [

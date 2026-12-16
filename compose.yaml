@@ -3,9 +3,12 @@ services:
     build:
       context: .
       args:
-        # Shown in the page footer; bin/build fills it in.
+        # Shown in the page footer; bin/build fills them in.
         GIT_COMMIT: ${GIT_COMMIT:-}
-    image: doger:latest
+        GIT_TAG: ${GIT_TAG:-}
+    # Published by CI: "latest" is the newest release. `docker compose pull` fetches it; bin/build builds it
+    # from this checkout instead.
+    image: ghcr.io/amof/doger:${DOGER_VERSION:-latest}
     container_name: doger
     restart: unless-stopped
     env_file: .env

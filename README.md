@@ -19,13 +19,15 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
 
    Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`. The three `DOGER_OIDC_*` values connect authentik (see below); you can leave them empty at first.
 
-2. Build and start:
+2. Fetch the image and start:
 
    ```sh
-   bin/build && docker compose up -d
+   docker compose pull && docker compose up -d
    ```
 
-   `bin/build` runs `docker compose build` with the current git commit, which every page footer then shows next to the version (for example "Doger 0.1.0 · 855279c"). A plain `docker compose build` works too; the footer then says "dev".
+   This runs the latest release, published to `ghcr.io/amof/doger`; the page footer shows its version, for example "v0.1.0". To stay on one release, set `DOGER_VERSION=0.1.0` in `.env`.
+
+   To build from this checkout instead, run `bin/build && docker compose up -d`. `bin/build` runs `docker compose build` with the current git commit, which the footer then shows next to the version (for example "v0.1.0 · 855279c"); a clean checkout of a version tag shows just the version. A plain `docker compose build` works too; the footer then says "dev".
 
 3. Check it is healthy:
 
@@ -44,7 +46,7 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
 
    The setup code makes sure only someone with access to the server can finish the setup. Once done, the setup page is gone.
 
-Database migrations run automatically every time the container starts, so upgrading is `git pull && bin/build && docker compose up -d`.
+Database migrations run automatically every time the container starts, so upgrading is `docker compose pull && docker compose up -d` (or `git pull && bin/build && docker compose up -d` when you build it yourself).
 
 ### Connect authentik
 
@@ -128,6 +130,7 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 | `DOGER_DEFAULT_UNITS` | no | `metric` | Units for new Users: `metric` or `imperial`. Each User can change theirs. |
 | `DOGER_DEFAULT_CURRENCY` | no | `EUR` | Currency for new Users' prices (EUR, USD, GBP, CHF, CAD, AUD, SEK, NOK). |
 | `DOGER_BACKUP_KEEP` | no | `7` | How many backups the `backup` command keeps. |
+| `DOGER_VERSION` | no | `latest` | Which published image `compose.yaml` runs: `latest`, a release such as `0.1.0`, or `main` for the development build. |
 | `DOGER_LISTEN` | no | `127.0.0.1:8000` | Where Doger listens on the host (read by `compose.yaml`). `8000` listens on every address. |
 | `DOGER_UID` / `DOGER_GID` | no | `1000` | User and group the container runs as. |
 | `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
@@ -155,3 +158,18 @@ uv run pytest
 ```
 
 The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked.
+
+### Continuous integration and releases
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the tests on every push and pull request, then publishes the image to `ghcr.io/amof/doger`:
+
+- every push to `main` publishes `main` and `sha-<commit>`, a development build whose footer shows "v0.1.0 · <commit>";
+- a version tag publishes a release: `v0.1.0` gives `0.1.0`, `0.1` and `latest`, and its footer shows just "v0.1.0".
+
+To release, set the new version in `pyproject.toml`, commit, then tag that commit and push the tag:
+
+```sh
+git tag -a v0.2.0 -m "Doger 0.2.0" && git push origin v0.2.0
+```
+
+The workflow refuses a tag that is not `v` followed by the version in `pyproject.toml`.

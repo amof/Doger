@@ -44,3 +44,19 @@ def test_the_version_links_to_its_commit_or_to_the_repository(settings):
 
     settings.GIT_COMMIT = ""
     assert version.url() == "https://github.com/amof/Doger"
+
+
+def test_a_release_build_shows_only_its_version(settings):
+    settings.GIT_COMMIT = "505d51e"
+    settings.GIT_TAG = f"v{pyproject_version()}"
+
+    assert version.label() == pyproject_version()
+    assert version.url() == f"https://github.com/amof/Doger/tree/v{pyproject_version()}"
+
+
+def test_a_tag_that_is_not_this_version_is_a_development_build(settings):
+    settings.GIT_COMMIT = "505d51e"
+    settings.GIT_TAG = "v0.0.1"
+
+    assert version.label() == f"{pyproject_version()} · 505d51e"
+    assert version.url() == "https://github.com/amof/Doger/commit/505d51e"
