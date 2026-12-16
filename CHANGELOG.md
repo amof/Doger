@@ -25,6 +25,7 @@ The first release of Doger as a self-hosted web app, the successor of the Doger 
 - A Profile with statistics about the User's gear and Treks, and an Archive to download all one's data and import it again.
 - Snackbars with Undo for deletions, a loading line, a navigation bar at the bottom on phones, dark mode, and the contrast and tap-target rules met.
 - A Docker image published to `ghcr.io/amof/doger`, a `backup` command, and the version in every page footer.
+- The Apache License 2.0, with a NOTICE file that redistributions must keep to credit Doger.
 
 ### Security
 

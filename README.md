@@ -8,6 +8,7 @@
 
 [![CI](https://github.com/amof/Doger/actions/workflows/ci.yml/badge.svg)](https://github.com/amof/Doger/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/tag/amof/Doger?sort=semver&filter=!*-RC*&label=release)](CHANGELOG.md)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Docker image](https://img.shields.io/badge/image-ghcr.io%2Famof%2Fdoger-blue?logo=docker&logoColor=white)](https://github.com/amof/Doger/pkgs/container/doger)
 
 ![A Pack List in Doger, with its Base Weight, its Target and the weight by Category](docs/screenshots/pack-list.png)
@@ -46,3 +47,7 @@ Then open Doger and follow the setup page. The [install guide](docs/install.md) 
 - [Configuration](docs/configuration.md): every `DOGER_` setting
 - [Development](docs/development.md): run it locally, tests, CI and releases
 - [Changelog](CHANGELOG.md): what changed in each version
+
+## License
+
+Doger is released under the [Apache License 2.0](LICENSE): you may use it, change it and share it, commercially too, as long as you keep the copyright notice and the [NOTICE](NOTICE) file that credits Doger.
