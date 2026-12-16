@@ -13,6 +13,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 from requests import RequestException
 
+from gear.statistics import profile_statistics
+
 from . import oidc
 
 logger = logging.getLogger(__name__)
@@ -121,10 +123,13 @@ class PreferencesForm(forms.ModelForm):
         labels = {"units": "Show weights in", "currency": "Currency of your prices"}
 
 
-def preferences(request):
+def profile(request):
+    """Ticket 21: the User's Profile — their statistics and how Doger shows them weights and prices."""
     form = PreferencesForm(request.POST or None, instance=request.user)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Preferences saved.")
-        return redirect("accounts:preferences")
-    return render(request, "accounts/preferences.html", {"form": form, "nav": "preferences"})
+        return redirect("accounts:profile")
+    return render(request, "accounts/profile.html", {
+        "form": form, "nav": "profile", "stats": profile_statistics(request.user),
+    })

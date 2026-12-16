@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load doger_units %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">Your gear and Treks in numbers, and how Doger shows you weights and prices.</p></div></div>
+
+{% with inv=stats.inventory act=stats.activity %}
+<p class="section-title">Inventory</p>
+<section class="tiles" aria-label="Inventory">
+  <div class="card tile"><div class="label">Owned Gear Items</div><div class="value">{{ inv.owned }}</div><div class="hint">Retired ones not counted</div></div>
+  <div class="card tile"><div class="label">Total weight owned</div><div class="value">{{ inv.weight_grams|weight:user.units }}</div><div class="hint">all quantities</div></div>
+  <div class="card tile"><div class="label">Gear value</div><div class="value">{{ inv.value|money:user.currency }}</div><div class="hint">purchase prices</div></div>
+  <div class="card tile"><div class="label">Wishlist</div><div class="value">{{ inv.wishlist_value|money:user.currency }}</div><div class="hint">{{ inv.wishlist }} Gear Item{{ inv.wishlist|pluralize }}</div></div>
+</section>
+
+<p class="section-title">Activity</p>
+<section class="tiles" aria-label="Activity">
+  <div class="card tile"><div class="label">Done Treks</div><div class="value">{{ act.treks }}</div></div>
+  <div class="card tile"><div class="label">Nights out</div><div class="value">{{ act.nights }}</div></div>
+  <div class="card tile"><div class="label">Distance</div><div class="value">{{ act.km|floatformat:"-1" }} km</div></div>
+</section>
+{% if act.years %}
+<section class="card" style="margin-bottom:16px">
+  <table class="gear">
+    <thead><tr><th>Year</th><th class="r">Treks</th><th class="r">Nights</th><th class="r">km</th></tr></thead>
+    <tbody>{% for y in act.years %}<tr><td>{{ y.year }}</td><td class="r">{{ y.treks }}</td><td class="r">{{ y.nights }}</td><td class="r">{{ y.km|floatformat:"-1" }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% else %}
+<p class="muted" style="margin:-4px 0 16px">No Done Treks yet. Mark a Trek Done once it happened to see it here.</p>
+{% endif %}
+{% endwith %}
+
+<p class="section-title">Highlights</p>
+<div class="profile-highlights">
+  <section class="card">
+    <table class="gear">
+      <thead><tr><th>Most used</th><th class="r">Nights</th><th class="r">Treks</th></tr></thead>
+      <tbody>
+        {% for item, usage in stats.most_used %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% if item.status == "retired" %}<div class="item-sub">Retired</div>{% endif %}</td><td class="r">{{ usage.nights }}</td><td class="r">{{ usage.treks }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="muted">Nothing used on a Done Trek yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <table class="gear">
+      <thead><tr><th>Heaviest</th><th class="r">Weight</th></tr></thead>
+      <tbody>
+        {% for item in stats.heaviest %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category.name }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="muted">No Owned Gear Items yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <table class="gear">
+      <thead><tr><th>Never used <span class="muted">({{ stats.never_used|length }})</span></th></tr></thead>
+      <tbody>
+        {% for item in stats.never_used %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category.name }}</div></td></tr>
+        {% empty %}<tr><td class="muted">Every Owned Gear Item has been on a Done Trek.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<p class="section-title" style="margin-top:24px">Preferences</p>
+<form class="card" method="post" style="max-width:520px">
+  {% csrf_token %}
+  <div class="card-pad"><p class="muted small" style="margin:0 0 12px">Weights are always stored in grams. The g / oz switch in the top bar changes units too.</p><div class="fields">
+    {% include "gear/_field.html" with field=form.units span=6 %}
+    {% include "gear/_field.html" with field=form.currency span=6 %}
+  </div></div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">Save preferences</button></div>
+</form>
+
+<p class="muted small" style="margin-top:24px">Doger {{ doger_version }}</p>
+{% endblock %}

@@ -14,6 +14,10 @@ _Avoid_: Account, member
 The User created on the setup page who signs in with a password instead of authentik, so the installation stays reachable when authentik is not.
 _Avoid_: Superuser, root, break-glass account
 
+**Profile**:
+A User's own page, showing statistics about their Gear Items and Treks and how Doger shows them weights and prices.
+_Avoid_: Account page, Preferences, Settings
+
 **Gear Item**:
 A physical piece of equipment a User owns, such as a tent, a stove or a jacket.
 _Avoid_: Item, product, equipment, stuff
