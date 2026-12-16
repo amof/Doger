@@ -6,6 +6,7 @@
   <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap">
     <h1>{{ trek.name }}</h1>
     <span class="badge {% if trek.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ trek.get_status_display }}</span>
+    <a class="btn btn-sm" style="margin-left:auto" href="{% url 'packing:trek_export' trek.pk %}" download>Export to LighterPack</a>
   </div>
   <div class="trek-meta">
     <span>📅 {{ trek.start_date|date:"j M Y" }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:"j M Y" }}{% endif %} · <b>{{ trek.nights }} night{{ trek.nights|pluralize }}</b></span>

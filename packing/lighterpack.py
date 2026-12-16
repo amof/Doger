@@ -82,6 +82,27 @@ def parse(data):
     return rows
 
 
+def write(entries, categories):
+    """Ticket 20: a LighterPack CSV of a Pack List's or Trek's Entries, in the User's Category order, weights in grams.
+
+    A Done Trek's Entries carry their frozen weight, so the file shows what was actually carried.
+    """
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["Item Name", "Category", "desc", "qty", "weight", "unit", "url", "price", "worn", "consumable"])
+    order = {c.pk: i for i, c in enumerate(categories)}
+    for e in sorted(entries, key=lambda e: (order.get(e.gear_item.category_id, len(order)), e.pk)):
+        item = e.gear_item
+        frozen = getattr(e, "frozen_weight_grams", None)
+        writer.writerow([
+            item.name, item.category.name, " ".join(p for p in (item.brand, item.model) if p), e.quantity,
+            item.weight_grams if frozen is None else frozen, "gram", item.product_url,
+            f"{item.price:f}" if item.price is not None else "",
+            "Worn" if e.worn else "", "Consumable" if e.consumable else "",
+        ])
+    return out.getvalue()
+
+
 def as_session(rows):
     return [asdict(r) for r in rows]
 

@@ -1,6 +1,6 @@
 from django.urls import include, path
 
-from . import imports, share, trek_urls, views
+from . import exports, imports, share, trek_urls, views
 
 app_name = "packing"
 
@@ -14,6 +14,7 @@ urlpatterns = [
     path("lists/<int:pk>/entries/<int:entry_pk>/", views.entry_update, name="entry_update"),
     path("lists/<int:pk>/entries/<int:entry_pk>/remove/", views.entry_remove, name="entry_remove"),
     path("lists/<int:pk>/duplicate/", views.pack_list_duplicate, name="duplicate"),
+    path("lists/<int:pk>/export.csv", exports.export_pack_list, name="export"),
     path("lists/<int:pk>/share/", share.toggle_share, name="share"),
     path("lists/<int:pk>/delete/", views.pack_list_delete, name="delete"),
     path("treks/", include(trek_urls)),

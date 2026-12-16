@@ -15,6 +15,7 @@
     </details>
     {% if pack_list.description %}<p class="muted">{{ pack_list.description }}</p>{% endif %}
   </div>
+  <a class="btn" href="{% url 'packing:export' pack_list.pk %}" download>Export to LighterPack</a>
   <form method="post" action="{% url 'packing:duplicate' pack_list.pk %}">{% csrf_token %}<button class="btn" type="submit">Duplicate</button></form>
   <a class="btn btn-ghost" href="{% url 'packing:delete' pack_list.pk %}" style="color:var(--danger)">Delete…</a>
   <a class="btn btn-primary" href="{% url 'packing:treks' %}?from={{ pack_list.pk }}">Start a Trek from this list</a>
