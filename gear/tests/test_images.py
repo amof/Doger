@@ -128,3 +128,25 @@ def test_inventory_shows_a_thumbnail_or_a_placeholder(signed_in, hiker, make_ite
 
     assert f'src="/gear/{item.pk}/image/' in html
     assert '<span class="thumb" aria-hidden="true">S</span>' in html
+
+
+def test_image_formats_doger_does_not_use_are_refused(signed_in, hiker, media):
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 30)).save(buf, "BMP")
+
+    response = post(signed_in, hiker, new_image=SimpleUploadedFile("photo.bmp", buf.getvalue(), content_type="image/bmp"))
+
+    assert "new_image" in response.context["form"].errors
+    assert stored_files(media) == []
+
+
+@pytest.mark.filterwarnings("ignore::PIL.Image.DecompressionBombWarning")  # Pillow warns; Doger refuses
+def test_images_with_too_many_pixels_are_refused_before_decoding(signed_in, hiker, media):
+    # 42 million pixels: over Doger's limit, yet under the point where Pillow itself refuses.
+    buf = io.BytesIO()
+    Image.new("1", (7000, 6000)).save(buf, "PNG")
+
+    response = post(signed_in, hiker, new_image=SimpleUploadedFile("huge.png", buf.getvalue(), content_type="image/png"))
+
+    assert "too many pixels" in str(response.context["form"].errors["new_image"])
+    assert stored_files(media) == []
