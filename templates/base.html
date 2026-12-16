@@ -9,6 +9,7 @@
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 </head>
 <body{% if user.is_authenticated %} class="has-tabbar"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<div class="loading-bar" data-loading-bar aria-hidden="true"></div>
 <header class="topbar">
   <a class="brand" href="{% url 'gear:inventory' %}">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 9 7l4 7 3-4 6 10Z"/></svg>

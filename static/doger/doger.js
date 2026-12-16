@@ -224,3 +224,37 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("#snackbars .snackbar").forEach(arm));
   document.addEventListener("doger:snackbar", (e) => show(e.detail.text, e.detail.undo));
 })();
+
+// Ticket 27: a thin progress line at the top of the window when a request takes longer than 0.3 s:
+// htmx requests, form submissions and link clicks that load another page.
+(function () {
+  const DELAY = 300;
+  let pending = 0, timer = null;
+  const bar = () => document.querySelector("[data-loading-bar]");
+  const start = () => {
+    pending += 1;
+    if (!timer) timer = setTimeout(() => bar()?.classList.add("is-loading"), DELAY);
+  };
+  const stop = (all) => {
+    pending = all ? 0 : Math.max(0, pending - 1);
+    if (pending) return;
+    clearTimeout(timer); timer = null;
+    bar()?.classList.remove("is-loading");
+  };
+  document.addEventListener("htmx:beforeRequest", () => start());
+  document.addEventListener("htmx:afterRequest", () => stop());
+  // A full page load: the new page starts without the line, so only the old one needs it.
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (e.defaultPrevented || form.method === "dialog" || form.target === "_blank" || form.hasAttribute("hx-post") || form.hasAttribute("hx-get")) return;
+    start();
+  });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.target === "_blank" || a.hasAttribute("download") || a.origin !== location.origin || a.hash && a.pathname === location.pathname) return;
+    start();
+  });
+  // Coming back with the browser's Back button shows the cached page: clear the line.
+  window.addEventListener("pageshow", () => stop(true));
+})();
