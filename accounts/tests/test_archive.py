@@ -175,7 +175,9 @@ GOOD = {"format": archive.FORMAT, "version": 1, "gear_items": [
     (zip_with({"format": "something else"}), "not a Doger archive"),
     (zip_with({**GOOD, "version": 99}), "newer Doger"),
     (zip_with("{not json"), "damaged"),
-    (zip_with("[" * 100_000 + "]" * 100_000), "damaged"),
+    # Too deep for the parser on some platforms, parsed but refused on others: damaged either way.
+    (zip_with('{"format": "doger-archive", "version": 1, "gear_items": ' + "[" * 100_000 + "]" * 100_000 + "}"),
+     "damaged"),
     (zip_with({**GOOD, "gear_items": "nope"}), "damaged (gear_items)"),
     (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "weight_grams": "heavy"}]}), "Gear Item “Tent”: weight_grams"),
     (zip_with({**GOOD, "pack_lists": [{"name": "Summer", "target_base_weight_grams": -5}]}),
