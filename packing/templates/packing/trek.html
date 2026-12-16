@@ -62,7 +62,7 @@
   <section class="card card-pad" style="margin-top:16px">
     <form class="share-box" method="post" action="{% url 'packing:trek_share' trek.pk %}">
       {% csrf_token %}
-      <label class="switch"><input type="checkbox" name="share" onchange="this.form.submit()"{% if trek.share_token %} checked{% endif %}><span></span><b class="sr-only">Share Link</b></label>
+      <label class="switch"><input type="checkbox" name="share" data-autosubmit{% if trek.share_token %} checked{% endif %}><span></span><b class="sr-only">Share Link</b></label>
       <div style="min-width:0;flex:1">
         <div style="font-weight:600">Share Link</div>
         <div class="share-url">{% if trek.share_token %}{{ trek.share_url }}{% else %}Off — not shared{% endif %}</div>

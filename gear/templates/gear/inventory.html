@@ -32,12 +32,12 @@
       {% for tab in tabs %}<a href="?status={{ tab.value }}" aria-current="{% if tab.value == status %}page{% else %}false{% endif %}">{{ tab.label }} <span class="count">{{ tab.count }}</span></a>{% endfor %}
     </nav>
     <input class="search" type="search" name="q" value="{{ q }}" placeholder="Search name or brand…" aria-label="Search">
-    <select name="category" aria-label="Category" onchange="this.form.submit()">
+    <select name="category" aria-label="Category" data-autosubmit>
       <option value="">All Categories</option>
       {% for c in categories %}<option value="{{ c.pk }}"{% if category_id == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
     </select>
     {% if labels %}
-    <select name="label" aria-label="Label" onchange="this.form.submit()">
+    <select name="label" aria-label="Label" data-autosubmit>
       <option value="">Any Label</option>
       {% for lb in labels %}<option value="{{ lb.name }}"{% if label == lb.name %} selected{% endif %}>#{{ lb.name }}</option>{% endfor %}
     </select>
