@@ -1,0 +1,114 @@
+# Install Doger
+
+Doger runs as a single container that serves plain HTTP on port 8000. Put it behind the reverse proxy you already use (Traefik, Caddy, Nginx Proxy Manager…), which handles the domain name and HTTPS. Port 8000 is reachable only from the same machine (`127.0.0.1`), so nobody can bypass the proxy; if your proxy runs on another machine, or reaches Doger through the host's network address, set `DOGER_LISTEN=8000` in `.env`.
+
+## Run it with Docker
+
+Get [compose.yaml](../compose.yaml) and [.env.example](../.env.example) from this repository (or clone it), then:
+
+1. Copy the example settings and fill them in:
+
+   ```sh
+   cp .env.example .env
+   python -c "import secrets; print(secrets.token_urlsafe(50))"   # paste as DOGER_SECRET_KEY
+   ```
+
+   Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`. The three `DOGER_OIDC_*` values connect authentik (see below); you can leave them empty at first.
+
+2. Fetch the image and start:
+
+   ```sh
+   docker compose pull && docker compose up -d
+   ```
+
+   This runs the latest release, published to `ghcr.io/amof/doger`; the page footer shows its version, for example "v0.1.0". To stay on one release, set `DOGER_VERSION=0.1.0` in `.env`.
+
+   To build from a checkout of this repository instead, run `bin/build && docker compose up -d`. `bin/build` runs `docker compose build` with the current git commit, which the footer then shows next to the version (for example "v0.1.0 · 855279c"); a clean checkout of a version tag shows just the version. A plain `docker compose build` works too; the footer then says "dev".
+
+3. Check it is healthy:
+
+   ```sh
+   docker compose ps          # STATUS shows "healthy"
+   curl http://localhost:8000/healthz
+   ```
+
+4. Open Doger in your browser. It shows the **setup page**: enter the setup code from the logs, create the local admin account (username and password) and choose the time zone.
+
+   ```sh
+   docker compose logs doger | grep -A2 "setup code"
+   # or a fresh code:
+   docker compose exec doger python manage.py setup_code
+   ```
+
+   The setup code makes sure only someone with access to the server can finish the setup. Once done, the setup page is gone.
+
+Database migrations run automatically every time the container starts, so upgrading is `docker compose pull && docker compose up -d` (or `git pull && bin/build && docker compose up -d` when you build it yourself).
+
+## Connect authentik
+
+Apart from the local admin, everyone signs in through authentik, and a Doger account is created automatically the first time someone signs in. Who may use Doger is decided in authentik. Without the `DOGER_OIDC_*` settings, only the local admin can sign in.
+
+1. In authentik, go to **Applications → Providers → Create**, choose **OAuth2/OpenID Provider**, and set:
+   - **Name**: `Doger`
+   - **Authorization flow**: your usual one (for example *default-provider-authorization-implicit-consent*)
+   - **Client type**: *Confidential*
+   - **Redirect URIs**: *Strict*, `https://doger.example.org/auth/callback/` (your `DOGER_BASE_URL` followed by `/auth/callback/`, with the trailing slash)
+   - **Signing key**: any certificate, for example *authentik Self-signed Certificate*
+   - **Scopes**: keep `openid`, `email` and `profile`
+
+   Copy the **Client ID** and **Client Secret** into `DOGER_OIDC_CLIENT_ID` and `DOGER_OIDC_CLIENT_SECRET`.
+2. Go to **Applications → Applications → Create**: name `Doger`, slug `doger`, provider `Doger`, launch URL your `DOGER_BASE_URL`.
+3. Set `DOGER_OIDC_DISCOVERY_URL` to `https://<your authentik>/application/o/doger/.well-known/openid-configuration` (replace `doger` if you chose another slug).
+4. To limit who can use Doger, open the application's **Policy / Group / User Bindings** tab and bind the group (or users) allowed in. Without a binding, every authentik user can sign in.
+
+Restart Doger (`docker compose up -d`) after changing `.env`.
+
+### When authentik is down
+
+The local admin created on the setup page signs in with a password: on the sign-in page, open **Local admin**. The admin can also reach Django's admin pages at `/admin/`, for example to change the time zone (**Instance settings**). To reset its password:
+
+```sh
+docker compose exec doger python manage.py changepassword admin
+```
+
+After 5 wrong passwords for one account within 15 minutes, that account cannot sign in with a password, on either sign-in page, until those 15 minutes have passed. To lift the lock at once, restart the container: `docker compose restart doger`.
+
+## Your data
+
+Everything Doger stores (the SQLite database and images) is in the `doger-data` volume, mounted at `/data` in the container. That volume is the only thing to back up or move.
+
+Each User can also take their own data with them: on the Profile, **Download all my data** gives one file (an Archive) with their Gear Items and photos, Pack Lists and Treks, and **Import** brings such a file into any Doger, adding only what that User does not have yet. An Archive can be up to 200 MB; if your reverse proxy limits upload sizes, allow that much on `/auth/me/import/`.
+
+The container runs as user and group `1000:1000` by default. To use another user, set `DOGER_UID` and `DOGER_GID` in `.env`. If you replace the named volume with a folder on the host, make sure that user can write to it:
+
+```sh
+sudo chown -R 1000:1000 /srv/doger-data
+```
+
+## Backups
+
+Copying the SQLite file while Doger runs can produce a broken copy, so use the backup command. It writes the database (with SQLite's online backup, safe while Doger is in use) and all images to `/data/backups/doger-<date>-<time>.tar.gz`, and keeps the newest 7 (`DOGER_BACKUP_KEEP`, or `--keep N`):
+
+```sh
+docker compose exec doger backup
+```
+
+Run it from the host's cron, for example every night at 03:00 (adapt the path to your compose folder):
+
+```cron
+0 3 * * * cd /srv/doger && docker compose exec -T doger backup >> /var/log/doger-backup.log 2>&1
+```
+
+It exits with an error when the backup fails, so cron can alert you. Copy `/data/backups` somewhere else too (another disk or machine): a backup on the same volume does not survive losing the volume.
+
+To restore a backup:
+
+```sh
+docker compose stop doger
+docker compose run --rm --no-deps --entrypoint sh -v "$PWD/doger-20261215-030000.tar.gz:/restore.tar.gz:ro" doger \
+  -c 'rm -rf /data/db.sqlite3* /data/media && tar -xzf /restore.tar.gz -C /data'
+docker compose start doger
+```
+
+
+Every setting is listed in [Configuration](configuration.md).

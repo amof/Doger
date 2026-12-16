@@ -1,0 +1,25 @@
+# Configuration
+
+All settings are environment variables starting with `DOGER_`; see [.env.example](../.env.example).
+
+| Variable | Required | Default | Meaning |
+|---|---|---|---|
+| `DOGER_SECRET_KEY` | yes | — | Long random string used to sign sessions. Doger refuses to start without it. |
+| `DOGER_BASE_URL` | yes | `http://localhost:8000` | Public address of Doger, as reached through your reverse proxy. |
+| `DOGER_OIDC_DISCOVERY_URL` | no¹ | — | authentik's OpenID configuration URL for the Doger application. |
+| `DOGER_OIDC_CLIENT_ID` | no¹ | — | Client ID of the authentik provider. |
+| `DOGER_OIDC_CLIENT_SECRET` | no¹ | — | Client Secret of the authentik provider. |
+| `DOGER_OIDC_SCOPES` | no | `openid email profile` | Scopes requested at sign-in. |
+| `DOGER_TIME_ZONE` | no | `UTC` | Time zone pre-selected on the setup page; afterwards the one chosen there applies. |
+| `DOGER_DEFAULT_UNITS` | no | `metric` | Units for new Users: `metric` or `imperial`. Each User can change theirs. |
+| `DOGER_DEFAULT_CURRENCY` | no | `EUR` | Currency for new Users' prices (EUR, USD, GBP, CHF, CAD, AUD, SEK, NOK). |
+| `DOGER_BACKUP_KEEP` | no | `7` | How many backups the `backup` command keeps. |
+| `DOGER_VERSION` | no | `latest` | Which published image `compose.yaml` runs: `latest`, a release such as `0.1.0`, or `main` for the development build. |
+| `DOGER_LISTEN` | no | `127.0.0.1:8000` | Where Doger listens on the host (read by `compose.yaml`). `8000` listens on every address. |
+| `DOGER_UID` / `DOGER_GID` | no | `1000` | User and group the container runs as. |
+| `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
+| `DOGER_DATA_DIR` | no | `/data` | Where state is stored. Leave as is in Docker. |
+
+¹ Set all three to enable sign-in with authentik, or none of them for a local-admin-only install.
+
+Restart Doger (`docker compose up -d`) after changing `.env`.
