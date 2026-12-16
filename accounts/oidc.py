@@ -44,9 +44,10 @@ def provision_user(claims):
     if not issuer or not subject:
         raise ValueError("ID token has no issuer or subject")
 
+    # A claim the provider sends as null counts as empty.
+    email = claims.get("email") or ""
     user = User.objects.filter(oidc_issuer=issuer, oidc_subject=subject).first()
     if user is None:
-        email = claims.get("email", "")
         user = User(
             username=_unique_username(claims.get("preferred_username") or email.split("@")[0] or subject),
             oidc_issuer=issuer,
@@ -54,9 +55,9 @@ def provision_user(claims):
         )
         user.set_unusable_password()
 
-    user.email = claims.get("email", "")
-    user.first_name = claims.get("given_name", "")[:150]
-    user.last_name = claims.get("family_name", "")[:150]
+    user.email = email
+    user.first_name = (claims.get("given_name") or "")[:150]
+    user.last_name = (claims.get("family_name") or "")[:150]
     user.display_name = (claims.get("name") or claims.get("preferred_username") or user.username)[:150]
     user.save()
     return user

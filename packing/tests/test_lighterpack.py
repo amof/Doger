@@ -162,3 +162,35 @@ def test_another_users_gear_cannot_be_linked(signed_in, client, hiker, other, fe
 
     entry = hiker.pack_lists.get().entries.select_related("gear_item").get(gear_item__name="X-Mid 1")
     assert entry.gear_item.owner == hiker
+
+
+HEADER = "Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable\n"
+
+
+@pytest.mark.parametrize("weight", ["NaN", "Infinity", "-5", "1e999999", "abc"])
+def test_weights_that_are_not_real_count_as_zero(weight):
+    assert lp.parse(f"{HEADER}Stake,Shelter,,1,{weight},gram,,,,\n".encode())[0].grams == 0
+
+
+@pytest.mark.parametrize("qty, kept", [("1e30", 1), ("NaN", 1), ("-4", 1), ("20000", 9999)])
+def test_quantities_stay_between_one_and_the_most_an_entry_takes(qty, kept):
+    assert lp.parse(f"{HEADER}Stake,Shelter,,{qty},13,gram,,,,\n".encode())[0].qty == kept
+
+
+@pytest.mark.parametrize("price", ["1e20", "-5", "NaN", "abc"])
+def test_prices_that_are_not_real_are_left_empty(price):
+    assert lp.parse(f"{HEADER}Stake,Shelter,,1,13,gram,,{price},,\n".encode())[0].price == ""
+
+
+def test_a_list_with_odd_numbers_and_choices_still_imports(signed_in, hiker):
+    rows = "Stake,Shelter,,1e30,-5,gram,,1e20,,\nPot,Kitchen,,2,NaN,gram,,NaN,,\n"
+    signed_in.post("/lists/import/", {"csv_file": SimpleUploadedFile("odd.csv", (HEADER + rows).encode())})
+
+    response = signed_in.post("/lists/import/review/", {
+        "list_name": "Odd", "cat_0": "abc", "cat_1": "²", "row_0": "link:²", "row_1": "link:abc",
+    })
+
+    assert response.status_code == 302
+    stake, pot = GearItem.objects.filter(owner=hiker).order_by("-name")
+    assert (stake.name, stake.weight_grams, stake.quantity_owned, stake.price) == ("Stake", 0, 1, None)
+    assert (pot.name, pot.weight_grams, pot.quantity_owned) == ("Pot", 0, 2)

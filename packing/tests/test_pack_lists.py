@@ -159,3 +159,19 @@ def test_tooltips_carry_names_as_plain_text(signed_in, hiker, pack_list, make_it
 
     assert "<img src=x" not in html
     assert 'data-tip-title="&lt;img src=x onerror=alert(1)&gt;"' in html
+
+
+def test_a_huge_quantity_is_capped(signed_in, pack_list, make_item):
+    entry = pack_list.entries.create(gear_item=make_item("Stake", weight_grams=13))
+
+    response = signed_in.post(f"/lists/{pack_list.pk}/entries/{entry.pk}/", {"quantity": str(10**30)}, **HX)
+
+    entry.refresh_from_db()
+    assert response.status_code == 200 and entry.quantity == 9999
+
+
+@pytest.mark.parametrize("gear_item", ["abc", "²", "9" * 30, ""])
+def test_adding_an_entry_with_a_gear_item_that_is_not_an_id_is_not_found(signed_in, pack_list, gear_item):
+    response = signed_in.post(f"/lists/{pack_list.pk}/entries/", {"gear_item": gear_item}, **HX)
+
+    assert response.status_code == 404

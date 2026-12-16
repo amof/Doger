@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.shortcuts import redirect, render
 
+from doger.params import int_param
 from gear.fetch import FetchError, fetch
 from gear.models import Category, GearItem
 
@@ -77,6 +78,7 @@ def _review_context(request, data):
 
 
 def _resolve_category(user, lp_name, choice, created):
+    choice = int_param(choice)
     if choice:
         found = user.categories.filter(pk=choice).first()
         if found:
@@ -112,8 +114,8 @@ def import_review(request):
                     skipped += 1
                     continue
                 item = None
-                if action.startswith("link:") and action[5:].isdigit():
-                    item = allowed.get(int(action[5:]))
+                if action.startswith("link:"):
+                    item = allowed.get(int_param(action[5:]))
                 if item:
                     linked += 1
                 else:

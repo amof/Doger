@@ -9,6 +9,8 @@ from decimal import Decimal, InvalidOperation
 
 from gear import units as u
 
+from .models import MAX_QUANTITY
+
 EXPECTED = ["item name", "category", "desc", "qty", "weight", "unit", "url", "price", "worn", "consumable"]
 UNIT_GRAMS = {
     "gram": Decimal(1), "grams": Decimal(1), "g": Decimal(1),
@@ -44,11 +46,20 @@ def csv_url(share_link):
     return f"https://lighterpack.com/csv/{m.group(1)}"
 
 
+# Prices are stored with 9 digits, 2 of them decimals; no weight, count or price in a gear list comes near.
+MAX_NUMBER = Decimal("9999999.99")
+
+
 def _number(text, default=Decimal(0)):
+    """The number in a cell, or the default when it is empty, not a number, negative or too large to be real."""
+    text = str(text).strip().replace(",", ".")
+    if not text:
+        return default
     try:
-        return Decimal(str(text).strip().replace(",", ".")) if str(text).strip() else default
+        value = Decimal(text)
     except InvalidOperation:
         return default
+    return value if value.is_finite() and 0 <= value <= MAX_NUMBER else default
 
 
 def parse(data):
@@ -70,11 +81,12 @@ def parse(data):
             raise ImportError_(f"Unknown weight unit “{cells['unit']}” for {cells['item name']}.")
         weight = _number(cells["weight"])
         qty = int(_number(cells["qty"], Decimal(1))) or 1
+        price = _number(cells["price"], None)
         rows.append(Row(
             name=cells["item name"][:150], category=(cells["category"] or "Misc")[:80], desc=cells["desc"][:150],
-            qty=max(qty, 1), grams=int((weight * factor).quantize(Decimal(1))),
+            qty=min(max(qty, 1), MAX_QUANTITY), grams=int((weight * factor).quantize(Decimal(1))),
             original=f"{weight.normalize():f} {unit}", url=cells["url"][:500],
-            price=str(_number(cells["price"])) if cells["price"] else "",
+            price=str(price) if price is not None else "",
             worn=bool(cells["worn"]), consumable=bool(cells["consumable"]) and not bool(cells["worn"]),
         ))
     if not rows:

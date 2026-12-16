@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from doger.params import int_param
 from gear.models import GearItem
 
 from . import undo
@@ -72,7 +73,8 @@ def trek_index(request):
     user = request.user
     today = timezone.localdate()
     initial = {"start_date": today, "end_date": today + datetime.timedelta(days=2)}
-    source = user.pack_lists.filter(pk=request.GET.get("from") or 0).first()
+    source_pk = int_param(request.GET.get("from"))
+    source = user.pack_lists.filter(pk=source_pk).first() if source_pk else None
     if source:
         initial.update(name=source.name, source=source)
     form = NewTrekForm(request.POST or None, owner=user, initial=initial)

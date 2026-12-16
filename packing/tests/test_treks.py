@@ -161,3 +161,10 @@ def test_another_users_treks_are_off_limits(signed_in, client, hiker, other, sum
     assert client.post("/treks/", {"name": "x", "start_date": "2026-01-01", "end_date": "2026-01-01",
                                    "source": summer.pk}).status_code == 200  # someone else's list is not offered
     assert not other.treks.exists()
+
+
+@pytest.mark.parametrize("source", ["abc", "²", "9" * 30])
+def test_a_new_trek_form_from_something_that_is_not_a_pack_list_starts_empty(signed_in, source):
+    response = signed_in.get(f"/treks/?from={source}")
+
+    assert response.status_code == 200 and not response.context["form"].initial.get("source")

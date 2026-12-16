@@ -188,3 +188,22 @@ def test_an_image_that_is_not_an_image_is_skipped(signed_in, web):
 
     assert data["image_token"] == ""
     assert any("image" in n for n in data["notes"])
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-5", "1e999999", "abc"])
+def test_weights_and_prices_that_are_not_real_are_ignored(value):
+    ld = {**PRODUCT, "weight": {"value": value, "unitCode": "GRM"}, "offers": {"price": value, "priceCurrency": "EUR"}}
+    head = f'<meta property="product:price:amount" content="{value}">'
+
+    found = extract(page(ld, head=head), "https://x.org/")
+
+    assert found["name"] == "Microlight Alpine Jacket"
+    assert found["weight_grams"] is None and found["price"] is None
+
+
+@pytest.mark.parametrize("depth", [900, 100_000])
+def test_json_ld_nested_too_deep_is_ignored(depth):
+    html = (f'<html><head><title>T</title><script type="application/ld+json">{"[" * depth}{"]" * depth}</script>'
+            f'<script type="application/ld+json">{json.dumps(PRODUCT)}</script></head></html>')
+
+    assert extract(html, "https://x.org/")["name"] == "Microlight Alpine Jacket"

@@ -3,6 +3,8 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from doger.params import int_param
+
 from .forms import GearItemForm
 from .models import GearItem
 from .usage import done_treks_summary, usage_by_gear_item, was_on_a_done_trek
@@ -30,8 +32,9 @@ def inventory(request):
         items = [i for i in items if any(lb.name == label for lb in i.labels.all())]
     if q:
         items = [i for i in items if q.lower() in f"{i.name} {i.brand}".lower()]
-    if category_id.isdigit():
-        items = [i for i in items if i.category_id == int(category_id)]
+    category_pk = int_param(category_id)
+    if category_pk is not None:
+        items = [i for i in items if i.category_id == category_pk]
 
     groups = []
     for category in categories:
