@@ -44,7 +44,7 @@ if _base.scheme not in {"http", "https"} or not _base.hostname:
 ALLOWED_HOSTS = [_base.hostname, "localhost", "127.0.0.1"]
 CSRF_TRUSTED_ORIGINS = [f"{_base.scheme}://{_base.netloc}"]
 
-# TLS is terminated by the user's reverse proxy (ADR 0004).
+# TLS is terminated by the user's reverse proxy.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = _base.scheme == "https"
 # HTTPS redirects and HSTS belong to the reverse proxy; redirecting here would also
@@ -54,7 +54,7 @@ SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
 DATA_DIR = Path(env("DATA_DIR", "/data"))
 BACKUP_KEEP = int(env("BACKUP_KEEP", "7"))
 
-# Sign-in through authentik (ADR 0002, ADR 0005). Optional: without it only the
+# Sign-in through authentik. Optional: without it only the
 # local admin created on the setup page can sign in.
 OIDC_DISCOVERY_URL = env("OIDC_DISCOVERY_URL")
 OIDC_CLIENT_ID = env("OIDC_CLIENT_ID")
@@ -148,7 +148,7 @@ DATABASES = {
     }
 }
 
-# Only the local admin has a password (ADR 0005).
+# Only the local admin has a password.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},

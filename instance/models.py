@@ -15,7 +15,7 @@ def _hash(code):
 
 
 class InstanceSettings(models.Model):
-    """Settings of this Doger installation, set on the setup page (ADR 0005). A single row."""
+    """Settings of this Doger installation, set on the setup page. A single row."""
 
     time_zone = models.CharField(max_length=64, default="UTC")
     setup_completed_at = models.DateTimeField(null=True, blank=True)

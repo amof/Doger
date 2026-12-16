@@ -34,7 +34,7 @@ def _failed(request, reason):
 
 @login_not_required
 def sign_in(request):
-    """The sign-in page: authentik for everyone, a password form for the local admin (ADR 0005)."""
+    """The sign-in page: authentik for everyone, a password form for the local admin."""
     if request.user.is_authenticated:
         return redirect(_safe_next(request, request.GET.get("next")))
     form = AuthenticationForm(request, data=request.POST or None)

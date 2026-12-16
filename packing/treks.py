@@ -1,4 +1,4 @@
-"""Ticket 13: Planned Treks and the packing checklist (ADR 0001)."""
+"""Ticket 13: Planned Treks and the packing checklist."""
 
 import datetime
 
@@ -185,7 +185,7 @@ def mark_done(trek, data, wishlist):
             item.save(update_fields=["status", "updated_at"])
         else:
             trek.entries.filter(gear_item=item).delete()
-    # Freeze weights (ADR 0001): later edits to Gear Items do not change a Done Trek.
+    # Freeze weights: later edits to Gear Items do not change a Done Trek.
     for entry in trek.entries.select_related("gear_item"):
         entry.frozen_weight_grams = entry.gear_item.weight_grams
         entry.save(update_fields=["frozen_weight_grams"])

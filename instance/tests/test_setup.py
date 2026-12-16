@@ -1,4 +1,4 @@
-"""The first-run setup page (ADR 0005)."""
+"""The first-run setup page."""
 
 import logging
 

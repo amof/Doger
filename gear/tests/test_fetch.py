@@ -1,4 +1,4 @@
-"""Ticket 09: the guarded fetcher (ADR 0004)."""
+"""Ticket 09: the guarded fetcher."""
 
 import http.server
 import threading

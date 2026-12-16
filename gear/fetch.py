@@ -1,4 +1,4 @@
-"""One guarded way for the server to fetch a URL a User typed (ADR 0004, ticket 09).
+"""One guarded way for the server to fetch a URL a User typed (ticket 09).
 
 Refuses private, loopback, link-local and other non-public addresses, also
 after redirects, and connects to the address it checked (no DNS rebinding).

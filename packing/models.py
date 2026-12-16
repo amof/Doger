@@ -76,7 +76,7 @@ class PackListEntry(EntryBase):
 
 
 class Trek(Shareable):
-    """A dated outing with its own Entries, copied from a Pack List or started empty (ADR 0001)."""
+    """A dated outing with its own Entries, copied from a Pack List or started empty."""
 
     class Status(models.TextChoices):
         PLANNED = "planned", "Planned"
@@ -117,7 +117,7 @@ class Trek(Shareable):
 class TrekEntry(EntryBase):
     trek = models.ForeignKey(Trek, on_delete=models.CASCADE, related_name="entries")
     packed = models.BooleanField(default=False)
-    # Set when the Trek is marked Done (ticket 14, ADR 0001).
+    # Set when the Trek is marked Done (ticket 14).
     frozen_weight_grams = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:

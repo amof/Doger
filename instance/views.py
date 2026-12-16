@@ -12,7 +12,7 @@ from .forms import SetupForm
 @login_not_required
 @never_cache
 def setup(request):
-    """First-run page: create the local admin and choose the time zone (ADR 0005)."""
+    """First-run page: create the local admin and choose the time zone."""
     instance = request.instance
     if not instance.setup_code_hash:
         setup_code.announce(instance.new_setup_code())

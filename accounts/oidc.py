@@ -1,4 +1,4 @@
-"""Sign-in through authentik with OpenID Connect (ADR 0002)."""
+"""Sign-in through authentik with OpenID Connect."""
 
 from authlib.integrations.django_client import OAuth
 from django.conf import settings

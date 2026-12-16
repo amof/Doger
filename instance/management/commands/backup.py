@@ -1,4 +1,4 @@
-"""Ticket 18: a consistent backup of everything Doger stores (ADR 0004)."""
+"""Ticket 18: a consistent backup of everything Doger stores."""
 
 import sqlite3
 import tarfile

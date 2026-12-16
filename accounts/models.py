@@ -13,7 +13,7 @@ def default_currency():
 
 
 class User(AbstractUser):
-    """A person who signs in to Doger through authentik (ADR 0002).
+    """A person who signs in to Doger through authentik.
 
     The OIDC issuer + subject pair identifies the person, so a changed email or
     username in authentik still lands on the same User. A break-glass admin made

@@ -1,4 +1,4 @@
-"""Ticket 14: marking a Trek Done (ADR 0001)."""
+"""Ticket 14: marking a Trek Done."""
 
 import datetime
 
