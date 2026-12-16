@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-16
+
+The first release of Doger as a self-hosted web app, the successor of the Doger desktop app (whose tags, up to v0.1.0-RC3, belong to that earlier history). The words used below are defined in [GLOSSARY.md](GLOSSARY.md).
+
+### Added
+
+- Sign-in through authentik (OpenID Connect), with a first-run setup page that creates a Local Admin signing in with a password.
+- Gear inventory: Gear Items grouped by Category, with brand, model, weight, quantity owned, price, purchase date, product URL, notes, a photo and Labels; Owned, Wishlist and Retired statuses; Categories the User can add, rename, reorder and delete.
+- Fill a Gear Item from a product page: name, brand, weight, price and photo fetched from the shop's page.
+- Weights in metric or imperial units and prices in the User's currency, set on the Profile.
+- Pack Lists and their editor: Entries marked Worn or Consumable, Base Weight with a breakdown by Category, every Gear Item with a Label added in one step, Duplicate.
+- A statistics page for each Pack List: Target Base Weight, Swaps to lighter Gear Items, what the Done Treks copied from the list carried, heaviest Entries, small stuff and data problems.
+- Treks: Planned Treks copied from a Pack List with a packing checklist, marked Done to freeze their weights; Usage of each Gear Item counted from Done Treks.
+- Share Links for Pack Lists and Treks: read-only, never showing prices or notes, revocable.
+- Import LighterPack lists as Pack Lists, and export Pack Lists and Treks to LighterPack.
+- A Profile with statistics about the User's gear and Treks, and an Archive to download all one's data and import it again.
+- Snackbars with Undo for deletions, a loading line, a navigation bar at the bottom on phones, dark mode, and the contrast and tap-target rules met.
+- A Docker image published to `ghcr.io/amof/doger`, a `backup` command, and the version in every page footer.
+
+### Security
+
+- A Content-Security-Policy on every page; requests larger than allowed are refused before they are read.
+- Password sign-in locks an account for 15 minutes after 5 wrong passwords.
+- Fetching product pages refuses private addresses (NAT64 included) and gives up after 20 seconds.
+- Only common photo formats are opened, and oversized images are refused before decoding.
+- CSV exports neutralise cells that spreadsheets would run as formulas.
+- `compose.yaml` publishes port 8000 on `127.0.0.1` only by default.
+
+[Unreleased]: https://github.com/amof/Doger/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/amof/Doger/releases/tag/v0.1.0

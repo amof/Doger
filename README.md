@@ -4,7 +4,16 @@
 
 A self-hosted gear tracker for trekking: what you own, what you pack for an outing, and how much each piece gets used. A self-hosted alternative to LighterPack, and the successor of the original Doger desktop app.
 
-The vocabulary used everywhere (Gear Item, Pack List, Trek, Base Weight…) is defined in [GLOSSARY.md](GLOSSARY.md).
+The vocabulary used everywhere (Gear Item, Pack List, Trek, Base Weight…) is defined in [GLOSSARY.md](GLOSSARY.md). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
+| | |
+|---|---|
+| ![The Gear inventory: Gear Items by Category, with weight, Usage and price](docs/screenshots/inventory.png) | ![A Pack List in the editor, with its Base Weight and Target](docs/screenshots/pack-list.png) |
+| **Gear**: everything you own, with how much each piece gets used. | **Pack Lists**: what you bring for a kind of outing, and what it weighs. |
+| ![The statistics of a Pack List: Swaps, what Treks did, heaviest Entries](docs/screenshots/statistics.png) | ![A Planned Trek's packing checklist](docs/screenshots/trek.png) |
+| **Statistics**: lighter Swaps, what your Treks really carried, where the weight is. | **Treks**: a packing checklist, then a record of what was carried. |
+
+<sub>Screenshots use made-up data.</sub>
 
 ## Run it with Docker
 
@@ -166,7 +175,7 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the t
 - every push to `main` publishes `main` and `sha-<commit>`, a development build whose footer shows "v0.1.0 · <commit>";
 - a version tag publishes a release: `v0.1.0` gives `0.1.0`, `0.1` and `latest`, and its footer shows just "v0.1.0".
 
-To release, set the new version in `pyproject.toml`, commit, then tag that commit and push the tag:
+To release, set the new version in `pyproject.toml`, move the changes under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) to a new version heading, commit, then tag that commit and push the tag:
 
 ```sh
 git tag -a v0.2.0 -m "Doger 0.2.0" && git push origin v0.2.0
