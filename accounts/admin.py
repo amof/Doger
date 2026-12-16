@@ -2,6 +2,10 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
 from .models import User
+from .throttle import AdminSignInForm
+
+# The admin's own sign-in page counts wrong passwords like Doger's.
+admin.site.login_form = AdminSignInForm
 
 
 @admin.register(User)

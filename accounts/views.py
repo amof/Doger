@@ -5,7 +5,6 @@ from django.conf import settings
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
-from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -16,6 +15,7 @@ from requests import RequestException
 from gear.statistics import profile_statistics
 
 from . import oidc
+from .throttle import SignInForm
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ def sign_in(request):
     """The sign-in page: authentik for everyone, a password form for the local admin."""
     if request.user.is_authenticated:
         return redirect(_safe_next(request, request.GET.get("next")))
-    form = AuthenticationForm(request, data=request.POST or None)
+    form = SignInForm(request, data=request.POST or None)
     if request.method == "POST":
         if form.is_valid():
             login(request, form.get_user())

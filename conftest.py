@@ -11,3 +11,13 @@ def instance_is_set_up(db):
     instance.setup_completed_at = timezone.now()
     instance.save()
     return instance
+
+
+@pytest.fixture(autouse=True)
+def empty_cache():
+    """Counts of wrong passwords must not carry from one test to the next."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
