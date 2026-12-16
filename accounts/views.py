@@ -106,16 +106,6 @@ def signed_out(request):
     return render(request, "accounts/signed_out.html")
 
 
-@require_POST
-def set_units(request):
-    """The g/oz switch in the top bar."""
-    units = request.POST.get("units")
-    if units in dict(request.user.UNITS):
-        request.user.units = units
-        request.user.save(update_fields=["units"])
-    return redirect(_safe_next(request, request.POST.get("next")))
-
-
 class PreferencesForm(forms.ModelForm):
     class Meta:
         model = get_user_model()

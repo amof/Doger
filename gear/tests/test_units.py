@@ -33,20 +33,11 @@ def test_money_uses_the_currency():
     assert u.format_money(None, "EUR") == "–"
 
 
-def test_units_switch_saves_the_preference_and_returns_to_the_page(signed_in, hiker):
-    response = signed_in.post("/auth/me/units/", {"units": "imperial", "next": "/?q=tent"})
+def test_units_are_set_on_the_profile_not_in_the_top_bar(signed_in):
+    page = signed_in.get("/").content.decode()
 
-    hiker.refresh_from_db()
-    assert hiker.units == "imperial"
-    assert response.url == "/?q=tent"
-
-
-def test_units_switch_ignores_unknown_values_and_needs_post(signed_in, hiker):
-    signed_in.post("/auth/me/units/", {"units": "furlongs"})
-
-    hiker.refresh_from_db()
-    assert hiker.units == "metric"
-    assert signed_in.get("/auth/me/units/").status_code == 405
+    assert 'aria-label="Units"' not in page
+    assert signed_in.post("/auth/me/units/", {"units": "imperial"}).status_code == 404
 
 
 def test_inventory_shows_weights_in_the_users_units(signed_in, hiker, make_item):

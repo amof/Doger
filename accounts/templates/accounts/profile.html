@@ -65,7 +65,7 @@
 <p class="section-title" style="margin-top:24px">Preferences</p>
 <form class="card" method="post" style="max-width:520px">
   {% csrf_token %}
-  <div class="card-pad"><p class="muted small" style="margin:0 0 12px">Weights are always stored in grams. The g / oz switch in the top bar changes units too.</p><div class="fields">
+  <div class="card-pad"><p class="muted small" style="margin:0 0 12px">Weights are always stored in grams.</p><div class="fields">
     {% include "gear/_field.html" with field=form.units span=6 %}
     {% include "gear/_field.html" with field=form.currency span=6 %}
   </div></div>
