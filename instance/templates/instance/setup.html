@@ -9,7 +9,7 @@
     </div>
   </div>
 
-  <form class="card" method="post" novalidate>
+  <form class="card" method="post" novalidate data-suggest-time-zone>
     {% csrf_token %}
     <div class="card-pad" style="border-bottom:1px solid var(--border)">
       <p class="section-title">Setup code</p>
@@ -37,12 +37,4 @@
     </div>
   </form>
 </div>
-<script>
-  // Suggest the browser's time zone if nothing else was chosen yet.
-  (function () {
-    const sel = document.getElementById("id_time_zone");
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (sel && sel.value === "UTC" && tz && [...sel.options].some((o) => o.value === tz)) sel.value = tz;
-  })();
-</script>
 {% endblock %}

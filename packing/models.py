@@ -45,6 +45,10 @@ class PackList(Shareable):
 
 
 
+# The most of one Gear Item an Entry takes; larger numbers are typing mistakes (and overflow the database).
+MAX_QUANTITY = 9999
+
+
 class EntryBase(models.Model):
     """One line of a Pack List or Trek: a Gear Item, how many are taken, Worn or Consumable."""
 

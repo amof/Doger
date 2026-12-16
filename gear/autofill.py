@@ -15,6 +15,8 @@ _UNIT_GRAMS = {
     "lb": u.GRAMS_PER_OUNCE * 16, "lbs": u.GRAMS_PER_OUNCE * 16, "lbr": u.GRAMS_PER_OUNCE * 16,
     "pound": u.GRAMS_PER_OUNCE * 16, "pounds": u.GRAMS_PER_OUNCE * 16,
 }
+# Above this a weight or price is a page error; it would not fit the Gear Item form either.
+_MAX_AMOUNT = Decimal("9999999.99")
 _WEIGHT_TEXT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|g|gr|grams?|oz|ounces?|lbs?|pounds?)\b", re.I)
 
 
@@ -75,13 +77,19 @@ def _text(value):
     return str(value).strip() if value is not None else ""
 
 
-def _grams(value, unit):
+def _amount(value):
+    """A weight or price written on the page, or None when it is not a real one (NaN, negative, absurdly large)."""
     try:
-        number = Decimal(str(value).replace(",", "."))
+        number = Decimal(str(value).strip().replace(",", "."))
     except InvalidOperation:
         return None
+    return number if number.is_finite() and 0 <= number <= _MAX_AMOUNT else None
+
+
+def _grams(value, unit):
+    number = _amount(value)
     factor = _UNIT_GRAMS.get(str(unit or "g").strip().lower())
-    return int((number * factor).quantize(Decimal(1))) if factor else None
+    return int((number * factor).quantize(Decimal(1))) if number is not None and factor else None
 
 
 def _weight_from(node):
@@ -99,12 +107,9 @@ def _weight_from(node):
 def _price_from(node):
     offers = node.get("offers")
     for offer in _walk(offers) if offers else []:
-        price = offer.get("price") or offer.get("lowPrice")
-        if price not in (None, ""):
-            try:
-                return Decimal(str(price).replace(",", ".")), _text(offer.get("priceCurrency"))
-            except InvalidOperation:
-                continue
+        price = _amount(offer.get("price") or offer.get("lowPrice"))
+        if price is not None:
+            return price, _text(offer.get("priceCurrency"))
     return None, ""
 
 
@@ -117,9 +122,9 @@ def extract(html, page_url):
     for raw in parser.ld_json:
         try:
             data = json.loads(raw)
-        except ValueError:
+            product = next((n for n in _walk(data) if _is_product(n)), None)
+        except (ValueError, RecursionError):  # broken, or nested too deep to be a real product
             continue
-        product = next((n for n in _walk(data) if _is_product(n)), None)
         if product:
             found["name"] = _text(product.get("name"))
             found["brand"] = _text(product.get("brand") or product.get("manufacturer"))
@@ -131,12 +136,9 @@ def extract(html, page_url):
     m = parser.meta
     found["name"] = found["name"] or m.get("og:title") or m.get("twitter:title") or parser.title.strip()
     found["brand"] = found["brand"] or m.get("product:brand") or m.get("og:brand", "")
-    if found["price"] is None and m.get("product:price:amount"):
-        try:
-            found["price"] = Decimal(m["product:price:amount"].replace(",", "."))
-            found["currency"] = m.get("product:price:currency", "")
-        except InvalidOperation:
-            pass
+    if found["price"] is None and _amount(m.get("product:price:amount")) is not None:
+        found["price"] = _amount(m["product:price:amount"])
+        found["currency"] = m.get("product:price:currency", "")
     if found["weight_grams"] is None and m.get("product:weight:value"):
         found["weight_grams"] = _grams(m["product:weight:value"], m.get("product:weight:units"))
     found["image_url"] = found["image_url"] or m.get("og:image") or m.get("twitter:image", "")

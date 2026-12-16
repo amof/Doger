@@ -10,10 +10,11 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from doger.params import int_param
 from gear.models import GearItem
 
 from . import undo
-from .models import PackList, PackListEntry, Trek
+from .models import MAX_QUANTITY, PackList, PackListEntry, Trek
 from .weights import group_by_category, summarize
 
 
@@ -108,7 +109,7 @@ def pack_list_edit(request, pk):
 @require_POST
 def entry_add(request, pk, kind="list"):
     container = _container(request, kind, pk)
-    item = get_object_or_404(request.user.gear_items, pk=request.POST.get("gear_item"))
+    item = get_object_or_404(request.user.gear_items, pk=int_param(request.POST.get("gear_item")))
     if item.status == GearItem.Status.RETIRED:
         return HttpResponseBadRequest("Retired Gear Items cannot be added.")
     container.entries.create(gear_item=item, quantity=1)
@@ -138,7 +139,7 @@ def entry_update(request, pk, entry_pk, kind="list"):
     container, entry = _entry(request, kind, pk, entry_pk)
     if "quantity" in request.POST:
         try:
-            entry.quantity = max(1, int(request.POST["quantity"]))
+            entry.quantity = min(max(1, int(request.POST["quantity"])), MAX_QUANTITY)
         except ValueError:
             pass
     toggle = request.POST.get("toggle")

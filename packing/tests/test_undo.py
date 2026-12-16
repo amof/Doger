@@ -140,3 +140,16 @@ def test_other_confirmations_show_as_snackbars(signed_in, hiker):
 
     assert re.search(r'class="snackbar".*?Preferences saved\.', page, re.S)
     assert 'class="message' not in page
+
+
+def test_an_entry_does_not_come_back_into_a_trek_marked_done_meanwhile(signed_in, planned):
+    entry = planned.entries.get(gear_item__name="Houdini")
+    response = signed_in.post(f"/treks/{planned.pk}/entries/add/{entry.pk}/remove/", **HX)
+    link = json.loads(response["HX-Trigger"])[undo.SNACKBAR_EVENT]["undo"]
+    signed_in.post(f"/treks/{planned.pk}/done/", {"end_date": "2026-07-14"})
+    assert Trek.objects.get(pk=planned.pk).is_done
+
+    page = signed_in.post(link, follow=True).content.decode()
+
+    assert "Too late to undo." in page
+    assert [e.gear_item.name for e in planned.entries.all()] == ["X-Mid 1"]

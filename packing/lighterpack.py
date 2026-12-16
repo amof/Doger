@@ -9,6 +9,8 @@ from decimal import Decimal, InvalidOperation
 
 from gear import units as u
 
+from .models import MAX_QUANTITY
+
 EXPECTED = ["item name", "category", "desc", "qty", "weight", "unit", "url", "price", "worn", "consumable"]
 UNIT_GRAMS = {
     "gram": Decimal(1), "grams": Decimal(1), "g": Decimal(1),
@@ -44,11 +46,34 @@ def csv_url(share_link):
     return f"https://lighterpack.com/csv/{m.group(1)}"
 
 
+# Prices are stored with 9 digits, 2 of them decimals; no weight, count or price in a gear list comes near.
+MAX_NUMBER = Decimal("9999999.99")
+
+
 def _number(text, default=Decimal(0)):
+    """The number in a cell, or the default when it is empty, not a number, negative or too large to be real."""
+    text = str(text).strip().replace(",", ".")
+    if not text:
+        return default
     try:
-        return Decimal(str(text).strip().replace(",", ".")) if str(text).strip() else default
+        value = Decimal(text)
     except InvalidOperation:
         return default
+    return value if value.is_finite() and 0 <= value <= MAX_NUMBER else default
+
+
+# A cell starting with one of these is run as a formula by spreadsheets; text Users typed could start so.
+_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _text_cell(text):
+    """For the export: a leading apostrophe makes a spreadsheet show such text as it is."""
+    return "'" + text if text.startswith(_FORMULA) else text
+
+
+def _from_text_cell(text):
+    """For the import: the apostrophe _text_cell added, taken off again."""
+    return text[1:] if text.startswith("'") and text[1:].startswith(_FORMULA) else text
 
 
 def parse(data):
@@ -61,7 +86,7 @@ def parse(data):
     for raw in reader:
         if not any(cell.strip() for cell in raw):
             continue
-        cells = dict(zip(EXPECTED, (c.strip() for c in raw + [""] * len(EXPECTED))))
+        cells = dict(zip(EXPECTED, (_from_text_cell(c.strip()) for c in raw + [""] * len(EXPECTED))))
         if not cells["item name"]:
             continue
         unit = cells["unit"].lower() or "gram"
@@ -70,11 +95,12 @@ def parse(data):
             raise ImportError_(f"Unknown weight unit “{cells['unit']}” for {cells['item name']}.")
         weight = _number(cells["weight"])
         qty = int(_number(cells["qty"], Decimal(1))) or 1
+        price = _number(cells["price"], None)
         rows.append(Row(
             name=cells["item name"][:150], category=(cells["category"] or "Misc")[:80], desc=cells["desc"][:150],
-            qty=max(qty, 1), grams=int((weight * factor).quantize(Decimal(1))),
+            qty=min(max(qty, 1), MAX_QUANTITY), grams=int((weight * factor).quantize(Decimal(1))),
             original=f"{weight.normalize():f} {unit}", url=cells["url"][:500],
-            price=str(_number(cells["price"])) if cells["price"] else "",
+            price=str(price) if price is not None else "",
             worn=bool(cells["worn"]), consumable=bool(cells["consumable"]) and not bool(cells["worn"]),
         ))
     if not rows:
@@ -95,8 +121,9 @@ def write(entries, categories):
         item = e.gear_item
         frozen = getattr(e, "frozen_weight_grams", None)
         writer.writerow([
-            item.name, item.category.name, " ".join(p for p in (item.brand, item.model) if p), e.quantity,
-            item.weight_grams if frozen is None else frozen, "gram", item.product_url,
+            _text_cell(item.name), _text_cell(item.category.name),
+            _text_cell(" ".join(p for p in (item.brand, item.model) if p)), e.quantity,
+            item.weight_grams if frozen is None else frozen, "gram", _text_cell(item.product_url),
             f"{item.price:f}" if item.price is not None else "",
             "Worn" if e.worn else "", "Consumable" if e.consumable else "",
         ])

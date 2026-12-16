@@ -9,7 +9,10 @@ from django.core.files.base import ContentFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_SIDE = 1000  # pixels, longest side after resizing
-Image.MAX_IMAGE_PIXELS = 40_000_000  # refuse decompression bombs
+# Refuse decompression bombs. Pillow itself only warns up to twice this, so process_upload checks it too.
+MAX_PIXELS = Image.MAX_IMAGE_PIXELS = 40_000_000
+# Photos and shop images; other formats Pillow can read are refused, to keep its attack surface small.
+FORMATS = ("JPEG", "PNG", "WEBP", "GIF", "AVIF")
 
 
 def image_path(item, filename):
@@ -22,10 +25,12 @@ def process_upload(uploaded):
         raise ValidationError(f"Images can be at most {settings.GEAR_IMAGE_MAX_BYTES // 1_000_000} MB.")
     try:
         uploaded.seek(0)
-        with Image.open(uploaded) as probe:
+        with Image.open(uploaded, formats=FORMATS) as probe:
+            if probe.width * probe.height > MAX_PIXELS:
+                raise ValidationError("This image has too many pixels; use a smaller one.")
             probe.verify()
         uploaded.seek(0)
-        with Image.open(uploaded) as img:
+        with Image.open(uploaded, formats=FORMATS) as img:
             img = ImageOps.exif_transpose(img)
             img.thumbnail((MAX_SIDE, MAX_SIDE))
             if img.mode not in ("RGB", "RGBA"):

@@ -11,8 +11,10 @@ services:
     env_file: .env
     # Run as this user and group; the data volume must be writable by them.
     user: "${DOGER_UID:-1000}:${DOGER_GID:-1000}"
+    # Only this machine can reach port 8000 (a reverse proxy on the same host). If your proxy runs
+    # elsewhere or reaches Doger by the host's address, set DOGER_LISTEN=8000 in .env.
     ports:
-      - "8000:8000"
+      - "${DOGER_LISTEN:-127.0.0.1:8000}:8000"
     volumes:
       - doger-data:/data
 

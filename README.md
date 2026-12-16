@@ -8,7 +8,7 @@ The vocabulary used everywhere (Gear Item, Pack List, Trek, Base Weight…) is d
 
 ## Run it with Docker
 
-Doger runs as a single container that serves plain HTTP on port 8000. Put it behind the reverse proxy you already use (Traefik, Caddy, Nginx Proxy Manager…), which handles the domain name and HTTPS.
+Doger runs as a single container that serves plain HTTP on port 8000. Put it behind the reverse proxy you already use (Traefik, Caddy, Nginx Proxy Manager…), which handles the domain name and HTTPS. Port 8000 is reachable only from the same machine (`127.0.0.1`), so nobody can bypass the proxy; if your proxy runs on another machine, or reaches Doger through the host's network address, set `DOGER_LISTEN=8000` in `.env`.
 
 1. Copy the example settings and fill them in:
 
@@ -73,6 +73,8 @@ The local admin created on the setup page signs in with a password: on the sign-
 docker compose exec doger python manage.py changepassword admin
 ```
 
+After 5 wrong passwords for one account within 15 minutes, that account cannot sign in with a password, on either sign-in page, until those 15 minutes have passed. To lift the lock at once, restart the container: `docker compose restart doger`.
+
 ### Your data
 
 Everything Doger stores (the SQLite database and images) is in the `doger-data` volume, mounted at `/data` in the container. That volume is the only thing to back up or move.
@@ -124,6 +126,7 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 | `DOGER_DEFAULT_UNITS` | no | `metric` | Units for new Users: `metric` or `imperial`. Each User can change theirs. |
 | `DOGER_DEFAULT_CURRENCY` | no | `EUR` | Currency for new Users' prices (EUR, USD, GBP, CHF, CAD, AUD, SEK, NOK). |
 | `DOGER_BACKUP_KEEP` | no | `7` | How many backups the `backup` command keeps. |
+| `DOGER_LISTEN` | no | `127.0.0.1:8000` | Where Doger listens on the host (read by `compose.yaml`). `8000` listens on every address. |
 | `DOGER_UID` / `DOGER_GID` | no | `1000` | User and group the container runs as. |
 | `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
 | `DOGER_DATA_DIR` | no | `/data` | Where state is stored. Leave as is in Docker. |

@@ -104,3 +104,15 @@ def test_photos_are_served_for_gear_in_the_shared_list_only(client, settings, tm
     assert client.get(f"/s/{shared.share_token}/image/{tent.pk}/").status_code == 200
     assert client.get(f"/s/{shared.share_token}/image/{elsewhere.pk}/").status_code == 404
     assert f"/s/{shared.share_token}/image/{tent.pk}/" in client.get(f"/s/{shared.share_token}/").content.decode()
+
+
+def test_shared_photos_are_kept_by_the_visitors_browser_only(client, settings, tmp_path, shared):
+    settings.MEDIA_ROOT = tmp_path
+    buf = io.BytesIO()
+    Image.new("RGB", (50, 50)).save(buf, "WEBP")
+    tent = shared.entries.first().gear_item
+    tent.image.save("image.webp", SimpleUploadedFile("t.webp", buf.getvalue()))
+
+    cache_control = client.get(f"/s/{shared.share_token}/image/{tent.pk}/")["Cache-Control"]
+
+    assert "private" in cache_control and "public" not in cache_control

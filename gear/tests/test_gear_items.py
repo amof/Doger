@@ -146,3 +146,12 @@ def test_weights_and_prices_are_formatted():
     assert money(Decimal("260")) == "€260"
     assert money(Decimal("3.5")) == "€3.50"
     assert money(None) == "–"
+
+
+@pytest.mark.parametrize("category", ["abc", "²"])
+def test_a_category_filter_that_is_not_an_id_shows_everything(signed_in, make_item, category):
+    make_item("Stake")
+
+    response = signed_in.get(f"/?category={category}")
+
+    assert response.status_code == 200 and len(response.context["groups"]) == 1

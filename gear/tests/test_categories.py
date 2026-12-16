@@ -138,3 +138,13 @@ def test_another_users_categories_are_off_limits(signed_in, other):
     assert signed_in.post(f"/categories/{theirs.pk}/rename/", {"name": "x"}).status_code == 404
     assert signed_in.post(f"/categories/{theirs.pk}/move/", {"direction": "down"}).status_code == 404
     assert signed_in.post(f"/categories/{theirs.pk}/delete/").status_code == 404
+
+
+def test_deleting_a_category_to_a_target_that_is_not_an_id_is_not_found(signed_in, hiker, make_item):
+    make_item("Stove", "Kitchen")
+    kitchen = hiker.categories.get(name="Kitchen")
+
+    response = signed_in.post(f"/categories/{kitchen.pk}/delete/", {"target": "abc"})
+
+    assert response.status_code == 404
+    assert Category.objects.filter(pk=kitchen.pk).exists()

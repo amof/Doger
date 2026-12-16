@@ -33,7 +33,7 @@
             <button class="flag" data-flag="cons" aria-pressed="{{ e.consumable|yesno:'true,false' }}" title="Used up during the outing"
                     hx-post="{{ entries_url }}{{ e.pk }}/" hx-vals='{"toggle": "consumable"}' hx-target="#editor" hx-swap="outerHTML">Consumable</button>
           </td>
-          <td class="r"><input class="qty" type="number" min="1" name="quantity" value="{{ e.quantity }}" aria-label="Quantity of {{ item.name }} taken"
+          <td class="r"><input class="qty" type="number" min="1" max="9999" name="quantity" value="{{ e.quantity }}" aria-label="Quantity of {{ item.name }} taken"
                     hx-post="{{ entries_url }}{{ e.pk }}/" hx-trigger="change" hx-target="#editor" hx-swap="outerHTML"></td>
           <td class="r"><span class="num">{{ e.weight_grams|weight:units }}</span>{% if e.quantity > 1 %}<div class="item-sub num">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</div>{% endif %}</td>
           <td class="r" style="width:1%">

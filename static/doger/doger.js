@@ -161,6 +161,19 @@ document.addEventListener("click", async (e) => {
   setTimeout(() => { btn.textContent = "Copy"; }, 1500);
 });
 
+// [data-autosubmit]: a filter or switch that sends its form as soon as it changes.
+// (Not an onchange attribute: the Content-Security-Policy allows no inline scripts.)
+document.addEventListener("change", (e) => {
+  if (e.target.matches("[data-autosubmit]")) e.target.form?.requestSubmit();
+});
+
+// Setup page: suggest the browser's time zone if nothing else was chosen yet.
+document.addEventListener("DOMContentLoaded", () => {
+  const sel = document.querySelector("[data-suggest-time-zone] #id_time_zone");
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (sel && sel.value === "UTC" && tz && [...sel.options].some((o) => o.value === tz)) sel.value = tz;
+});
+
 // "Hide packed" on the Trek checklist: remembered while the page is open, also across htmx swaps.
 document.addEventListener("change", (e) => {
   if (!e.target.matches("[data-hide-packed]")) return;

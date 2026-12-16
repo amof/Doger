@@ -111,7 +111,9 @@ def restore_trek(user, data):
 
 def restore_entry(user, data):
     trek = data["kind"] == "trek_entry"
-    container = (user.treks if trek else user.pack_lists).filter(pk=data["container"]).first()
+    # A Trek marked Done meanwhile is history: its Entries and their frozen weights stay as they are.
+    containers = user.treks.filter(status=Trek.Status.PLANNED) if trek else user.pack_lists
+    container = containers.filter(pk=data["container"]).first()
     if container is None:
         return None
     fields = {k: v for k, v in data.items() if k not in ("kind", "container", "at", "user")}

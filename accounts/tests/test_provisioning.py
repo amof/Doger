@@ -67,3 +67,11 @@ def test_falls_back_to_email_then_subject_for_the_username():
 def test_claims_without_subject_are_refused():
     with pytest.raises(ValueError):
         provision_user(claims(sub=""))
+
+
+@pytest.mark.django_db
+def test_claims_sent_as_null_count_as_empty():
+    user = provision_user(claims(email=None, given_name=None, family_name=None, preferred_username=None))
+
+    assert user.username == "abc123"
+    assert (user.email, user.first_name, user.last_name) == ("", "", "")

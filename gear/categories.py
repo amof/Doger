@@ -7,6 +7,8 @@ from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from doger.params import int_param
+
 from .models import Category
 
 
@@ -83,7 +85,7 @@ def category_delete(request, pk):
     if request.method == "POST":
         with transaction.atomic():
             if category.item_count:
-                target = get_object_or_404(others, pk=request.POST.get("target"))
+                target = get_object_or_404(others, pk=int_param(request.POST.get("target")))
                 category.gear_items.update(category=target)
                 messages.success(request, f"Moved {category.item_count} Gear Items to {target.name} and deleted {category.name}.")
             else:
