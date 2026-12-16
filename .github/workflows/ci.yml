@@ -16,12 +16,19 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run pytest -q
+      - name: Run the tests
+        run: |
+          # Each failed test also becomes an annotation, visible on the run's page and in pull requests.
+          set +e
+          uv run pytest -q -rf --tb=short 2>&1 | tee pytest.log
+          status=${PIPESTATUS[0]}
+          grep '^FAILED' pytest.log | sed 's/^/::error title=Test failed::/'
+          exit "$status"
 
   image:
     needs: test
@@ -31,7 +38,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check the tag is the version in pyproject.toml
         if: github.ref_type == 'tag'
