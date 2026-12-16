@@ -1,6 +1,10 @@
 services:
   doger:
-    build: .
+    build:
+      context: .
+      args:
+        # Shown in the page footer; bin/build fills it in.
+        GIT_COMMIT: ${GIT_COMMIT:-}
     image: doger:latest
     container_name: doger
     restart: unless-stopped

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Build the Doger image with the current git commit, shown in the page footer.
+# Run on the host from a git checkout: bin/build [docker compose build options]
+set -e
+cd "$(dirname "$0")/.."
+GIT_COMMIT=$(git rev-parse --short HEAD)
+if [ -n "$(git status --porcelain)" ]; then
+  GIT_COMMIT="$GIT_COMMIT-dirty"
+fi
+export GIT_COMMIT
+echo "Building Doger $GIT_COMMIT"
+exec docker compose build "$@"

@@ -20,8 +20,10 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
 2. Build and start:
 
    ```sh
-   docker compose up -d --build
+   bin/build && docker compose up -d
    ```
+
+   `bin/build` runs `docker compose build` with the current git commit, which every page footer then shows next to the version (for example "Doger 0.1.0 · 855279c"). A plain `docker compose build` works too; the footer then says "dev".
 
 3. Check it is healthy:
 
@@ -40,7 +42,7 @@ Doger runs as a single container that serves plain HTTP on port 8000. Put it beh
 
    The setup code makes sure only someone with access to the server can finish the setup. Once done, the setup page is gone.
 
-Database migrations run automatically every time the container starts, so upgrading is `git pull && docker compose up -d --build`.
+Database migrations run automatically every time the container starts, so upgrading is `git pull && bin/build && docker compose up -d`.
 
 ### Connect authentik
 

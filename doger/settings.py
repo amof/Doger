@@ -77,6 +77,9 @@ DEFAULT_UNITS = env("DEFAULT_UNITS", "metric")
 DEFAULT_CURRENCY = env("DEFAULT_CURRENCY", "EUR").upper()
 if DEFAULT_UNITS not in {"metric", "imperial"}:
     raise ImproperlyConfigured("DOGER_DEFAULT_UNITS must be 'metric' or 'imperial'.")
+
+# The git commit the image was built from, set by bin/build through a build argument (ticket 22).
+GIT_COMMIT = env("GIT_COMMIT", "")
 LOGIN_URL = "accounts:login"
 
 INSTALLED_APPS = [
@@ -118,6 +121,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "doger.version.context",
             ],
         },
     },

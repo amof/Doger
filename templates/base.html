@@ -35,5 +35,6 @@
 {% if messages %}<div class="messages">{% for message in messages %}<div class="message message-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
 {% block content %}{% endblock %}
 </main>
+<footer class="site-footer">Doger {{ doger_version }}</footer>
 </body>
 </html>

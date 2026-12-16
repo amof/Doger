@@ -14,10 +14,13 @@ RUN DOGER_SECRET_KEY=build-only DOGER_DATA_DIR=/tmp/build-data \
 
 # ---- runtime ----
 FROM python:3.15-slim
+# The short git commit, passed by bin/build; empty shows as "dev".
+ARG GIT_COMMIT=""
 ENV PATH="/app/bin:/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    DOGER_DATA_DIR=/data
+    DOGER_DATA_DIR=/data \
+    DOGER_GIT_COMMIT=$GIT_COMMIT
 RUN groupadd --gid 1000 doger \
  && useradd --uid 1000 --gid 1000 --no-create-home --shell /usr/sbin/nologin doger \
  && mkdir /data && chown 1000:1000 /data
