@@ -2,7 +2,9 @@
 {% load doger_units %}
 {% block title %}Profile{% endblock %}
 {% block content %}
-<div class="page-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">Your gear and Treks in numbers, and how Doger shows you weights and prices.</p></div></div>
+<div class="page-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">Your gear and Treks in numbers, and how Doger shows you weights and prices.</p></div>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">Sign out</button></form>
+</div>
 
 {% with inv=stats.inventory act=stats.activity %}
 <p class="section-title">Inventory</p>

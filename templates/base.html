@@ -2,26 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Doger{% endblock %} · Doger</title>
 <link rel="stylesheet" href="{% static 'doger/doger.css' %}">
 <script src="{% static 'doger/doger.js' %}"></script>
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body{% if user.is_authenticated %} class="has-tabbar"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <header class="topbar">
   <a class="brand" href="{% url 'gear:inventory' %}">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 9 7l4 7 3-4 6 10Z"/></svg>
     Doger
   </a>
-  <nav class="nav" aria-label="Main">
+  <nav class="nav hide-sm" aria-label="Main">
     {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>Pack Lists</a><a href="{% url 'packing:treks' %}"{% if nav == "treks" %} aria-current="page"{% endif %}>Treks</a>{% endblock %}{% endif %}
   </nav>
   <div class="topbar-right">
     <button class="btn btn-ghost btn-icon" type="button" data-theme-toggle aria-label="Toggle theme">◐</button>
     {% if user.is_authenticated %}
-    <a class="avatar" href="{% url 'accounts:profile' %}" title="{{ user }} · Profile" aria-label="Signed in as {{ user }}, Profile" style="text-decoration:none">{{ user|stringformat:"s"|make_list|first|upper }}</a>
-    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
+    <a class="avatar hide-sm" href="{% url 'accounts:profile' %}" title="{{ user }} · Profile" aria-label="Signed in as {{ user }}, Profile" style="text-decoration:none">{{ user|stringformat:"s"|make_list|first|upper }}</a>
+    <form class="hide-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
     {% endif %}
   </div>
 </header>
@@ -30,5 +30,6 @@
 {% block content %}{% endblock %}
 </main>
 {% include "_footer.html" %}
+{% if user.is_authenticated %}{% include "_tabbar.html" %}{% endif %}
 </body>
 </html>
