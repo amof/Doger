@@ -194,3 +194,33 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("change", update);
   update();
 });
+
+// Ticket 26: snackbars. One at a time at the bottom of the screen; gone after 5 s, or 8 s when they offer
+// Undo, but kept while hovered or focused. htmx responses send theirs as a "doger:snackbar" event.
+(function () {
+  const arm = (el) => {
+    const ms = el.querySelector(".snackbar-undo") ? 8000 : 5000;
+    let timer;
+    const start = () => { timer = setTimeout(() => el.remove(), ms); };
+    const stop = () => clearTimeout(timer);
+    el.addEventListener("mouseenter", stop);
+    el.addEventListener("mouseleave", start);
+    el.addEventListener("focusin", stop);
+    el.addEventListener("focusout", start);
+    el.querySelector(".snackbar-close")?.addEventListener("click", () => el.remove());
+    start();
+  };
+  const show = (text, undo) => {
+    const tpl = document.getElementById("snackbar-template");
+    const host = document.getElementById("snackbars");
+    if (!tpl || !host) return;
+    const el = tpl.content.firstElementChild.cloneNode(true);
+    el.querySelector(".snackbar-text").textContent = text;
+    const form = el.querySelector(".snackbar-undo");
+    if (undo) form.action = undo; else form.remove();
+    host.replaceChildren(el);
+    arm(el);
+  };
+  document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("#snackbars .snackbar").forEach(arm));
+  document.addEventListener("doger:snackbar", (e) => show(e.detail.text, e.detail.undo));
+})();

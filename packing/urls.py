@@ -18,4 +18,5 @@ urlpatterns = [
     path("lists/<int:pk>/share/", share.toggle_share, name="share"),
     path("lists/<int:pk>/delete/", views.pack_list_delete, name="delete"),
     path("treks/", include(trek_urls)),
+    path("undo/<str:token>/", views.undo_deletion, name="undo"),
 ]

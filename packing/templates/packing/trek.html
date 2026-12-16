@@ -88,8 +88,9 @@
         {% include "gear/_field.html" with field=form.notes span=6 %}
       </div>
       <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Save</button>
-        <a class="btn btn-ghost" href="{% url 'packing:trek_delete' trek.pk %}" style="margin-left:auto;color:var(--danger)">Delete Trek…</a></div>
+        {% if trek.is_done %}<a class="btn btn-ghost" href="{% url 'packing:trek_delete' trek.pk %}" style="margin-left:auto;color:var(--danger)">Delete Trek…</a>{% else %}<button class="btn btn-ghost" type="submit" form="delete-trek" style="margin-left:auto;color:var(--danger)">Delete Trek</button>{% endif %}</div>
     </form>
+    {% if not trek.is_done %}<form id="delete-trek" method="post" action="{% url 'packing:trek_delete' trek.pk %}">{% csrf_token %}</form>{% endif %}
   </details>
 </div>
 {% endblock %}

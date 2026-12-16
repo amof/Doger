@@ -563,3 +563,29 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
   .tabbar a[aria-current="page"] svg { background: var(--accent-weak); color: var(--accent); }
   .has-tabbar .bottom-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- snackbars (ticket 26) ---------- */
+.snackbars {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40;
+  display: grid; gap: 8px; width: min(560px, calc(100vw - 24px)); pointer-events: none;
+}
+.snackbar {
+  pointer-events: auto; display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 6px 6px 6px 16px;
+  border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / .2); animation: snackbar-in .18s ease-out;
+}
+.snackbar-text { flex: 1; min-width: 0; }
+.snackbar form { margin: 0; }
+.snackbar-action {
+  border: 0; background: transparent; color: var(--accent-weak); font: inherit; font-weight: 700;
+  min-height: 40px; padding: 0 12px; border-radius: var(--radius-sm); cursor: pointer;
+}
+.snackbar-close {
+  border: 0; background: transparent; color: inherit; opacity: .75; cursor: pointer;
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-sm);
+}
+.snackbar-action:hover, .snackbar-close:hover { background: color-mix(in srgb, var(--bg) 14%, transparent); opacity: 1; }
+@keyframes snackbar-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 640px) {
+  .has-tabbar .snackbars { bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom)); }
+}

@@ -7,10 +7,12 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from gear.models import GearItem
 
+from . import undo
 from .models import PackList, PackListEntry, Trek
 from .weights import group_by_category, summarize
 
@@ -151,8 +153,10 @@ def entry_update(request, pk, entry_pk, kind="list"):
 @require_POST
 def entry_remove(request, pk, entry_pk, kind="list"):
     container, entry = _entry(request, kind, pk, entry_pk)
+    token = undo.remember(request, undo.snapshot_entry(container, entry))
+    name = entry.gear_item.name
     entry.delete()
-    return _render_editor(request, container, kind)
+    return undo.hx_snackbar(_render_editor(request, container, kind), f"Removed {name}.", token)
 
 
 @require_POST
@@ -170,10 +174,28 @@ def pack_list_duplicate(request, pk):
     return redirect("packing:edit", pk=copy.pk)
 
 
+@require_POST
 def pack_list_delete(request, pk):
+    """Ticket 26: deletes at once; the snackbar offers Undo."""
     pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
-    if request.method == "POST":
-        pack_list.delete()
-        messages.success(request, f"Deleted {pack_list.name}.")
+    token = undo.remember(request, undo.snapshot_pack_list(pack_list))
+    pack_list.delete()
+    undo.snackbar(request, f"Deleted {pack_list.name}.", token)
+    return redirect("packing:index")
+
+
+@require_POST
+def undo_deletion(request, token):
+    """Ticket 26: the Undo button of a snackbar. A Pack List or Trek opens again; an Entry's page reloads."""
+    restored = undo.undo(request, token)
+    if restored is None:
+        messages.info(request, "Too late to undo.")
         return redirect("packing:index")
-    return render(request, "packing/confirm_delete.html", {"nav": "lists", "pack_list": pack_list})
+    messages.success(request, f"Restored {restored.name}." if restored.kind == "deleted" else "Restored.")
+    if restored.kind == "deleted":
+        return redirect("packing:trek" if isinstance(restored.obj, Trek) else "packing:edit", pk=restored.obj.pk)
+    back = request.POST.get("next")
+    if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(back)
+    container = restored.obj
+    return redirect("packing:trek_entries" if isinstance(container, Trek) else "packing:edit", pk=container.pk)

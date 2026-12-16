@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from gear.models import GearItem
 
+from . import undo
 from .models import PackList, Trek, TrekEntry
 from .views import _render_editor
 from .weights import group_by_category, summarize
@@ -137,10 +138,12 @@ def trek_entries(request, pk):
 
 
 def trek_delete(request, pk):
+    """A Planned Trek is deleted at once with Undo (ticket 26); a Done Trek is history, so it asks first."""
     trek = get_object_or_404(Trek, pk=pk, owner=request.user)
     if request.method == "POST":
+        token = None if trek.is_done else undo.remember(request, undo.snapshot_trek(trek))
         trek.delete()
-        messages.success(request, f"Deleted {trek.name}.")
+        undo.snackbar(request, f"Deleted {trek.name}.", token)
         return redirect("packing:treks")
     return render(request, "packing/trek_confirm_delete.html", {"nav": "treks", "trek": trek})
 
