@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from doger import version
 from gear.statistics import profile_statistics
 from gear.tests.conftest import hiker, make_item, other, signed_in  # noqa: F401
 from packing.models import Trek
@@ -86,3 +87,5 @@ def test_an_empty_profile_still_shows(signed_in):
     page = signed_in.get("/auth/me/").content.decode()
 
     assert "No Owned Gear Items yet" in page and "Nothing used on a Done Trek yet" in page
+    assert "Every Owned Gear Item has been on a Done Trek" not in page
+    assert page.count(f"v{version.number()}") == 1  # in the footer only

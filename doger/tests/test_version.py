@@ -30,8 +30,17 @@ def test_signed_in_pages_show_the_version_in_the_footer(client, django_user_mode
 
     page = client.get("/").content.decode()
 
-    assert f"Doger {pyproject_version()} · abc1234" in page
+    assert f"v{pyproject_version()} · abc1234" in page
+    assert "https://github.com/amof/Doger/commit/abc1234" in page
 
 
 def test_the_sign_in_page_shows_the_version_too(client):
-    assert f"Doger {pyproject_version()}" in client.get("/auth/login/").content.decode()
+    assert f"v{pyproject_version()} · dev" in client.get("/auth/login/").content.decode()
+
+
+def test_the_version_links_to_its_commit_or_to_the_repository(settings):
+    settings.GIT_COMMIT = "855279c-dirty"
+    assert version.url() == "https://github.com/amof/Doger/commit/855279c"
+
+    settings.GIT_COMMIT = ""
+    assert version.url() == "https://github.com/amof/Doger"

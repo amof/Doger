@@ -56,7 +56,7 @@
       <thead><tr><th>Never used <span class="muted">({{ stats.never_used|length }})</span></th></tr></thead>
       <tbody>
         {% for item in stats.never_used %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category.name }}</div></td></tr>
-        {% empty %}<tr><td class="muted">Every Owned Gear Item has been on a Done Trek.</td></tr>{% endfor %}
+        {% empty %}<tr><td class="muted">{% if stats.inventory.owned %}Every Owned Gear Item has been on a Done Trek.{% else %}No Owned Gear Items yet.{% endif %}</td></tr>{% endfor %}
       </tbody>
     </table>
   </section>
@@ -72,5 +72,4 @@
   <div class="form-actions"><button type="submit" class="btn btn-primary">Save preferences</button></div>
 </form>
 
-<p class="muted small" style="margin-top:24px">Doger {{ doger_version }}</p>
 {% endblock %}
