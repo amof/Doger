@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Importing a large archive no longer makes other Users' changes fail with "database is locked": its photos are processed before the database is locked. If a change still waits too long, Doger answers "Doger is busy, try again in a moment" (503) rather than an error page.
 - Submitting the setup page twice, with a double-click, creates one admin, not two or an error.
 - Fetch details gives up after 20 seconds for the page and its image together, slow name lookups included, rather than 20 seconds each; at most two fetches run at once in each server process, so slow sites can no longer take every server thread.
+- An archive with a value of the wrong type for an Entry's Gear Item or for a date is refused with "Nothing was imported" instead of an error page.
 
 ## [0.1.0] - 2026-12-16
 

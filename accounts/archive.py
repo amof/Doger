@@ -161,6 +161,14 @@ def _text(row, key, default=""):
     return value.strip()
 
 
+def _date(row, key):
+    """A date stays text for the model's own check: Django's date parser fails on anything else."""
+    value = row.get(key)
+    if value is not None and not isinstance(value, str):
+        raise ArchiveError(f"This archive's data is damaged ({key} is not a date).")
+    return value
+
+
 def _checked(obj, what, exclude=()):
     """Run the model's own checks, as a form would, and save."""
     try:
@@ -285,7 +293,7 @@ def _import(user, data, photos, used):
             status=_text(row, "status", GearItem.Status.OWNED),
             category=_category(user, _text(row, "category") or "Misc", categories),
             weight_grams=row.get("weight_grams", 0), quantity_owned=row.get("quantity_owned", 1),
-            price=row.get("price"), purchase_date=row.get("purchase_date"),
+            price=row.get("price"), purchase_date=_date(row, "purchase_date"),
             product_url=_text(row, "product_url"), notes=_text(row, "notes"),
         )
         if photo := photos.get(position):
@@ -313,7 +321,10 @@ def _import(user, data, photos, used):
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
             raise ArchiveError(f"{what}: the archive's data is damaged (entries).")
         for row in rows:
-            item = gear.get(row.get("gear_item"))
+            ref = row.get("gear_item")
+            if isinstance(ref, bool) or not isinstance(ref, int):
+                raise ArchiveError(f"{what}: the archive's data is damaged (gear_item).")
+            item = gear.get(ref)
             if item is None:
                 raise ArchiveError(f"{what}: an Entry points to a Gear Item the archive does not have.")
             fields = {"quantity": _quantity(row.get("quantity", 1)), "worn": row.get("worn", False),
@@ -338,7 +349,7 @@ def _import(user, data, photos, used):
     for row in _list(data, "treks"):
         name = _text(row, "name")
         what = f"Trek “{name[:60]}”"
-        trek = Trek(owner=user, name=name, start_date=row.get("start_date"), end_date=row.get("end_date"),
+        trek = Trek(owner=user, name=name, start_date=_date(row, "start_date"), end_date=_date(row, "end_date"),
                     distance_km=row.get("distance_km"), notes=_text(row, "notes"),
                     status=_text(row, "status", Trek.Status.PLANNED), done_at=None)
         try:

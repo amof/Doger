@@ -197,6 +197,13 @@ GOOD = {"format": archive.FORMAT, "version": 1, "gear_items": [
      "Pack List “Summer”"),
     (zip_with({**GOOD, "treks": [{"name": "Trip", "start_date": "2026-07-14", "end_date": "2026-07-12"}]}), "Trek “Trip”"),
     (zip_with({**GOOD, "treks": [{"name": "Trip", "start_date": "someday", "end_date": "2026-07-12"}]}), "start_date"),
+    # Values of the wrong type, which once got past the checks and answered 500.
+    *[(zip_with({**GOOD, "pack_lists": [{"name": "Summer", "entries": [{"gear_item": ref}]}]}),
+       "Pack List “Summer”: the archive's data is damaged (gear_item)") for ref in ([1], {"id": 1}, True, 1.0)],
+    *[(zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "purchase_date": date}]}),
+       "damaged (purchase_date is not a date)") for date in (20240501, [2024], {"y": 2024}, True)],
+    *[(zip_with({**GOOD, "treks": [{"name": "Trip", "start_date": "2026-07-12", "end_date": "2026-07-14", key: date}]}),
+       f"damaged ({key} is not a date)") for key in ("start_date", "end_date") for date in (20260712, [2026])],
 ])
 def test_a_damaged_or_hostile_archive_imports_nothing(hiker, media, content, message):
     with pytest.raises(archive.ArchiveError, match=re.escape(message)):
