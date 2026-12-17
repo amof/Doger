@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from gear.models import GearItem
-from gear.usage import usage_by_gear_item
+from packing.usage import usage_by_gear_item
 from packing.models import Trek
 
 pytestmark = pytest.mark.django_db

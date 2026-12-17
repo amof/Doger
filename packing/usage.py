@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from .models import Trek, TrekEntry
+
 
 @dataclass
 class Usage:
@@ -22,7 +24,6 @@ class Usage:
 
 
 def _done_entries(user):
-    from packing.models import TrekEntry, Trek
 
     return (TrekEntry.objects.filter(trek__owner=user, trek__status=Trek.Status.DONE)
             .values_list("gear_item_id", "trek_id", "trek__start_date", "trek__end_date", "trek__distance_km"))
@@ -37,7 +38,6 @@ def usage_by_gear_item(user):
 
 
 def done_treks_summary(user):
-    from packing.models import Trek
 
     treks = list(user.treks.filter(status=Trek.Status.DONE))
     return {
@@ -48,6 +48,5 @@ def done_treks_summary(user):
 
 
 def was_on_a_done_trek(item):
-    from packing.models import Trek, TrekEntry
 
     return TrekEntry.objects.filter(gear_item=item, trek__status=Trek.Status.DONE).exists()

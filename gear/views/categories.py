@@ -1,6 +1,5 @@
 """Ticket 06: a User edits their Categories."""
 
-from django import forms
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Max
@@ -9,24 +8,8 @@ from django.views.decorators.http import require_POST
 
 from doger.params import int_param
 
-from .models import Category
-
-
-class CategoryNameForm(forms.Form):
-    name = forms.CharField(max_length=80)
-
-    def __init__(self, *args, owner, category=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.owner, self.category = owner, category
-
-    def clean_name(self):
-        name = " ".join(self.cleaned_data["name"].split())
-        clash = self.owner.categories.filter(name__iexact=name)
-        if self.category:
-            clash = clash.exclude(pk=self.category.pk)
-        if clash.exists():
-            raise forms.ValidationError(f"You already have a Category called “{name}”.")
-        return name
+from ..forms import CategoryNameForm
+from ..models import Category
 
 
 def _categories(user):

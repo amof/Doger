@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from doger import version
-from gear.statistics import profile_statistics
+from accounts.statistics import profile_statistics
 from packing.models import Trek
 
 pytestmark = pytest.mark.django_db

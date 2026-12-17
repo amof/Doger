@@ -139,7 +139,7 @@ def test_brand_suggestions_come_from_the_users_own_brands(signed_in, make_item, 
 
 
 def test_weights_and_prices_are_formatted():
-    from gear.templatetags.doger_units import money, weight
+    from doger.templatetags.doger_units import money, weight
 
     assert weight(794) == "794 g"
     assert weight(1240) == "1.24 kg"

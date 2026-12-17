@@ -6,11 +6,11 @@ from django.views.decorators.http import require_POST
 
 from doger.params import int_param
 
-from . import undo
 from gear.models import GearItem
 
-from .models import PackList
-from .statistics import SMALL_GRAMS, pack_list_statistics, swap_candidates
+from .. import undo
+from ..models import PackList
+from ..statistics import SMALL_GRAMS, pack_list_statistics, swap_candidates
 
 
 def _pack_list(request, pk):

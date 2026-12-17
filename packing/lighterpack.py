@@ -7,7 +7,7 @@ import re
 from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
 
-from gear import units as u
+from doger import units as u
 
 from .models import MAX_QUANTITY
 

@@ -2,7 +2,6 @@
 
 import datetime
 
-from django import forms
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,42 +11,11 @@ from django.views.decorators.http import require_POST
 from doger.params import int_param
 from gear.models import GearItem
 
-from . import undo
-from .models import PackList, Trek, TrekEntry
-from .views import _render_editor
-from .weights import group_by_category, summarize
-
-
-class TrekForm(forms.ModelForm):
-    class Meta:
-        model = Trek
-        fields = ["name", "start_date", "end_date", "distance_km", "notes"]
-        widgets = {
-            "name": forms.TextInput(attrs={"placeholder": "e.g. Lac de l'Eychauda loop"}),
-            "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-            "end_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-            "distance_km": forms.NumberInput(attrs={"min": 0, "step": "0.1", "placeholder": "optional"}),
-            "notes": forms.Textarea(attrs={"rows": 3}),
-        }
-
-    def clean(self):
-        data = super().clean()
-        start, end = data.get("start_date"), data.get("end_date")
-        if start and end and end < start:
-            self.add_error("end_date", "A Trek cannot end before it starts.")
-        return data
-
-
-class NewTrekForm(TrekForm):
-    source = forms.ModelChoiceField(queryset=PackList.objects.none(), required=False, label="Copy Entries from",
-                                    empty_label="Nothing — start empty")
-
-    class Meta(TrekForm.Meta):
-        fields = ["name", "start_date", "end_date", "distance_km"]
-
-    def __init__(self, *args, owner, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["source"].queryset = owner.pack_lists.all()
+from .. import undo
+from ..forms import MarkDoneForm, NewTrekForm, TrekForm
+from ..models import Trek, TrekEntry
+from ..weights import group_by_category, summarize
+from .lists import _render_editor
 
 
 @transaction.atomic
@@ -147,35 +115,6 @@ def trek_delete(request, pk):
         undo.snackbar(request, f"Deleted {trek.name}.", token)
         return redirect("packing:treks")
     return render(request, "packing/trek_confirm_delete.html", {"nav": "treks", "trek": trek})
-
-
-class MarkDoneForm(forms.Form):
-    """Ticket 14: confirm end date and distance; resolve every Wishlist Gear Item first."""
-
-    end_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
-    distance_km = forms.DecimalField(label="Distance", required=False, min_value=0, max_digits=7, decimal_places=1,
-                                     widget=forms.NumberInput(attrs={"min": 0, "step": "0.1", "placeholder": "optional"}))
-
-    def __init__(self, *args, trek, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.trek = trek
-        self.wishlist = list(
-            GearItem.objects.filter(pk__in=trek.entries.values("gear_item"), status=GearItem.Status.WISHLIST).order_by("name")
-        )
-        for item in self.wishlist:
-            self.fields[f"resolve_{item.pk}"] = forms.ChoiceField(
-                label=item.name, choices=[("owned", "I bought it"), ("remove", "Remove")], widget=forms.RadioSelect,
-                error_messages={"required": "Choose: you bought it, or remove it from this Trek."},
-            )
-
-    def wishlist_fields(self):
-        return [(item, self[f"resolve_{item.pk}"]) for item in self.wishlist]
-
-    def clean_end_date(self):
-        end = self.cleaned_data["end_date"]
-        if end < self.trek.start_date:
-            raise forms.ValidationError("A Trek cannot end before it starts.")
-        return end
 
 
 @transaction.atomic

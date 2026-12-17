@@ -5,9 +5,9 @@ from decimal import Decimal
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from gear.fetch import Fetched, FetchError
+from doger.fetch import Fetched, FetchError
 from gear.models import GearItem
-from packing import imports
+from packing.views import lighterpack as imports
 from packing import lighterpack as lp
 
 CSV = """Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable

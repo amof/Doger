@@ -5,7 +5,7 @@ import threading
 
 import pytest
 
-from gear import fetch as f
+from doger import fetch as f
 
 
 @pytest.mark.parametrize("ip, public", [

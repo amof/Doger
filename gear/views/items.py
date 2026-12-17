@@ -5,10 +5,11 @@ from django.urls import reverse
 
 from doger.params import int_param
 
-from .forms import GearItemForm
-from .images import open_thumbnail
-from .models import GearItem, Label
-from .usage import done_treks_summary, usage_by_gear_item, was_on_a_done_trek
+from packing.usage import done_treks_summary, usage_by_gear_item, was_on_a_done_trek
+
+from ..forms import GearItemForm
+from ..images import open_thumbnail
+from ..models import GearItem, Label
 
 
 def inventory(request):

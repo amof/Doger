@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from gear import units as u
+from doger import units as u
 
 pytestmark = pytest.mark.django_db
 

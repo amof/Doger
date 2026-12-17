@@ -1,6 +1,6 @@
 from django import template
 
-from gear import units as u
+from doger import units as u
 
 register = template.Library()
 

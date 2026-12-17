@@ -22,6 +22,10 @@ uv run ruff check
 
 The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked. Fixtures every app's tests use (`hiker`, `other`, `signed_in`, `make_item`) are in the root `conftest.py`, the fake authentik in `accounts/tests/conftest.py`: tests use them without importing them.
 
+## Where code goes
+
+The apps follow [GLOSSARY.md](../GLOSSARY.md): `gear` (Gear Items, Categories, Labels), `packing` (Pack Lists, Treks, Entries, Share Links), `accounts` (Users, sign-in, Profile, Archive) and `instance` (setup, backup). Tools every app uses are in `doger/`: weights and money (`units.py`), the guarded URL fetcher (`fetch.py`) and the template tags. Each piece of logic lives in the app whose data it reads, and in every app HTTP code goes in `views/` (or `views.py` when small), forms in `forms.py` and routes in one `urls.py`.
+
 ## Keep transactions short
 
 Keep `transaction.atomic()` blocks short: no image processing, password hashing or network calls inside them. With SQLite every transaction holds the single write lock from its first line (`transaction_mode` is `IMMEDIATE`), so any other User's write waits for it, and fails with "database is locked" after 5 seconds; Doger then answers 503, "Doger is busy". Do the slow work first, then write the rows. A test can check it with `pytest.mark.django_db(transaction=True)` and `assert not connection.in_atomic_block` in the slow function, as in `accounts/tests/test_archive.py`.

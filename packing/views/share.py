@@ -2,17 +2,15 @@
 
 from django.contrib.auth.decorators import login_not_required
 from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
-from gear import units as u
+from doger import units as u
 from gear.images import open_thumbnail
 
-from django.shortcuts import redirect
-
-from .models import PackList, Trek
-from .views import _render_editor
-from .weights import group_by_category, summarize
+from ..models import PackList, Trek
+from ..weights import group_by_category, summarize
+from .lists import _render_editor
 
 
 @require_POST

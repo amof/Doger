@@ -1,4 +1,4 @@
-"""Ticket 17: import a LighterPack list as a new Pack List."""
+"""Tickets 17 and 20: import a LighterPack list as a new Pack List, export one as a LighterPack CSV."""
 
 import os
 from decimal import Decimal
@@ -8,30 +8,22 @@ from django.contrib import messages
 from django.core.validators import URLValidator
 from django.db import transaction
 from django.db.models import Max
-from django.shortcuts import redirect, render
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import content_disposition_header
+from django.views.decorators.http import require_GET
 
+from doger import version
+from doger.fetch import FetchError, fetch
 from doger.params import int_param
-from gear.fetch import FetchError, fetch
 from gear.models import Category, GearItem
 
-from . import lighterpack as lp
-from .models import PackList, PackListEntry
+from .. import lighterpack as lp
+from ..forms import SourceForm
+from ..models import PackList, PackListEntry, Trek
 
 SESSION_KEY = "lighterpack_import"
 CSV_MAX_BYTES = 2_000_000
-
-
-class SourceForm(forms.Form):
-    link = forms.CharField(label="LighterPack share link", required=False,
-                           widget=forms.TextInput(attrs={"placeholder": "https://lighterpack.com/r/abc123"}))
-    csv_file = forms.FileField(label="…or the CSV file you exported", required=False,
-                               widget=forms.ClearableFileInput(attrs={"accept": ".csv,text/csv"}))
-
-    def clean(self):
-        data = super().clean()
-        if not data.get("link") and not data.get("csv_file"):
-            raise forms.ValidationError("Paste a share link or choose a CSV file.")
-        return data
 
 
 def import_source(request):
@@ -142,3 +134,25 @@ def import_review(request):
         messages.success(request, summary + ".")
         return redirect("packing:edit", pk=pack_list.pk)
     return render(request, "packing/import_review.html", context)
+
+
+# ---------- export (ticket 20) ----------
+
+def _csv_response(owner, obj):
+    entries = obj.entries.select_related("gear_item__category")
+    body = lp.write(entries, owner.categories.all())
+    response = HttpResponse(body.encode("utf-8"), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = content_disposition_header(as_attachment=True, filename=f"{obj.name}.csv")
+    # The CSV must stay exactly LighterPack's columns, so the Doger version travels in a header instead.
+    response["X-Doger-Version"] = version.label()
+    return response
+
+
+@require_GET
+def export_pack_list(request, pk):
+    return _csv_response(request.user, get_object_or_404(PackList, pk=pk, owner=request.user))
+
+
+@require_GET
+def export_trek(request, pk):
+    return _csv_response(request.user, get_object_or_404(Trek, pk=pk, owner=request.user))

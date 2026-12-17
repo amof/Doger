@@ -1,7 +1,7 @@
 from django import forms
 from django.db.models import Q
 
-from . import units as u
+from doger import units as u
 from .images import delete_photo, process_upload, tmp_image_name
 from .models import GearItem, Label, normalise_label
 
@@ -126,3 +126,20 @@ class GearItemForm(forms.ModelForm):
         item.labels.set(labels)
         Label.forget_unused(self.owner)
         return item
+
+
+class CategoryNameForm(forms.Form):
+    name = forms.CharField(max_length=80)
+
+    def __init__(self, *args, owner, category=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.owner, self.category = owner, category
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        clash = self.owner.categories.filter(name__iexact=name)
+        if self.category:
+            clash = clash.exclude(pk=self.category.pk)
+        if clash.exists():
+            raise forms.ValidationError(f"You already have a Category called “{name}”.")
+        return name

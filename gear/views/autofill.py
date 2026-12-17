@@ -10,10 +10,11 @@ from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, JsonResponse
 from django.views.decorators.http import require_POST
 
-from . import units as u
-from .autofill import extract
-from .fetch import TOTAL_TIMEOUT, FetchError, fetch
-from .images import forget_old_tmp_images, process_upload, tmp_image_name
+from doger import units as u
+from doger.fetch import TOTAL_TIMEOUT, FetchError, fetch
+
+from ..autofill import extract
+from ..images import forget_old_tmp_images, process_upload, tmp_image_name
 
 PAGE_MAX_BYTES = 3_000_000
 IMAGE_MAX_BYTES = 10_000_000

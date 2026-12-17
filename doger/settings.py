@@ -97,6 +97,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
+    "doger",  # its template tags, used by every app
     "accounts",
     "instance",
     "gear",

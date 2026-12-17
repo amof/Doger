@@ -5,8 +5,9 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from .models import GearItem
-from .usage import usage_by_gear_item
+from gear.models import GearItem
+from packing.models import Trek
+from packing.usage import usage_by_gear_item
 
 HIGHLIGHTS = 5
 
@@ -24,7 +25,6 @@ def _value(items):
 
 
 def profile_statistics(user):
-    from packing.models import Trek
 
     items = list(user.gear_items.select_related("category"))
     owned = [i for i in items if i.status == GearItem.Status.OWNED]

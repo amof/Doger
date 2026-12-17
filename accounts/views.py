@@ -2,9 +2,8 @@ import logging
 
 from authlib.integrations.base_client import OAuthError
 from django.conf import settings
-from django import forms
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -13,9 +12,10 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 from requests import RequestException
 
-from gear.statistics import profile_statistics
 
 from . import archive, oidc
+from .forms import ImportForm, PreferencesForm
+from .statistics import profile_statistics
 from .throttle import SignInForm
 
 logger = logging.getLogger(__name__)
@@ -116,17 +116,6 @@ def sign_out(request):
 @require_GET
 def signed_out(request):
     return render(request, "accounts/signed_out.html", {"end_session": request.session.pop(END_SESSION_KEY, "")})
-
-
-class PreferencesForm(forms.ModelForm):
-    class Meta:
-        model = get_user_model()
-        fields = ["units", "currency"]
-        labels = {"units": "Show weights in", "currency": "Currency of your prices"}
-
-
-class ImportForm(forms.Form):
-    archive = forms.FileField(label="Archive file", widget=forms.ClearableFileInput(attrs={"accept": ".zip,application/zip"}))
 
 
 def profile(request):

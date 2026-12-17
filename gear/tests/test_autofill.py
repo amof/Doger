@@ -10,9 +10,9 @@ import pytest
 from django.core.files.storage import default_storage
 from PIL import Image
 
-from gear import autofill_views
+from gear.views import autofill as autofill_views
 from gear.autofill import extract
-from gear.fetch import TOTAL_TIMEOUT, Fetched, FetchError
+from doger.fetch import TOTAL_TIMEOUT, Fetched, FetchError
 from gear.images import tmp_image_name
 from gear.tests.test_images import DAMAGED_PNG
 

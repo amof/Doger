@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The code is reorganised, with no change for Users: shared tools in `doger/`, each piece of logic in the app whose data it reads, and in every app the views in `views/`, the forms in `forms.py` and the routes in one `urls.py`.
 - CI also runs the ruff linter; shared test fixtures are no longer imported from one app's tests into another's.
 - The install guide shows how to have the reverse proxy compress Doger's pages, to about a tenth of their size.
 - In the Pack List and Trek editors, changing an Entry sends back its row, its Category's weight and the summary instead of the whole editor: 8 KB instead of 92 KB for a list of 40 Entries. Adding Entries sends back the Entries only, and the Share Link switch only itself.

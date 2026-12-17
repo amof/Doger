@@ -15,7 +15,7 @@ def test_healthz_reports_ok_when_database_answers(client):
 
 @pytest.mark.django_db
 def test_healthz_reports_503_when_database_is_unreachable(client):
-    with mock.patch("doger.views.connection.cursor", side_effect=DatabaseError("disk gone")):
+    with mock.patch("doger.health.connection.cursor", side_effect=DatabaseError("disk gone")):
         response = client.get("/healthz")
 
     assert response.status_code == 503

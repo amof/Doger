@@ -2,7 +2,6 @@
 
 import contextlib
 
-from django import forms
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Prefetch
@@ -14,40 +13,13 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from doger.params import int_param
-from gear import units as u
 from gear.models import GearItem
 
-from . import undo
-from .models import MAX_QUANTITY, PackList, PackListEntry, Trek
-from .statistics import suggestion_count
-from .weights import group_by_category, summarize, target_gap
-
-
-class PackListForm(forms.ModelForm):
-    class Meta:
-        model = PackList
-        fields = ["name", "description"]
-        widgets = {
-            "name": forms.TextInput(attrs={"placeholder": "e.g. Summer 3-day solo"}),
-            "description": forms.Textarea(attrs={"rows": 2, "placeholder": "Above the tree line, July–August, no resupply…"}),
-        }
-
-    # Ticket 29: typed in the User's units, stored in grams; empty means no target.
-    target = forms.DecimalField(label="Target Base Weight", required=False, min_value=0, max_digits=9,
-                                decimal_places=1, widget=forms.NumberInput(attrs={"min": 0, "step": "any",
-                                                                                  "placeholder": "none"}))
-
-    def __init__(self, *args, units=u.METRIC, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.units = units
-        self.unit_label = u.unit_label(units)
-        if self.instance.pk:
-            self.initial["target"] = u.to_display(self.instance.target_base_weight_grams, units)
-
-    def save(self, commit=True):
-        target = self.cleaned_data.get("target")
-        self.instance.target_base_weight_grams = None if target is None else u.to_grams(target, self.units)
-        return super().save(commit)
+from .. import undo
+from ..forms import PackListForm
+from ..models import MAX_QUANTITY, PackList, PackListEntry, Trek
+from ..statistics import suggestion_count
+from ..weights import group_by_category, summarize, target_gap
 
 
 def pack_list_index(request):

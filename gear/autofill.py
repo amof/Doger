@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
-from . import units as u
+from doger import units as u
 
 _UNIT_GRAMS = {
     "g": Decimal(1), "gr": Decimal(1), "gram": Decimal(1), "grams": Decimal(1), "grm": Decimal(1),
