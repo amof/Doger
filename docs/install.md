@@ -44,6 +44,14 @@ Get [compose.yaml](../compose.yaml) and [.env.example](../.env.example) from thi
 
 Database migrations run automatically every time the container starts, so upgrading is `docker compose pull && docker compose up -d` (or `git pull && bin/build && docker compose up -d` when you build it yourself).
 
+## Compress pages at the reverse proxy
+
+Doger's pages are plain HTML that compresses to a tenth of its size or less: an inventory of 150 Gear Items is 133 KB, 9 KB compressed. That matters most on a phone with a weak signal, where the Trek checklist is used. Doger compresses its scripts and styles itself, but leaves pages to the reverse proxy, which can use better methods (zstd, Brotli) and knows not to compress photos, which already are. Not every proxy does it by default:
+
+- **Caddy**: add `encode zstd gzip` to the site block, next to `reverse_proxy`.
+- **Traefik**: add a `compress` middleware to Doger's router, for example with the labels `traefik.http.middlewares.doger-compress.compress=true` and `traefik.http.routers.doger.middlewares=doger-compress`.
+- **nginx**, including Nginx Proxy Manager (in the proxy host's **Advanced** tab): `gzip on;` compresses HTML.
+
 ## Connect authentik
 
 Apart from the local admin, everyone signs in through authentik, and a Doger account is created automatically the first time someone signs in. Who may use Doger is decided in authentik. Without the `DOGER_OIDC_*` settings, only the local admin can sign in.

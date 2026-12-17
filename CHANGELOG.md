@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The install guide shows how to have the reverse proxy compress Doger's pages, to about a tenth of their size.
 - In the Pack List and Trek editors, changing an Entry sends back its row, its Category's weight and the summary instead of the whole editor: 8 KB instead of 92 KB for a list of 40 Entries. Adding Entries sends back the Entries only, and the Share Link switch only itself.
 - The Pack Lists and Treks pages make the same few database queries however many lists and Treks there are.
 - Lists show each photo from a 112 px thumbnail, made on first use and kept next to the photo, instead of the 1000 px photo: about 1 to 5 KB instead of about 90 KB each, so a first visit to an inventory of 60 photos loads a few hundred KB instead of 5 MB. Shared pages too.
