@@ -194,3 +194,14 @@ def test_a_list_with_odd_numbers_and_choices_still_imports(signed_in, hiker):
     stake, pot = GearItem.objects.filter(owner=hiker).order_by("-name")
     assert (stake.name, stake.weight_grams, stake.quantity_owned, stake.price) == ("Stake", 0, 1, None)
     assert (pot.name, pot.weight_grams, pot.quantity_owned) == ("Pot", 0, 2)
+
+
+def test_a_category_differing_in_the_case_of_an_accented_letter_is_reused(hiker):
+    # SQLite folds the case of ASCII letters only, while the review page matched it.
+    from packing.views.lighterpack import _resolve_category
+
+    equipment = hiker.categories.create(name="Équipement", position=50)
+    created = []
+
+    assert _resolve_category(hiker, "équipement", "", created) == equipment
+    assert created == []

@@ -148,3 +148,14 @@ def test_deleting_a_category_to_a_target_that_is_not_an_id_is_not_found(signed_i
 
     assert response.status_code == 404
     assert Category.objects.filter(pk=kitchen.pk).exists()
+
+
+@pytest.mark.parametrize("name", ["équipement", "ÉQUIPEMENT"])
+def test_names_are_unique_ignoring_case_beyond_ascii_letters(signed_in, hiker, name):
+    # SQLite folds the case of ASCII letters only: "équipement" passed for a new name next to "Équipement".
+    hiker.categories.create(name="Équipement", position=50)
+
+    response = signed_in.post("/categories/", {"name": name})
+
+    assert "name" in response.context["form"].errors
+    assert not hiker.categories.filter(name=name).exists()

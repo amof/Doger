@@ -27,7 +27,7 @@ from django.utils import timezone
 
 from doger import version
 from gear.images import process_upload
-from gear.models import GearItem, Label, normalise_label
+from gear.models import GearItem, Label, folded, normalise_label
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
 
 FORMAT = "doger-archive"
@@ -244,35 +244,45 @@ def _gear_rows(data):
         yield row, name, brand, f"Gear Item “{name[:60]}”"
 
 
-def _already_there(user, name, brand):
-    return user.gear_items.filter(name__iexact=name, brand__iexact=brand).first() if name else None
+def _gear_key(name, brand):
+    return folded(name), folded(brand)
+
+
+def _by_name(objects, key):
+    """The User's objects by key: names are compared in Python, not by SQLite (see gear.models.folded)."""
+    found = {}
+    for obj in objects:
+        found.setdefault(key(obj), obj)
+    return found
 
 
 def _save_photos(user, zf, data, photos):
     """Store the photos of the Gear Items the import will likely add; _import uses those it adds."""
     field = GearItem.image.field
+    existing = _by_name(user.gear_items.order_by("name"), lambda i: _gear_key(i.name, i.brand))
     for position, (row, name, brand, what) in enumerate(_gear_rows(data)):
-        if _already_there(user, name, brand):
+        if name and _gear_key(name, brand) in existing:
             continue
         if image := _image(zf, row.get("image"), what):
             path = field.generate_filename(GearItem(owner=user), image.name)
             photos[position] = field.storage.save(path, image, max_length=field.max_length)
 
 
-def _category(user, name, cache):
-    key = name.casefold()
-    if key not in cache:
-        category = user.categories.filter(name__iexact=name).first()
-        if category is None:
-            last = user.categories.order_by("-position").first()
-            category = user.categories.create(name=name[:80], position=last.position + 1 if last else 0)
-        cache[key] = category
-    return cache[key]
+def _category(user, name, categories):
+    """The User's Category of this name, added if there is none; categories: theirs by folded name."""
+    key = folded(name)
+    if key not in categories:
+        last = user.categories.order_by("-position").first()
+        categories[key] = user.categories.create(name=name[:80], position=last.position + 1 if last else 0)
+    return categories[key]
 
 
 def _import(user, data, photos, used):
     result = Imported()
-    categories = {}
+    categories = _by_name(user.categories.all(), lambda c: folded(c.name))
+    gear_items = _by_name(user.gear_items.order_by("name"), lambda i: _gear_key(i.name, i.brand))
+    pack_lists = _by_name(user.pack_lists.all(), lambda p: folded(p.name))
+    treks = {(folded(t.name), t.start_date) for t in user.treks.all()}
     for row in _list(data, "categories"):
         name = _text(row, "name")
         if name:
@@ -283,7 +293,7 @@ def _import(user, data, photos, used):
     for position, (row, name, brand, what) in enumerate(_gear_rows(data)):
         if not isinstance(row.get("id"), int) or isinstance(row.get("id"), bool):
             raise ArchiveError(f"{what}: the archive's data is damaged (id).")
-        existing = _already_there(user, name, brand)
+        existing = gear_items.get(_gear_key(name, brand)) if name else None
         if existing:
             gear[row["id"]] = existing
             result.kept += 1
@@ -308,6 +318,7 @@ def _import(user, data, photos, used):
         if created_at := _moment(row.get("created_at")):
             GearItem.objects.filter(pk=item.pk).update(created_at=created_at)
         gear[row["id"]] = item
+        gear_items.setdefault(_gear_key(name, brand), item)
         replaces[item] = row.get("replaces")
         result.gear_items += 1
     for item, ref in replaces.items():
@@ -336,12 +347,13 @@ def _import(user, data, photos, used):
     for row in _list(data, "pack_lists"):
         name = _text(row, "name")
         what = f"Pack List “{name[:60]}”"
-        if name and user.pack_lists.filter(name__iexact=name).exists():
+        if name and folded(name) in pack_lists:
             result.kept += 1
             continue
         pack_list = _checked(PackList(owner=user, name=name, description=_text(row, "description"),
                                       target_base_weight_grams=row.get("target_base_weight_grams")), what)
         entries(row.get("entries", []), what, PackListEntry, pack_list=pack_list)
+        pack_lists.setdefault(folded(name), pack_list)
         if created_at := _moment(row.get("created_at")):
             PackList.objects.filter(pk=pack_list.pk).update(created_at=created_at, updated_at=created_at)
         result.pack_lists += 1
@@ -357,14 +369,15 @@ def _import(user, data, photos, used):
         except ValidationError:
             pass  # reported with every problem by _checked below
         else:
-            if user.treks.filter(name__iexact=name, start_date=trek.start_date).exists():
+            if (folded(name), trek.start_date) in treks:
                 result.kept += 1
                 continue
         source = _text(row, "source_pack_list")
-        trek.source_pack_list = user.pack_lists.filter(name__iexact=source).first() if source else None
+        trek.source_pack_list = pack_lists.get(folded(source)) if source else None
         trek.done_at = _moment(row.get("done_at")) if trek.status == Trek.Status.DONE else None
         trek = _checked(trek, what)
         entries(row.get("entries", []), what, TrekEntry, trek=trek)
+        treks.add((folded(name), trek.start_date))
         if created_at := _moment(row.get("created_at")):
             Trek.objects.filter(pk=trek.pk).update(created_at=created_at)
         result.treks += 1

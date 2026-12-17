@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET
 from doger import version
 from doger.fetch import FetchError, fetch
 from doger.params import int_param
-from gear.models import Category, GearItem
+from gear.models import Category, GearItem, folded
 
 from .. import lighterpack as lp
 from ..forms import SourceForm
@@ -50,12 +50,14 @@ def import_source(request):
 def _review_context(request, data):
     user = request.user
     categories = list(user.categories.all())
-    by_name = {c.name.lower(): c for c in categories}
+    by_name = {}
+    for c in categories:
+        by_name.setdefault(folded(c.name), c)
     rows = data["rows"]
     lp_categories = []
     for r in rows:
         if r["category"] not in [c["name"] for c in lp_categories]:
-            lp_categories.append({"name": r["category"], "count": 0, "match": by_name.get(r["category"].lower())})
+            lp_categories.append({"name": r["category"], "count": 0, "match": by_name.get(folded(r["category"]))})
         next(c for c in lp_categories if c["name"] == r["category"])["count"] += 1
     items = list(user.gear_items.exclude(status=GearItem.Status.RETIRED))
     review = []
@@ -75,7 +77,7 @@ def _resolve_category(user, lp_name, choice, created):
         found = user.categories.filter(pk=choice).first()
         if found:
             return found
-    existing = user.categories.filter(name__iexact=lp_name).first()
+    existing = next((c for c in user.categories.all() if folded(c.name) == folded(lp_name)), None)
     if existing:
         return existing
     position = (user.categories.aggregate(m=Max("position"))["m"] or 0) + 1

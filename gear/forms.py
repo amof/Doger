@@ -3,7 +3,7 @@ from django.db.models import Q
 
 from doger import units as u
 from .images import delete_photo, process_upload, tmp_image_name
-from .models import GearItem, Label, normalise_label
+from .models import folded, GearItem, Label, normalise_label
 
 
 class GearItemForm(forms.ModelForm):
@@ -137,9 +137,7 @@ class CategoryNameForm(forms.Form):
 
     def clean_name(self):
         name = " ".join(self.cleaned_data["name"].split())
-        clash = self.owner.categories.filter(name__iexact=name)
-        if self.category:
-            clash = clash.exclude(pk=self.category.pk)
-        if clash.exists():
+        others = self.owner.categories.exclude(pk=self.category.pk) if self.category else self.owner.categories.all()
+        if any(folded(c.name) == folded(name) for c in others):
             raise forms.ValidationError(f"You already have a Category called “{name}”.")
         return name

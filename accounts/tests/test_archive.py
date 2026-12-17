@@ -276,3 +276,24 @@ def test_only_the_import_accepts_a_large_upload():
     assert middleware(RequestFactory().post("/auth/me/import/", **big)) == "passed on"
     assert middleware(RequestFactory().post("/gear/new/", **big)).status_code == 413
     assert middleware(RequestFactory().post("/auth/me/import/", CONTENT_LENGTH=str(300_000_000))).status_code == 413
+
+
+def test_names_differing_in_the_case_of_accented_letters_are_the_same(hiker, media, make_item):
+    # SQLite folds the case of ASCII letters only: each of these was added a second time.
+    hiker.categories.create(name="Équipement", position=50)
+    make_item("Réchaud", "Équipement", brand="Évasion")
+    hiker.pack_lists.create(name="Été")
+    hiker.treks.create(name="Écrins", start_date=D(2026, 7, 1), end_date=D(2026, 7, 3))
+    data = {**GOOD, "categories": [{"name": "équipement"}],
+            "gear_items": [{"id": 1, "name": "réchaud", "brand": "évasion", "category": "équipement"},
+                           {"id": 2, "name": "Tarp", "category": "ÉQUIPEMENT"}],
+            "pack_lists": [{"name": "été", "entries": [{"gear_item": 1}]}],
+            "treks": [{"name": "écrins", "start_date": "2026-07-01", "end_date": "2026-07-03"},
+                      {"name": "Queyras", "start_date": "2026-08-01", "end_date": "2026-08-02", "source_pack_list": "ÉTÉ"}]}
+
+    result = archive.import_(hiker, as_file(zip_with(data)))
+
+    assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (1, 0, 1, 3)
+    assert hiker.categories.filter(name__in=["équipement", "ÉQUIPEMENT"]).count() == 0
+    assert hiker.gear_items.get(name="Tarp").category.name == "Équipement"
+    assert hiker.treks.get(name="Queyras").source_pack_list.name == "Été"

@@ -35,6 +35,12 @@ class Category(models.Model):
         )
 
 
+def folded(name):
+    """A name as compared ignoring case, for every letter: SQLite's iexact and LOWER() fold ASCII letters only,
+    so "Équipement" and "équipement" differ there. Compare names with this, in Python."""
+    return name.casefold()
+
+
 def normalise_label(text):
     """'#Winter Camping ' → 'winter-camping'"""
     return "-".join(text.strip().lstrip("#").lower().split())[:40]
