@@ -156,6 +156,10 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": DATA_DIR / "db.sqlite3",
+        # Keep each server thread's connection between requests instead of opening one, and running the
+        # PRAGMAs below, for every request and every photo. 10 minutes, not forever: a database file
+        # replaced by a restore is picked up again.
+        "CONN_MAX_AGE": 600,
         "OPTIONS": {
             # WAL lets readers and the writer work side by side; IMMEDIATE avoids
             # "database is locked" errors when two requests start writing at once.

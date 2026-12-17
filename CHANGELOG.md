@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Each server thread keeps its database connection between requests, for up to 10 minutes, instead of opening one for every page and photo.
+
 ### Fixed
 
 - A User who has Gear Items can be deleted, from the admin too; a Category that holds Gear Items still cannot be deleted on its own.
