@@ -42,7 +42,7 @@ Get [compose.yaml](../compose.yaml) and [.env.example](../.env.example) from thi
 
    The setup code makes sure only someone with access to the server can finish the setup. Once done, the setup page is gone.
 
-Database migrations run automatically every time the container starts, so upgrading is `docker compose pull && docker compose up -d` (or `git pull && bin/build && docker compose up -d` when you build it yourself).
+Database migrations run automatically every time the container starts: see [Upgrade](#upgrade).
 
 ## Compress pages at the reverse proxy
 
@@ -117,6 +117,27 @@ docker compose run --rm --no-deps --entrypoint sh -v "$PWD/doger-20261215-030000
   -c 'rm -rf /data/db.sqlite3* /data/media && tar -xzf /restore.tar.gz -C /data'
 docker compose start doger
 ```
+
+## Upgrade
+
+Read the [release notes](https://github.com/amof/Doger/releases) of the new version, then:
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+(or `git pull && bin/build && docker compose up -d` when you build it yourself). When the new version changes the database, Doger first backs it up, with the images, to `/data/backups/before-migrating-<date>-<time>.tar.gz`, then migrates it. It keeps the 3 newest such backups, apart from the others. If that backup fails, on a full disk for example, Doger does not start rather than change the database without a copy: free some space and run `docker compose up -d` again.
+
+To go back to the version you had, with the data as it was just before the upgrade (changes made since are lost):
+
+```sh
+docker compose exec doger ls /data/backups          # find the before-migrating backup of the upgrade
+docker compose stop doger
+docker compose run --rm --no-deps --entrypoint sh doger \
+  -c 'rm -rf /data/db.sqlite3* /data/media && tar -xzf /data/backups/before-migrating-20270110-090000.tar.gz -C /data'
+```
+
+Then set `DOGER_VERSION` in `.env` to that version, for example `DOGER_VERSION=0.1.0`, and run `docker compose up -d`. When the new version did not change the database, no backup is needed: setting `DOGER_VERSION` back is enough.
 
 
 Every setting is listed in [Configuration](configuration.md).

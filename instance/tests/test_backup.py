@@ -165,3 +165,22 @@ def test_what_a_backup_killed_long_ago_left_is_pruned(data_dir):
 
     assert not killed.exists() and not killed_snapshot.exists()
     assert running.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_backups_before_migrating_are_a_series_of_their_own(data_dir):
+    # A migration that fails makes the container restart and back up again: that must not prune the nightly ones.
+    folder = data_dir / "backups"
+    folder.mkdir()
+    nightly = [folder / f"doger-2026120{day}-030000.tar.gz" for day in range(1, 8)]
+    earlier = [folder / f"before-migrating-2026110{n}-100000.tar.gz" for n in range(1, 4)]
+    for path in nightly + earlier:
+        path.write_bytes(b"old")
+
+    call_command("backup", before_migrating=True)
+
+    assert all(path.exists() for path in nightly)
+    kept = sorted(p.name for p in folder.glob("before-migrating-*.tar.gz"))
+    assert len(kept) == 3 and kept[:2] == [earlier[1].name, earlier[2].name]
+    with tarfile.open(folder / kept[2]) as tar:
+        assert "db.sqlite3" in tar.getnames()

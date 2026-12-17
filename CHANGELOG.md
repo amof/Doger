@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- When a new version changes the database, Doger backs it up before migrating it, to `/data/backups/before-migrating-*.tar.gz` (the 3 newest are kept, apart from the other backups), and does not start if that backup fails. The install guide explains how to upgrade and how to go back.
+
 ### Changed
 
 - The install guide shows how to have the reverse proxy compress Doger's pages, to about a tenth of their size.
