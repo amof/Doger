@@ -1,11 +1,13 @@
 """Ticket 08: Gear Item images, checked, resized and stored by Doger under /data."""
 
 import io
+import time
 import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from PIL import Image, ImageOps
 
 MAX_SIDE = 1000  # pixels, longest side after resizing
@@ -15,8 +17,51 @@ MAX_PIXELS = Image.MAX_IMAGE_PIXELS = 40_000_000
 FORMATS = ("JPEG", "PNG", "WEBP", "GIF", "AVIF")
 
 
+# An image fetched by "Fetch details" waits under tmp/<user id>/ until its Gear Item form is saved.
+TMP_DIR = "tmp"
+TMP_MAX_AGE = 24 * 3600  # seconds; an older one belongs to a form left unsaved
+
+
 def image_path(item, filename):
     return f"gear/{item.owner_id}/{uuid.uuid4().hex}.webp"
+
+
+def tmp_image_name(user, token):
+    return f"{TMP_DIR}/{user.pk}/{token}.webp"
+
+
+def _listdir(folder):
+    try:
+        return default_storage.listdir(folder)
+    except FileNotFoundError:
+        return [], []
+
+
+def forget_old_tmp_images(max_age=TMP_MAX_AGE):
+    """Delete the fetched images of every User that are older than max_age.
+
+    The folders stay: removing one could race with its User fetching an image into it.
+    """
+    for user_folder in _listdir(TMP_DIR)[0]:
+        folder = f"{TMP_DIR}/{user_folder}"
+        for name in _listdir(folder)[1]:
+            path = f"{folder}/{name}"
+            try:
+                if time.time() - default_storage.get_modified_time(path).timestamp() > max_age:
+                    default_storage.delete(path)
+            except FileNotFoundError:  # deleted meanwhile, by its form or another clean-up
+                pass
+
+
+def forget_tmp_images_of(user_pk):
+    """Delete all the fetched images of a User, and their folder."""
+    folder = f"{TMP_DIR}/{user_pk}"
+    for name in _listdir(folder)[1]:
+        default_storage.delete(f"{folder}/{name}")
+    try:
+        default_storage.delete(folder)
+    except OSError:  # a file arrived meanwhile: the next clean-up removes it
+        pass
 
 
 def process_upload(uploaded):

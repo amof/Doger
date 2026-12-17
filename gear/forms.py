@@ -2,7 +2,7 @@ from django import forms
 from django.db.models import Q
 
 from . import units as u
-from .images import process_upload
+from .images import process_upload, tmp_image_name
 from .models import GearItem, Label, normalise_label
 
 
@@ -93,8 +93,6 @@ class GearItemForm(forms.ModelForm):
     def clean_fetched_image(self):
         from django.core.files.storage import default_storage
 
-        from .autofill_views import tmp_image_name
-
         token = self.cleaned_data.get("fetched_image")
         if token and not default_storage.exists(tmp_image_name(self.owner, token)):
             raise forms.ValidationError("The fetched image has expired; fetch the details again.")
@@ -109,8 +107,6 @@ class GearItemForm(forms.ModelForm):
         if self.cleaned_data.get("fetched_image"):
             from django.core.files.base import ContentFile
             from django.core.files.storage import default_storage
-
-            from .autofill_views import tmp_image_name
 
             # Deleted below even when an uploaded photo wins over it.
             fetched_name = tmp_image_name(self.owner, self.cleaned_data["fetched_image"])

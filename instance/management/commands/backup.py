@@ -10,6 +10,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
+from gear.images import forget_old_tmp_images
+
 PREFIX = "doger-"
 
 
@@ -35,6 +37,7 @@ class Command(BaseCommand):
         backup_dir = Path(settings.DATA_DIR) / "backups"
         try:
             backup_dir.mkdir(parents=True, exist_ok=True)
+            forget_old_tmp_images()  # images fetched for forms never saved: not worth keeping
             target = self._write(backup_dir)
         except (OSError, sqlite3.Error, tarfile.TarError) as exc:
             raise CommandError(f"Backup failed: {exc}") from exc

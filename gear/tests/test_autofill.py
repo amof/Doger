@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import time
 from decimal import Decimal
 from pathlib import Path
@@ -13,6 +14,7 @@ from PIL import Image
 from gear import autofill_views
 from gear.autofill import extract
 from gear.fetch import TOTAL_TIMEOUT, Fetched, FetchError
+from gear.images import tmp_image_name
 from gear.tests.test_images import DAMAGED_PNG
 
 PRODUCT = {
@@ -188,7 +190,7 @@ def test_saving_attaches_the_fetched_image_and_cleans_up(signed_in, hiker, rab, 
     assert item.weight_grams == 390 and item.price == Decimal("260.00") and item.brand == "Rab"
     with Image.open(item.image.path) as img:
         assert img.format == "WEBP"
-    assert not default_storage.exists(autofill_views.tmp_image_name(hiker, data["image_token"]))
+    assert not default_storage.exists(tmp_image_name(hiker, data["image_token"]))
 
 
 def test_another_users_fetched_image_cannot_be_used_or_seen(signed_in, client, hiker, other, rab):
@@ -288,4 +290,33 @@ def test_an_uploaded_photo_wins_and_the_fetched_one_is_still_cleaned_up(signed_i
 
     with Image.open(hiker.gear_items.get().image.path) as img:
         assert img.size == (30, 20)
-    assert not default_storage.exists(autofill_views.tmp_image_name(hiker, data["image_token"]))
+    assert not default_storage.exists(tmp_image_name(hiker, data["image_token"]))
+
+
+def fetched_image(media, user, token, hours_old):
+    path = media / "tmp" / str(user.pk) / f"{token}.webp"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"webp")
+    then = time.time() - hours_old * 3600
+    os.utime(path, (then, then))
+    return path
+
+
+def test_fetch_details_forgets_every_users_old_fetched_images(signed_in, other, rab, media):
+    # Only the User fetching had theirs cleaned up: abandoned images of others stayed for good.
+    old = fetched_image(media, other, "a" * 32, hours_old=48)
+    fresh = fetched_image(media, other, "b" * 32, hours_old=1)
+
+    signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"})
+
+    assert not old.exists() and fresh.exists()
+
+
+def test_deleting_a_user_deletes_their_fetched_images(hiker, other, media):
+    theirs = fetched_image(media, other, "a" * 32, hours_old=1)
+    mine = fetched_image(media, hiker, "b" * 32, hours_old=1)
+
+    other.delete()
+
+    assert not theirs.parent.exists()
+    assert mine.exists()

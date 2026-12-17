@@ -13,28 +13,11 @@ from django.views.decorators.http import require_POST
 from . import units as u
 from .autofill import extract
 from .fetch import TOTAL_TIMEOUT, FetchError, fetch
-from .images import process_upload
+from .images import forget_old_tmp_images, process_upload, tmp_image_name
 
 PAGE_MAX_BYTES = 3_000_000
 IMAGE_MAX_BYTES = 10_000_000
 TOKEN = re.compile(r"^[0-9a-f]{32}$")
-TMP_MAX_AGE = 24 * 3600
-
-
-def tmp_image_name(user, token):
-    return f"tmp/{user.pk}/{token}.webp"
-
-
-def _forget_old_tmp_images(user):
-    folder = f"tmp/{user.pk}"
-    try:
-        _, files = default_storage.listdir(folder)
-    except FileNotFoundError:
-        return
-    for name in files:
-        path = f"{folder}/{name}"
-        if time.time() - default_storage.get_modified_time(path).timestamp() > TMP_MAX_AGE:
-            default_storage.delete(path)
 
 
 def _fetch_image(user, image_url, deadline):
@@ -67,7 +50,7 @@ def autofill(request):
 
     found = extract(page.body.decode("utf-8", errors="replace"), page.url)
     user = request.user
-    _forget_old_tmp_images(user)
+    forget_old_tmp_images()  # of every User: some never come back to their form
     token = _fetch_image(user, found["image_url"], deadline) if found["image_url"] else None
 
     notes = []

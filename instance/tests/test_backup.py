@@ -106,3 +106,22 @@ def test_failure_raises_a_command_error(settings, tmp_path):
 def test_keep_must_be_positive():
     with pytest.raises(CommandError):
         call_command("backup", keep=0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_backup_first_forgets_old_fetched_images(data_dir, tmp_path_factory):
+    import os
+    import time
+
+    folder = data_dir / "media" / "tmp" / "7"
+    folder.mkdir(parents=True)
+    old, fresh = folder / ("a" * 32 + ".webp"), folder / ("b" * 32 + ".webp")
+    for path, hours_old in ((old, 48), (fresh, 1)):
+        path.write_bytes(b"webp")
+        os.utime(path, (time.time() - hours_old * 3600,) * 2)
+
+    call_command("backup")
+
+    assert not old.exists() and fresh.exists()
+    with tarfile.open(backups(data_dir)[0]) as tar:
+        assert "media/tmp/7/" + old.name not in tar.getnames()
