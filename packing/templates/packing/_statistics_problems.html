@@ -1,15 +1,15 @@
-{% load doger_units %}{% with p=stats.problems %}{% if p.count %}
+{% load doger_units i18n %}{% with p=stats.problems %}{% if p.count %}
 <section class="card stats-section" aria-labelledby="problems-title">
   <div class="card-pad stats-head">
-    <h2 id="problems-title">Data problems <span class="stat-count">{{ p.count }}</span></h2>
-    <p class="muted small">Things that make the figures above less true than they could be.</p>
+    <h2 id="problems-title">{% translate "Data problems" %} <span class="stat-count">{{ p.count }}</span></h2>
+    <p class="muted small">{% translate "Things that make the figures above less true than they could be." %}</p>
   </div>
   <ul class="findings">
-    {% for e in p.zero_weight %}<li><span class="badge badge-warn">0 g</span> <a href="{% url 'gear:item_edit' e.gear_item.pk %}">{{ e.gear_item.name }}</a> has no weight yet: weigh it, or it counts as nothing.</li>{% endfor %}
-    {% for e in p.retired %}<li><span class="badge badge-warn">Retired</span> <a href="{% url 'gear:item_edit' e.gear_item.pk %}">{{ e.gear_item.name }}</a> is Retired but still in this list: remove it or add a replacement.</li>{% endfor %}
-    {% for old, new in p.both_in_list %}<li><span class="badge badge-warn">Both in the list</span> <a href="{% url 'gear:item_edit' old.pk %}">{{ old.name }}</a> and <a href="{% url 'gear:item_edit' new.pk %}">{{ new.name }}</a>, which replaces it, are both in this list: remove the one you leave at home.</li>{% endfor %}
-    {% for item in p.swap_without_price %}<li><span class="badge badge-warn">No price</span> <a href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a> is on your Wishlist without a price, so its Swap shows no cost.</li>{% endfor %}
-    {% for item, taken in p.more_than_owned %}<li><span class="badge badge-warn">More than you own</span> <a href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>: {{ taken }} taken, {{ item.quantity_owned }} owned.</li>{% endfor %}
+    {% for e in p.zero_weight %}<li><span class="badge badge-warn">0 g</span> {% url 'gear:item_edit' e.gear_item.pk as url %}{% blocktranslate trimmed with name=e.gear_item.name %}<a href="{{ url }}">{{ name }}</a> has no weight yet: weigh it, or it counts as nothing.{% endblocktranslate %}</li>{% endfor %}
+    {% for e in p.retired %}<li><span class="badge badge-warn">{% translate "Retired" %}</span> {% url 'gear:item_edit' e.gear_item.pk as url %}{% blocktranslate trimmed with name=e.gear_item.name %}<a href="{{ url }}">{{ name }}</a> is Retired but still in this list: remove it or add a replacement.{% endblocktranslate %}</li>{% endfor %}
+    {% for old, new in p.both_in_list %}<li><span class="badge badge-warn">{% translate "Both in the list" %}</span> {% url 'gear:item_edit' old.pk as old_url %}{% url 'gear:item_edit' new.pk as new_url %}{% blocktranslate trimmed with old=old.name new=new.name %}<a href="{{ old_url }}">{{ old }}</a> and <a href="{{ new_url }}">{{ new }}</a>, which replaces it, are both in this list: remove the one you leave at home.{% endblocktranslate %}</li>{% endfor %}
+    {% for item in p.swap_without_price %}<li><span class="badge badge-warn">{% translate "No price" %}</span> {% url 'gear:item_edit' item.pk as url %}{% blocktranslate trimmed with name=item.name %}<a href="{{ url }}">{{ name }}</a> is on your Wishlist without a price, so its Swap shows no cost.{% endblocktranslate %}</li>{% endfor %}
+    {% for item, taken in p.more_than_owned %}<li><span class="badge badge-warn">{% translate "More than you own" %}</span> {% url 'gear:item_edit' item.pk as url %}{% blocktranslate trimmed with name=item.name owned=item.quantity_owned %}<a href="{{ url }}">{{ name }}</a>: {{ taken }} taken, {{ owned }} owned.{% endblocktranslate %}</li>{% endfor %}
   </ul>
 </section>
 {% endif %}{% endwith %}

@@ -1,20 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Delete {{ category.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate trimmed with name=category %}Delete {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 <form class="card card-pad" method="post" style="max-width:480px;margin:40px auto;display:grid;gap:12px">
   {% csrf_token %}
-  <h1>Delete {{ category.name }}?</h1>
+  <h1>{% blocktranslate trimmed with name=category %}Delete {{ name }}?{% endblocktranslate %}</h1>
   {% if category.item_count %}
-  <p class="muted" style="margin:0">{{ category.item_count }} Gear Item{{ category.item_count|pluralize }} {{ category.item_count|pluralize:"is,are" }} filed under {{ category.name }}. Move {{ category.item_count|pluralize:"it,them" }} to:</p>
-  <select name="target" aria-label="Move Gear Items to">
-    {% for c in others %}<option value="{{ c.pk }}"{% if c.pk == default_target.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  <p class="muted" style="margin:0">{% blocktranslate trimmed count counter=category.item_count with name=category %}{{ counter }} Gear Item is filed under {{ name }}. Move it to:{% plural %}{{ counter }} Gear Items are filed under {{ name }}. Move them to:{% endblocktranslate %}</p>
+  <select name="target" aria-label="{% translate "Move Gear Items to" %}">
+    {% for c in others %}<option value="{{ c.pk }}"{% if c.pk == default_target.pk %} selected{% endif %}>{{ c }}</option>{% endfor %}
   </select>
   {% else %}
-  <p class="muted" style="margin:0">No Gear Items are filed under it.</p>
+  <p class="muted" style="margin:0">{% translate "No Gear Items are filed under it." %}</p>
   {% endif %}
   <div style="display:flex;gap:8px;justify-content:flex-end">
-    <a class="btn btn-ghost" href="{% url 'gear:categories' %}">Cancel</a>
-    <button type="submit" class="btn" style="color:var(--danger);border-color:var(--danger)">{% if category.item_count %}Move and delete{% else %}Delete{% endif %}</button>
+    <a class="btn btn-ghost" href="{% url 'gear:categories' %}">{% translate "Cancel" %}</a>
+    <button type="submit" class="btn" style="color:var(--danger);border-color:var(--danger)">{% if category.item_count %}{% translate "Move and delete" %}{% else %}{% translate "Delete" %}{% endif %}</button>
   </div>
 </form>
 {% endblock %}

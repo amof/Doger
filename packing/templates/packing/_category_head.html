@@ -1,1 +1,1 @@
-{% load doger_units %}<tr class="cat-head" id="cat-{{ category.pk }}"{% if oob %} hx-swap-oob="true"{% endif %}><td colspan="3">{{ category.name }}</td><td class="r"><span class="num">{{ grams|weight:units }}</span></td><td></td></tr>
+{% load doger_units %}<tr class="cat-head" id="cat-{{ category.pk }}"{% if oob %} hx-swap-oob="true"{% endif %}><td colspan="3">{{ category }}</td><td class="r"><span class="num">{{ grams|weight:units }}</span></td><td></td></tr>

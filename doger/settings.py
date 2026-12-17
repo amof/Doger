@@ -110,10 +110,12 @@ MIDDLEWARE = [
     "doger.middleware.RequestSizeLimitMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",  # the browser's language
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "instance.middleware.InstanceMiddleware",
+    "accounts.middleware.LanguageMiddleware",  # the User's, if they chose one
     "accounts.middleware.AuthentikRecheckMiddleware",
     "accounts.middleware.LoginRequiredMiddleware",  # Django's, with htmx requests in mind
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -147,6 +149,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "doger.version.context",
+                "doger.js_texts.context",
             ],
         },
     },
@@ -185,7 +188,19 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# The language of each page: the one the User chose on their Profile, otherwise the browser's, otherwise this.
 LANGUAGE_CODE = "en"
+# Each name in its own language, as the Profile lists them; texts are in locale/ (see docs/translations.md).
+LANGUAGES = [
+    ("en", "English"),
+    ("de", "Deutsch"),
+    ("es", "Español"),
+    ("fr", "Français"),
+    ("it", "Italiano"),
+    ("nl", "Nederlands"),
+    ("pt", "Português"),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 # Suggested on the setup page; afterwards the instance setting chosen there applies.
 TIME_ZONE = env("TIME_ZONE", "UTC")
 USE_I18N = True

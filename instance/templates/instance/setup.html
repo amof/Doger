@@ -1,39 +1,40 @@
 {% extends "base.html" %}
-{% block title %}Set up Doger{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Set up Doger" %}{% endblock %}
 {% block content %}
 <div style="max-width:560px;margin:0 auto">
   <div class="page-head">
     <div class="grow">
-      <h1>Welcome to Doger</h1>
-      <p class="muted">One-time setup: create the local admin account and choose the time zone.</p>
+      <h1>{% translate "Welcome to Doger" %}</h1>
+      <p class="muted">{% translate "One-time setup: create the local admin account and choose the time zone." %}</p>
     </div>
   </div>
 
   <form class="card" method="post" novalidate data-suggest-time-zone>
     {% csrf_token %}
     <div class="card-pad" style="border-bottom:1px solid var(--border)">
-      <p class="section-title">Setup code</p>
-      <p class="muted small" style="margin:0 0 10px">To prove you are the one installing Doger, enter the code printed in its logs:<br>
+      <p class="section-title">{% translate "Setup code" %}</p>
+      <p class="muted small" style="margin:0 0 10px">{% translate "To prove you are the one installing Doger, enter the code printed in its logs:" %}<br>
         <code>docker compose logs doger | grep -A2 "setup code"</code><br>
-        or get a new one with <code>docker compose exec doger python manage.py setup_code</code>.</p>
+        {% blocktranslate trimmed with command="docker compose exec doger python manage.py setup_code" %}or get a new one with <code>{{ command }}</code>.{% endblocktranslate %}</p>
       <div class="fields">{% include "gear/_field.html" with field=form.setup_code span=6 %}</div>
     </div>
     <div class="card-pad" style="border-bottom:1px solid var(--border)">
-      <p class="section-title">Local admin</p>
-      <p class="muted small" style="margin:0 0 10px">This account signs in with a password, so you can always get in, even if authentik is down. Everyone else signs in with authentik.</p>
+      <p class="section-title">{% translate "Local admin" %}</p>
+      <p class="muted small" style="margin:0 0 10px">{% translate "This account signs in with a password, so you can always get in, even if authentik is down. Everyone else signs in with authentik." %}</p>
       <div class="fields">
         {% include "gear/_field.html" with field=form.username span=6 %}
         {% include "gear/_field.html" with field=form.password1 span=3 %}
         {% include "gear/_field.html" with field=form.password2 span=3 %}
       </div>
-      <p class="muted small" style="margin:8px 0 0">At least 12 characters.</p>
+      <p class="muted small" style="margin:8px 0 0">{% translate "At least 12 characters." %}</p>
     </div>
     <div class="card-pad">
-      <p class="section-title">Time zone</p>
+      <p class="section-title">{% translate "Time zone" %}</p>
       <div class="fields">{% include "gear/_field.html" with field=form.time_zone span=6 %}</div>
     </div>
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Finish setup</button>
+      <button type="submit" class="btn btn-primary">{% translate "Finish setup" %}</button>
     </div>
   </form>
 </div>

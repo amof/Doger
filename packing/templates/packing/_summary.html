@@ -1,9 +1,9 @@
-{% load doger_units %}
+{% load doger_units i18n l10n %}
     <section class="card card-pad" aria-labelledby="w-title">
-      <div class="hero-label" id="w-title">Base Weight</div>
+      <div class="hero-label" id="w-title">{% translate "Base Weight" %}</div>
       <div class="hero">{{ summary.base|weight:units }}</div>
-      {% if target %}<div class="target-line{% if target.reached %} is-reached{% endif %}">{% if target.reached %}✓ {% if target.under %}{{ target.under|weight:units }} under target{% else %}On target{% endif %}{% else %}Target {{ target.target|weight:units }} · {{ target.to_go|weight:units }} to go{% endif %}</div>{% endif %}
-      {% if owned_today is not None %}<div class="target-line" title="Leaves out the Wishlist Gear Items in this list">{{ owned_today|weight:units }} with what you own today</div>{% endif %}
+      {% if target %}<div class="target-line{% if target.reached %} is-reached{% endif %}">{% if target.reached %}✓ {% if target.under %}{% blocktranslate trimmed with weight=target.under|weight:units %}{{ weight }} under target{% endblocktranslate %}{% else %}{% translate "On target" %}{% endif %}{% else %}{% blocktranslate trimmed with target_weight=target.target|weight:units to_go=target.to_go|weight:units %}Target {{ target_weight }} · {{ to_go }} to go{% endblocktranslate %}{% endif %}</div>{% endif %}
+      {% if owned_today is not None %}<div class="target-line" title="{% translate "Leaves out the Wishlist Gear Items in this list" %}">{% blocktranslate trimmed with weight=owned_today|weight:units %}{{ weight }} with what you own today{% endblocktranslate %}</div>{% endif %}
       {% if summary.total %}
       <div class="segbar" role="img" aria-label="{% for p in summary.parts %}{{ p.label }} {{ p.grams|weight:units }} ({{ p.share }}%){% if not forloop.last %}, {% endif %}{% endfor %}">
         {% for p in summary.parts %}{% if p.grams %}<div class="part p-{{ p.key }}" style="flex:{{ p.grams }} 1 0" data-tip-title="{{ p.label }}" data-tip="{{ p.grams|weight:units }} · {{ p.share }}%">{% if p.share >= 14 %}{{ p.share }}%{% endif %}</div>{% endif %}{% endfor %}
@@ -11,25 +11,25 @@
       {% endif %}
       <div class="legend">
         {% for p in summary.parts %}<div class="legend-row"><span class="sw sw-{{ p.key }}"></span>{{ p.label }}<span class="val">{{ p.grams|weight:units }}</span></div>{% endfor %}
-        <div class="legend-row total"><span class="sw"></span>Total pack weight<span class="val">{{ summary.total|weight:units }}</span></div>
+        <div class="legend-row total"><span class="sw"></span>{% translate "Total pack weight" %}<span class="val">{{ summary.total|weight:units }}</span></div>
       </div>
     </section>
 
     {% if summary.category_bars %}
     <section class="card card-pad" aria-labelledby="c-title">
-      <h2 id="c-title" style="margin-bottom:10px">Base Weight by Category</h2>
+      <h2 id="c-title" style="margin-bottom:10px">{% translate "Base Weight by Category" %}</h2>
       <div class="catbars">
         {% for b in summary.category_bars %}
-        <div class="catbar" tabindex="0" data-tip-title="{{ b.category.name }}" data-tip="{{ b.grams|weight:units }} · {{ b.share }}% of Base Weight">
-          <span class="name">{{ b.category.name }}</span>
-          <span class="lane"><span class="bar" style="width:calc((100% - 64px) * {{ b.width }} / 100)"></span><span class="val">{{ b.grams|weight:units }}</span></span>
+        <div class="catbar" tabindex="0" data-tip-title="{{ b.category }}" data-tip="{% blocktranslate trimmed with weight=b.grams|weight:units share=b.share %}{{ weight }} · {{ share }}% of Base Weight{% endblocktranslate %}">
+          <span class="name">{{ b.category }}</span>
+          <span class="lane"><span class="bar" style="width:calc((100% - 64px) * {{ b.width|unlocalize }} / 100)"></span><span class="val">{{ b.grams|weight:units }}</span></span>
         </div>
         {% endfor %}
       </div>
       <details class="tableview">
-        <summary>Show as table</summary>
-        <table><thead><tr><th>Category</th><th class="r">Base Weight</th><th class="r">Share</th></tr></thead>
-          <tbody>{% for b in summary.category_bars %}<tr><td>{{ b.category.name }}</td><td class="r">{{ b.grams|weight:units }}</td><td class="r">{{ b.share }}%</td></tr>{% endfor %}</tbody>
+        <summary>{% translate "Show as table" %}</summary>
+        <table><thead><tr><th>{% translate "Category" %}</th><th class="r">{% translate "Base Weight" %}</th><th class="r">{% translate "Share" context "part of a total" %}</th></tr></thead>
+          <tbody>{% for b in summary.category_bars %}<tr><td>{{ b.category }}</td><td class="r">{{ b.grams|weight:units }}</td><td class="r">{{ b.share }}%</td></tr>{% endfor %}</tbody>
         </table>
       </details>
     </section>

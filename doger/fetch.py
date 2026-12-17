@@ -17,6 +17,8 @@ import time
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit
 
+from django.utils.translation import gettext as _
+
 from doger.params import int_param
 
 USER_AGENT = "Mozilla/5.0 (compatible; Doger/1.0; self-hosted gear tracker)"
@@ -70,7 +72,7 @@ def _lookup(host, port, give_up):
     thread.start()
     thread.join(max(give_up - time.monotonic(), 0))
     if thread.is_alive():  # left to finish on its own; the system resolver's own timeout ends it
-        raise FetchError("The site took too long to answer.")
+        raise FetchError(_("The site took too long to answer."))
     if "error" in found:
         raise found["error"]
     return found["infos"]
@@ -80,10 +82,10 @@ def _resolve(host, port, give_up):
     try:
         infos = _lookup(host, port, give_up)
     except (socket.gaierror, UnicodeError) as exc:  # UnicodeError: a name part longer than DNS allows
-        raise FetchError(f"Could not find {host}.") from exc
+        raise FetchError(_("Could not find %(host)s.") % {"host": host}) from exc
     ips = list(dict.fromkeys(info[4][0] for info in infos))
     if not ips or not all(is_public_ip(ip) for ip in ips):
-        raise FetchError(f"{host} is not a public internet address.")
+        raise FetchError(_("%(host)s is not a public internet address.") % {"host": host})
     return ips[0]
 
 
@@ -132,7 +134,7 @@ def fetch(url, *, max_bytes, timeout=8, total_timeout=TOTAL_TIMEOUT, deadline=No
     """Fetch url within total_timeout seconds, or by deadline (a time.monotonic() time) to share one limit."""
     give_up = deadline if deadline is not None else time.monotonic() + total_timeout
     if not _slots.acquire(blocking=False):
-        raise FetchError("Doger is busy fetching other pages; try again in a moment.")
+        raise FetchError(_("Doger is busy fetching other pages; try again in a moment."))
     try:
         return _fetch(url, max_bytes, timeout, give_up, accept)
     finally:
@@ -140,23 +142,23 @@ def fetch(url, *, max_bytes, timeout=8, total_timeout=TOTAL_TIMEOUT, deadline=No
 
 
 def _fetch(url, max_bytes, timeout, give_up, accept):
-    for _ in range(MAX_REDIRECTS + 1):
+    for _redirect in range(MAX_REDIRECTS + 1):
         try:
             parts = urlsplit(url)
             port = parts.port
         except ValueError as exc:  # e.g. a port out of range, an unclosed [IPv6 address
-            raise FetchError("This is not a valid web address.") from exc
+            raise FetchError(_("This is not a valid web address.")) from exc
         if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise FetchError("Only http:// and https:// addresses can be fetched.")
+            raise FetchError(_("Only http:// and https:// addresses can be fetched."))
         if parts.username or parts.password:
-            raise FetchError("Addresses with a user name or password are not fetched.")
+            raise FetchError(_("Addresses with a user name or password are not fetched."))
         port = port or (443 if parts.scheme == "https" else 80)
         if give_up <= time.monotonic():
-            raise FetchError("The site took too long to answer.")
+            raise FetchError(_("The site took too long to answer."))
         ip = _resolve(parts.hostname, port, give_up)
         remaining = give_up - time.monotonic()
         if remaining <= 0:
-            raise FetchError("The site took too long to answer.")
+            raise FetchError(_("The site took too long to answer."))
         conn_cls = _PinnedHTTPSConnection if parts.scheme == "https" else _PinnedHTTPConnection
         conn = conn_cls(parts.hostname, port, ip, min(timeout, remaining))
         deadline = threading.Timer(remaining, conn.cut)
@@ -173,18 +175,18 @@ def _fetch(url, max_bytes, timeout, give_up, accept):
                 continue
             if response.status in (401, 403, 429):
                 site = (parts.hostname or "").removeprefix("www.")
-                raise FetchError(f"{site} refuses automatic requests (it answered {response.status}), "
-                                 "so Doger can't read this page. Fill in the details by hand.")
+                raise FetchError(_("%(site)s refuses automatic requests (it answered %(status)s), so Doger can't read "
+                                   "this page. Fill in the details by hand.") % {"site": site, "status": response.status})
             if response.status != 200:
-                raise FetchError(f"The site answered {response.status}.")
+                raise FetchError(_("The site answered %(status)s.") % {"status": response.status})
             length = int_param(response.getheader("Content-Length"))
             if length is not None and length > max_bytes:
-                raise FetchError("The page is too large to read.")
+                raise FetchError(_("The page is too large to read."))
             body = response.read(max_bytes + 1)
             if conn.cut_off:  # what was read is cut short
-                raise FetchError("The site took too long to answer.")
+                raise FetchError(_("The site took too long to answer."))
             if len(body) > max_bytes:
-                raise FetchError("The page is too large to read.")
+                raise FetchError(_("The page is too large to read."))
             disposition = response.getheader("Content-Disposition") or ""
             match = re.search(r'filename="?([^";]+)"?', disposition)
             content_type = response.getheader("Content-Type") or ""
@@ -193,9 +195,9 @@ def _fetch(url, max_bytes, timeout, give_up, accept):
                            match.group(1).strip() if match else "", charset.group(1).lower() if charset else "")
         except (OSError, http.client.HTTPException) as exc:
             if conn.cut_off:
-                raise FetchError("The site took too long to answer.") from exc
-            raise FetchError("The site could not be reached.") from exc
+                raise FetchError(_("The site took too long to answer.")) from exc
+            raise FetchError(_("The site could not be reached.")) from exc
         finally:
             deadline.cancel()
             conn.close()
-    raise FetchError("Too many redirects.")
+    raise FetchError(_("Too many redirects."))

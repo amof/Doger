@@ -4,12 +4,14 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from doger.params import int_param
 
 from ..forms import CategoryNameForm
-from ..models import Category
+from ..models import Category, fallback_category
 
 
 def _categories(user):
@@ -20,8 +22,8 @@ def category_list(request):
     form = CategoryNameForm(request.POST or None, owner=request.user)
     if request.method == "POST" and form.is_valid():
         last = request.user.categories.aggregate(m=Max("position"))["m"]
-        request.user.categories.create(name=form.cleaned_data["name"], position=(last or 0) + 1)
-        messages.success(request, f"Added {form.cleaned_data['name']}.")
+        added = request.user.categories.create(name=form.cleaned_data["name"], position=(last or 0) + 1)
+        messages.success(request, _("Added %(name)s.") % {"name": added})
         return redirect("gear:categories")
     return render(request, "gear/categories.html", {
         "nav": "gear", "categories": _categories(request.user), "form": form,
@@ -35,7 +37,7 @@ def category_rename(request, pk):
     if form.is_valid():
         category.name = form.cleaned_data["name"]
         category.save(update_fields=["name"])
-        messages.success(request, f"Renamed to {category.name}.")
+        messages.success(request, _("Renamed to %(name)s.") % {"name": category})
     else:
         messages.error(request, " ".join(form.errors["name"]))
     return redirect("gear:categories")
@@ -61,18 +63,21 @@ def category_delete(request, pk):
     category = get_object_or_404(_categories(request.user), pk=pk)
     others = request.user.categories.exclude(pk=category.pk)
     if not others.exists():
-        messages.error(request, "You need at least one Category.")
+        messages.error(request, _("You need at least one Category."))
         return redirect("gear:categories")
 
-    default_target = others.filter(name__iexact="Misc").first() or others.first()
+    default_target = fallback_category(others)
     if request.method == "POST":
         with transaction.atomic():
             if category.item_count:
                 target = get_object_or_404(others, pk=int_param(request.POST.get("target")))
                 category.gear_items.update(category=target)
-                messages.success(request, f"Moved {category.item_count} Gear Items to {target.name} and deleted {category.name}.")
+                messages.success(request, ngettext(
+                    "Moved %(count)s Gear Item to %(target)s and deleted %(name)s.",
+                    "Moved %(count)s Gear Items to %(target)s and deleted %(name)s.", category.item_count,
+                ) % {"count": category.item_count, "target": target, "name": category})
             else:
-                messages.success(request, f"Deleted {category.name}.")
+                messages.success(request, _("Deleted %(name)s.") % {"name": category})
             category.delete()
         return redirect("gear:categories")
     return render(request, "gear/category_confirm_delete.html", {

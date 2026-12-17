@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ trek.name }}{% endblock %}
 {% block content %}
 <div class="trek">
-  <a href="{% url 'packing:treks' %}" class="muted small" style="text-decoration:none">← Treks</a>
+  <a href="{% url 'packing:treks' %}" class="muted small" style="text-decoration:none">← {% translate "Treks" %}</a>
   <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap">
     <h1>{{ trek.name }}</h1>
     <span class="badge {% if trek.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ trek.get_status_display }}</span>
-    <a class="btn btn-sm" style="margin-left:auto" href="{% url 'packing:trek_export' trek.pk %}" download>Export to LighterPack</a>
+    <a class="btn btn-sm" style="margin-left:auto" href="{% url 'packing:trek_export' trek.pk %}" download>{% translate "Export to LighterPack" %}</a>
   </div>
   <div class="trek-meta">
-    <span>📅 {{ trek.start_date|date:"j M Y" }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:"j M Y" }}{% endif %} · <b>{{ trek.nights }} night{{ trek.nights|pluralize }}</b></span>
+    <span>📅 {{ trek.start_date|date:_("j M Y") }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:_("j M Y") }}{% endif %} · <b>{% blocktranslate trimmed count counter=trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}</b></span>
     {% if trek.distance_km is not None %}<span>🥾 {{ trek.distance_km }} km</span>{% endif %}
-    {% if trek.source_pack_list %}<span>From Pack List <a href="{% url 'packing:edit' trek.source_pack_list.pk %}">{{ trek.source_pack_list.name }}</a></span>{% endif %}
+    {% if trek.source_pack_list %}<span>{% url 'packing:edit' trek.source_pack_list.pk as url %}{% blocktranslate trimmed with name=trek.source_pack_list.name %}From Pack List <a href="{{ url }}">{{ name }}</a>{% endblocktranslate %}</span>{% endif %}
   </div>
 
   {% block trek_body %}
@@ -19,16 +20,16 @@
     {% include "packing/_checklist.html" %}
   </div>
   <div class="bottom-bar card" style="margin-top:12px;border-radius:var(--radius);flex-wrap:wrap">
-    <label class="muted small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hide-packed> Hide packed</label>
+    <label class="muted small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hide-packed> {% translate "Hide packed" %}</label>
     <span style="flex:1"></span>
-    <a class="btn" href="{% url 'packing:trek_entries' trek.pk %}">Edit Entries</a>
-    <button class="btn btn-primary" type="button" data-open-dialog="done-dialog">Mark Done</button>
+    <a class="btn" href="{% url 'packing:trek_entries' trek.pk %}">{% translate "Edit Entries" %}</a>
+    <button class="btn btn-primary" type="button" data-open-dialog="done-dialog">{% translate "Mark Done" %}</button>
   </div>
 
   <dialog id="done-dialog" aria-labelledby="dd-title"{% if open_done %} data-open-now{% endif %}>
     <form method="post" action="{% url 'packing:trek_done' trek.pk %}" novalidate>
       {% csrf_token %}
-      <header><h2 id="dd-title">Mark this Trek Done?</h2><p class="muted small" style="margin:4px 0 0">Weights are frozen as they are now, and the Trek starts counting toward Usage.</p></header>
+      <header><h2 id="dd-title">{% translate "Mark this Trek Done?" %}</h2><p class="muted small" style="margin:4px 0 0">{% translate "Weights are frozen as they are now, and the Trek starts counting toward Usage." %}</p></header>
       <div class="body">
         <div class="fields" style="grid-template-columns:1fr 1fr">
           {% include "gear/_field.html" with field=done_form.end_date span=1 %}
@@ -36,12 +37,12 @@
         </div>
         {% if done_form.wishlist %}
         <div>
-          <p class="section-title" style="margin-bottom:6px">Resolve Wishlist items</p>
-          <p class="muted small" style="margin:0 0 8px">A Done Trek can only hold gear you own.</p>
+          <p class="section-title" style="margin-bottom:6px">{% translate "Resolve Wishlist items" %}</p>
+          <p class="muted small" style="margin:0 0 8px">{% translate "A Done Trek can only hold gear you own." %}</p>
           <div style="display:grid;gap:8px">
             {% for item, field in done_form.wishlist_fields %}
             <div class="resolve">
-              <div class="grow"><b>{{ item.name }}</b><div class="item-sub">{{ item.brand }}{% if item.brand %} · {% endif %}on your Wishlist</div>
+              <div class="grow"><b>{{ item.name }}</b><div class="item-sub">{{ item.brand }}{% if item.brand %} · {% endif %}{% translate "on your Wishlist" %}</div>
                 {% for e in field.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>
               <div class="segmented radio-segmented">{% for radio in field %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
             </div>
@@ -51,8 +52,8 @@
         {% endif %}
       </div>
       <footer>
-        <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
-        <button class="btn btn-primary" type="submit">Mark Done</button>
+        <button class="btn btn-ghost" type="button" data-close-dialog>{% translate "Cancel" %}</button>
+        <button class="btn btn-primary" type="submit">{% translate "Mark Done" %}</button>
       </footer>
     </form>
   </dialog>
@@ -62,22 +63,22 @@
   <section class="card card-pad" style="margin-top:16px">
     <form class="share-box" method="post" action="{% url 'packing:trek_share' trek.pk %}">
       {% csrf_token %}
-      <label class="switch"><input type="checkbox" name="share" data-autosubmit{% if trek.share_token %} checked{% endif %}><span></span><b class="sr-only">Share Link</b></label>
+      <label class="switch"><input type="checkbox" name="share" data-autosubmit{% if trek.share_token %} checked{% endif %}><span></span><b class="sr-only">{% translate "Share Link" %}</b></label>
       <div style="min-width:0;flex:1">
-        <div style="font-weight:600">Share Link</div>
-        <div class="share-url">{% if trek.share_token %}{{ trek.share_url }}{% else %}Off — not shared{% endif %}</div>
+        <div style="font-weight:600">{% translate "Share Link" %}</div>
+        <div class="share-url">{% if trek.share_token %}{{ trek.share_url }}{% else %}{% translate "Off — not shared" %}{% endif %}</div>
       </div>
       {% if trek.share_token %}
-      <a class="btn btn-sm" href="{{ trek.share_url }}" target="_blank" rel="noopener">Open</a>
-      <button class="btn btn-sm" type="button" data-copy="{{ trek.share_url }}">Copy</button>
+      <a class="btn btn-sm" href="{{ trek.share_url }}" target="_blank" rel="noopener">{% translate "Open" %}</a>
+      <button class="btn btn-sm" type="button" data-copy="{{ trek.share_url }}">{% translate "Copy" %}</button>
       {% endif %}
-      <noscript><button class="btn btn-sm" type="submit">Apply</button></noscript>
+      <noscript><button class="btn btn-sm" type="submit">{% translate "Apply" %}</button></noscript>
     </form>
-    <p class="muted small" style="margin:8px 0 0">Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance.</p>
+    <p class="muted small" style="margin:8px 0 0">{% translate "Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance." %}</p>
   </section>
 
   <details class="card card-pad" style="margin-top:16px">
-    <summary style="cursor:pointer;font-weight:600">Trek details</summary>
+    <summary style="cursor:pointer;font-weight:600">{% translate "Trek details" %}</summary>
     <form method="post" style="display:grid;gap:12px;margin-top:12px">
       {% csrf_token %}
       <div class="fields">
@@ -87,8 +88,8 @@
         {% include "gear/_field.html" with field=form.distance_km span=2 suffix="km" %}
         {% include "gear/_field.html" with field=form.notes span=6 %}
       </div>
-      <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Save</button>
-        {% if trek.is_done %}<a class="btn btn-ghost" href="{% url 'packing:trek_delete' trek.pk %}" style="margin-left:auto;color:var(--danger)">Delete Trek…</a>{% else %}<button class="btn btn-ghost" type="submit" form="delete-trek" style="margin-left:auto;color:var(--danger)">Delete Trek</button>{% endif %}</div>
+      <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+        {% if trek.is_done %}<a class="btn btn-ghost" href="{% url 'packing:trek_delete' trek.pk %}" style="margin-left:auto;color:var(--danger)">{% translate "Delete Trek…" %}</a>{% else %}<button class="btn btn-ghost" type="submit" form="delete-trek" style="margin-left:auto;color:var(--danger)">{% translate "Delete Trek" %}</button>{% endif %}</div>
     </form>
     {% if not trek.is_done %}<form id="delete-trek" method="post" action="{% url 'packing:trek_delete' trek.pk %}">{% csrf_token %}</form>{% endif %}
   </details>

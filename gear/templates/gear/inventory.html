@@ -1,65 +1,65 @@
 {% extends "base.html" %}
-{% load doger_units %}
-{% block title %}Gear{% endblock %}
+{% load doger_units i18n %}
+{% block title %}{% translate "Gear" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="grow">
-    <h1>Gear</h1>
-    <p class="muted">Everything you own, by Category.</p>
+    <h1>{% translate "Gear" %}</h1>
+    <p class="muted">{% translate "Everything you own, by Category." %}</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'gear:item_create' %}">+ Add Gear Item</a>
+  <a class="btn btn-primary" href="{% url 'gear:item_create' %}">+ {% translate "Add Gear Item" %}</a>
 </div>
 
 {% if not has_any_gear %}
 <section class="card empty-state">
   <div class="empty-icon" aria-hidden="true">🎒</div>
-  <h2>No Gear Items yet</h2>
-  <p class="muted">Your tents, quilts, stoves and jackets will show up here, grouped by Category.</p>
-  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'gear:item_create' %}">Add your first Gear Item</a></p>
+  <h2>{% translate "No Gear Items yet" %}</h2>
+  <p class="muted">{% translate "Your tents, quilts, stoves and jackets will show up here, grouped by Category." %}</p>
+  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'gear:item_create' %}">{% translate "Add your first Gear Item" %}</a></p>
 </section>
 {% else %}
-<section class="tiles" aria-label="Summary">
-  <div class="card tile"><div class="label">Owned Gear Items</div><div class="value">{{ tiles.count }}</div><div class="hint">{{ tiles.wishlist }} on Wishlist</div></div>
-  <div class="card tile"><div class="label">Total weight owned</div><div class="value">{{ tiles.weight_grams|weight:user.units }}</div><div class="hint">all quantities</div></div>
-  <div class="card tile"><div class="label">Gear value</div><div class="value">{{ tiles.value|money:user.currency }}</div><div class="hint">purchase prices</div></div>
-  <div class="card tile"><div class="label">Done Treks</div><div class="value">{{ tiles.done.count }}</div><div class="hint">{{ tiles.done.nights }} night{{ tiles.done.nights|pluralize }} · {{ tiles.done.km|floatformat:"-1" }} km</div></div>
+<section class="tiles" aria-label="{% translate "Summary" %}">
+  <div class="card tile"><div class="label">{% translate "Owned Gear Items" %}</div><div class="value">{{ tiles.count }}</div><div class="hint">{% blocktranslate trimmed with number=tiles.wishlist %}{{ number }} on Wishlist{% endblocktranslate %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Total weight owned" %}</div><div class="value">{{ tiles.weight_grams|weight:user.units }}</div><div class="hint">{% translate "all quantities" %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Gear value" %}</div><div class="value">{{ tiles.value|money:user.currency }}</div><div class="hint">{% translate "purchase prices" %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Done Treks" %}</div><div class="value">{{ tiles.done.count }}</div><div class="hint">{% blocktranslate trimmed count counter=tiles.done.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %} · {{ tiles.done.km|floatformat:"-1" }} km</div></div>
 </section>
 
 <section class="card">
   <form class="toolbar" method="get" role="search">
     <input type="hidden" name="status" value="{{ status }}">
-    <nav class="segmented" aria-label="Status">
+    <nav class="segmented" aria-label="{% translate "Status" %}">
       {% for tab in tabs %}<a href="?status={{ tab.value }}" aria-current="{% if tab.value == status %}page{% else %}false{% endif %}">{{ tab.label }} <span class="count">{{ tab.count }}</span></a>{% endfor %}
     </nav>
-    <input class="search" type="search" name="q" value="{{ q }}" placeholder="Search name or brand…" aria-label="Search">
-    <select name="category" aria-label="Category" data-autosubmit>
-      <option value="">All Categories</option>
-      {% for c in categories %}<option value="{{ c.pk }}"{% if category_id == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    <input class="search" type="search" name="q" value="{{ q }}" placeholder="{% translate "Search name or brand…" %}" aria-label="{% translate "Search" %}">
+    <select name="category" aria-label="{% translate "Category" %}" data-autosubmit>
+      <option value="">{% translate "All Categories" %}</option>
+      {% for c in categories %}<option value="{{ c.pk }}"{% if category_id == c.pk|stringformat:"s" %} selected{% endif %}>{{ c }}</option>{% endfor %}
     </select>
     {% if labels %}
-    <select name="label" aria-label="Label" data-autosubmit>
-      <option value="">Any Label</option>
+    <select name="label" aria-label="{% translate "Label" %}" data-autosubmit>
+      <option value="">{% translate "Any Label" %}</option>
       {% for lb in labels %}<option value="{{ lb.name }}"{% if label == lb.name %} selected{% endif %}>#{{ lb.name }}</option>{% endfor %}
     </select>
     {% endif %}
-    <button class="btn btn-sm" type="submit">Search</button>
-    {% if q or category_id or label %}<a class="btn btn-ghost btn-sm" href="?status={{ status }}">Clear</a>{% endif %}
-    <a class="btn btn-ghost btn-sm" href="{% url 'gear:categories' %}" style="margin-left:auto">Edit Categories</a>
+    <button class="btn btn-sm" type="submit">{% translate "Search" %}</button>
+    {% if q or category_id or label %}<a class="btn btn-ghost btn-sm" href="?status={{ status }}">{% translate "Clear" %}</a>{% endif %}
+    <a class="btn btn-ghost btn-sm" href="{% url 'gear:categories' %}" style="margin-left:auto">{% translate "Edit Categories" %}</a>
   </form>
   <table class="gear">
     <thead>
       <tr>
-        <th>Gear Item</th>
-        <th class="r">Weight</th>
-        <th class="r hide-sm">Owned</th>
-        <th class="hide-sm">Usage</th>
-        <th class="r hide-sm">Price</th>
+        <th>{% translate "Gear Item" %}</th>
+        <th class="r">{% translate "Weight" %}</th>
+        <th class="r hide-sm">{% translate "Owned" %}</th>
+        <th class="hide-sm">{% translate "Usage" %}</th>
+        <th class="r hide-sm">{% translate "Price" %}</th>
       </tr>
     </thead>
     <tbody>
       {% for group in groups %}
       <tr class="cat-head">
-        <td>{{ group.category.name }} <span class="muted small">· {{ group.items|length }}</span></td>
+        <td>{{ group.category }} <span class="muted small">· {{ group.items|length }}</span></td>
         <td class="r"><span class="num">{{ group.weight_grams|weight:user.units }}</span></td>
         <td colspan="3" class="hide-sm"></td>
       </tr>
@@ -67,22 +67,22 @@
       <tr class="row{% if item.status == 'retired' %} is-retired{% endif %}" id="item-{{ item.pk }}">
         <td>
           <div class="item-cell">
-            {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ item.category.name|make_list|first }}</span>{% endif %}
+            {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ item.category|make_list|first }}</span>{% endif %}
             <div>
               <a class="item-name row-link" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}
               <div class="item-sub">{% if item.brand %}{{ item.brand }}{% endif %}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}{% with item_labels=item.labels.all %}{% if item_labels %}<span class="chips">{% for lb in item_labels %}<a class="chip" href="?status={{ status }}&amp;label={{ lb.name|urlencode }}">{{ lb.name }}</a>{% endfor %}</span>{% endif %}{% endwith %}</div>
-              {% if item.replaces %}<div class="item-sub">Replaces {{ item.replaces.name }}</div>{% endif %}
+              {% if item.replaces %}<div class="item-sub">{% blocktranslate trimmed with name=item.replaces.name %}Replaces {{ name }}{% endblocktranslate %}</div>{% endif %}
             </div>
           </div>
         </td>
-        <td class="r"><span class="num">{{ item.weight_grams|weight:user.units }}</span>{% if item.quantity_owned > 1 %}<div class="item-sub">each</div>{% endif %}</td>
+        <td class="r"><span class="num">{{ item.weight_grams|weight:user.units }}</span>{% if item.quantity_owned > 1 %}<div class="item-sub">{% translate "each" %}</div>{% endif %}</td>
         <td class="r hide-sm num">× {{ item.quantity_owned }}</td>
-        <td class="hide-sm">{% if item.usage %}<span class="usage"><span><b>{{ item.usage.treks }}</b> Trek{{ item.usage.treks|pluralize }}</span><span><b>{{ item.usage.nights }}</b> night{{ item.usage.nights|pluralize }}</span>{% if item.usage.km %}<span><b>{{ item.usage.km|floatformat:"-1" }}</b> km</span>{% endif %}</span>{% else %}<span class="usage"><span class="zero">Never used</span></span>{% endif %}</td>
+        <td class="hide-sm">{% if item.usage %}<span class="usage"><span>{% blocktranslate trimmed count counter=item.usage.treks %}<b>{{ counter }}</b> Trek{% plural %}<b>{{ counter }}</b> Treks{% endblocktranslate %}</span><span>{% blocktranslate trimmed count counter=item.usage.nights %}<b>{{ counter }}</b> night{% plural %}<b>{{ counter }}</b> nights{% endblocktranslate %}</span>{% if item.usage.km %}<span><b>{{ item.usage.km|floatformat:"-1" }}</b> km</span>{% endif %}</span>{% else %}<span class="usage"><span class="zero">{% translate "Never used" %}</span></span>{% endif %}</td>
         <td class="r hide-sm num">{{ item.price|money:user.currency }}</td>
       </tr>
       {% endfor %}
       {% empty %}
-      <tr><td colspan="5" class="muted" style="padding:32px;text-align:center">{% if q or category_id or label %}No Gear Items match.{% elif status == "wishlist" %}Nothing on your Wishlist.{% elif status == "retired" %}No Retired Gear Items.{% else %}No Owned Gear Items.{% endif %}</td></tr>
+      <tr><td colspan="5" class="muted" style="padding:32px;text-align:center">{% if q or category_id or label %}{% translate "No Gear Items match." %}{% elif status == "wishlist" %}{% translate "Nothing on your Wishlist." %}{% elif status == "retired" %}{% translate "No Retired Gear Items." %}{% else %}{% translate "No Owned Gear Items." %}{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

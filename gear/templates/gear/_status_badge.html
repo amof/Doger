@@ -1,1 +1,1 @@
-{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ Wishlist</span>{% elif item.status == "retired" %} <span class="badge badge-retired">Retired</span>{% endif %}
+{% load i18n %}{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ {% translate "Wishlist" %}</span>{% elif item.status == "retired" %} <span class="badge badge-retired">{% translate "Retired" %}</span>{% endif %}

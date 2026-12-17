@@ -25,6 +25,7 @@ Doger keeps track of what you own, what you pack for an outing, and how much eac
 - **Pack Lists**: what you bring for a kind of outing, split into Base Weight, Worn and Consumable, with a Target Base Weight.
 - **Statistics**: lighter Swaps with their cost, what your Treks really carried, the heaviest Entries.
 - **Treks**: a packing checklist before you leave, then a frozen record of what was carried.
+- **In your language**: English, French, Spanish, German, Italian, Dutch and Portuguese.
 - **Your data stays yours**: LighterPack import and export, read-only Share Links, and one Archive with everything you have.
 - **Sign-in through authentik**, with a Local Admin for when it is down.
 
@@ -46,6 +47,7 @@ Then open Doger and follow the setup page. The [install guide](docs/install.md) 
 - [Install](docs/install.md): run it with Docker, connect authentik, keep your data safe
 - [Configuration](docs/configuration.md): every `DOGER_` setting
 - [Development](docs/development.md): run it locally, tests, CI and releases
+- [Translations](docs/translations.md): correct a translation or add a language
 - [Changelog](CHANGELOG.md): what changed in each version
 
 ## License

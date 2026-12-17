@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import OperationalError
 from django.http import HttpResponse
 from django.urls import reverse
+from django.utils import translation
+from django.utils.translation import gettext as _
 
 from .params import int_param
 
@@ -28,7 +30,7 @@ class DatabaseBusyMiddleware:
         if not (isinstance(exception, OperationalError) and "database is locked" in str(exception)):
             return None
         logger.warning("Database busy, answered 503: %s %s", request.method, request.path)
-        response = HttpResponse("Doger is busy, try again in a moment.", status=503,
+        response = HttpResponse(_("Doger is busy, try again in a moment."), status=503,
                                 content_type="text/plain; charset=utf-8")
         response["Retry-After"] = "5"
         return response
@@ -48,8 +50,8 @@ class RequestSizeLimitMiddleware:
         limit = settings.ARCHIVE_MAX_BYTES if request.path == reverse("accounts:import_data") else settings.MAX_REQUEST_BYTES
         length = int_param(request.META.get("CONTENT_LENGTH"))
         if length is not None and length > limit:
-            return HttpResponse(
-                f"This upload is too large: Doger accepts up to {limit // 1_000_000} MB here.",
-                status=413, content_type="text/plain; charset=utf-8",
-            )
+            # Before LocaleMiddleware, so the browser's language is not in use yet.
+            with translation.override(translation.get_language_from_request(request)):
+                text = _("This upload is too large: Doger accepts up to %(size)s MB here.") % {"size": limit // 1_000_000}
+            return HttpResponse(text, status=413, content_type="text/plain; charset=utf-8")
         return self.get_response(request)

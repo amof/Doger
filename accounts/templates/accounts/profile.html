@@ -1,81 +1,81 @@
 {% extends "base.html" %}
-{% load doger_units %}
-{% block title %}Profile{% endblock %}
+{% load doger_units i18n %}
+{% block title %}{% translate "Profile" %}{% endblock %}
 {% block content %}
-<div class="page-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">Your gear and Treks in numbers, and how Doger shows you weights and prices.</p></div>
+<div class="page-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">{% translate "Your gear and Treks in numbers, and how Doger shows you weights and prices." %}</p></div>
   {# Phones hide the one of the top bar. #}
-  <form class="show-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">{% include "_icon.html" with name="sign-out" %}Sign out</button></form>
+  <form class="show-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">{% include "_icon.html" with name="sign-out" %}{% translate "Sign out" %}</button></form>
 </div>
 
 {% with inv=stats.inventory act=stats.activity %}
-<p class="section-title">Inventory</p>
-<section class="tiles" aria-label="Inventory">
-  <div class="card tile"><div class="label">Owned Gear Items</div><div class="value">{{ inv.owned }}</div><div class="hint">Retired ones not counted</div></div>
-  <div class="card tile"><div class="label">Total weight owned</div><div class="value">{{ inv.weight_grams|weight:user.units }}</div><div class="hint">All quantities</div></div>
-  <div class="card tile"><div class="label">Gear value</div><div class="value">{{ inv.value|money:user.currency }}</div><div class="hint">Purchase prices</div></div>
-  <div class="card tile"><div class="label">Wishlist</div><div class="value">{{ inv.wishlist }}</div><div class="hint">{% if inv.wishlist %}{{ inv.wishlist_value|money:user.currency }} to buy{% else %}Nothing on it{% endif %}</div></div>
+<p class="section-title">{% translate "Inventory" %}</p>
+<section class="tiles" aria-label="{% translate "Inventory" %}">
+  <div class="card tile"><div class="label">{% translate "Owned Gear Items" %}</div><div class="value">{{ inv.owned }}</div><div class="hint">{% translate "Retired ones not counted" %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Total weight owned" %}</div><div class="value">{{ inv.weight_grams|weight:user.units }}</div><div class="hint">{% translate "All quantities" %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Gear value" %}</div><div class="value">{{ inv.value|money:user.currency }}</div><div class="hint">{% translate "Purchase prices" %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Wishlist" %}</div><div class="value">{{ inv.wishlist }}</div><div class="hint">{% if inv.wishlist %}{% blocktranslate trimmed with price=inv.wishlist_value|money:user.currency %}{{ price }} to buy{% endblocktranslate %}{% else %}{% translate "Nothing on it" %}{% endif %}</div></div>
 </section>
 
-<p class="section-title">Activity</p>
-<section class="tiles" aria-label="Activity">
-  <div class="card tile"><div class="label">Done Treks</div><div class="value">{{ act.treks }}</div><div class="hint">{% if act.treks %}Counted in Usage{% else %}None yet{% endif %}</div></div>
-  <div class="card tile"><div class="label">Nights out</div><div class="value">{{ act.nights }}</div><div class="hint">On Done Treks</div></div>
-  <div class="card tile"><div class="label">Distance</div><div class="value">{{ act.km|floatformat:"-1" }} km</div><div class="hint">On Done Treks</div></div>
-  <div class="card tile"><div class="label">Planned Treks</div><div class="value">{{ act.planned }}</div>
-    <div class="hint ellipsis">{% if act.upcoming %}Next: <a href="{% url 'packing:trek' act.upcoming.pk %}">{{ act.upcoming.name }}</a>, {{ act.upcoming.start_date|date:"j M" }}{% else %}None coming up{% endif %}</div></div>
+<p class="section-title">{% translate "Activity" %}</p>
+<section class="tiles" aria-label="{% translate "Activity" %}">
+  <div class="card tile"><div class="label">{% translate "Done Treks" %}</div><div class="value">{{ act.treks }}</div><div class="hint">{% if act.treks %}{% translate "Counted in Usage" %}{% else %}{% translate "None yet" %}{% endif %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Nights out" %}</div><div class="value">{{ act.nights }}</div><div class="hint">{% translate "On Done Treks" %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Distance" %}</div><div class="value">{{ act.km|floatformat:"-1" }} km</div><div class="hint">{% translate "On Done Treks" %}</div></div>
+  <div class="card tile"><div class="label">{% translate "Planned Treks" %}</div><div class="value">{{ act.planned }}</div>
+    <div class="hint ellipsis">{% if act.upcoming %}{% url 'packing:trek' act.upcoming.pk as url %}{% blocktranslate trimmed with name=act.upcoming.name date=act.upcoming.start_date|date:_("j M") %}Next: <a href="{{ url }}">{{ name }}</a>, {{ date }}{% endblocktranslate %}{% else %}{% translate "None coming up" %}{% endif %}</div></div>
 </section>
 {% if act.years %}
 <section class="card" style="margin-bottom:16px">
   <table class="gear years">
-    <thead><tr><th>Year</th><th class="r">Treks</th><th class="r">Nights</th><th class="r">km</th></tr></thead>
+    <thead><tr><th>{% translate "Year" %}</th><th class="r">{% translate "Treks" %}</th><th class="r">{% translate "Nights" %}</th><th class="r">km</th></tr></thead>
     <tbody>{% for y in act.years %}<tr><td>{{ y.year }}</td><td class="r">{{ y.treks }}</td><td class="r">{{ y.nights }}</td><td class="r">{{ y.km|floatformat:"-1" }}</td></tr>{% endfor %}</tbody>
   </table>
 </section>
 {% endif %}
 
-<p class="section-title">Highlights</p>
+<p class="section-title">{% translate "Highlights" %}</p>
 <div class="profile-highlights">
   <section class="card">
     <table class="gear">
-      <thead><tr><th>Heaviest</th><th class="r">Weight</th></tr></thead>
+      <thead><tr><th>{% translate "Heaviest" %}</th><th class="r">{% translate "Weight" %}</th></tr></thead>
       <tbody>
-        {% for item in stats.heaviest %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category.name }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
-        {% empty %}<tr><td colspan="2" class="muted">No Owned Gear Items yet.</td></tr>{% endfor %}
+        {% for item in stats.heaviest %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="muted">{% translate "No Owned Gear Items yet." %}</td></tr>{% endfor %}
       </tbody>
     </table>
   </section>
   {% if act.treks %}
   <section class="card">
     <table class="gear">
-      <thead><tr><th>Most used</th><th class="r">Nights</th><th class="r">Treks</th></tr></thead>
+      <thead><tr><th>{% translate "Most used" %}</th><th class="r">{% translate "Nights" %}</th><th class="r">{% translate "Treks" %}</th></tr></thead>
       <tbody>
-        {% for item, usage in stats.most_used %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{% if item.status == "retired" %}Retired{% else %}{{ item.category.name }}{% endif %}</div></td><td class="r">{{ usage.nights }}</td><td class="r">{{ usage.treks }}</td></tr>
-        {% empty %}<tr><td colspan="3" class="muted">Nothing used on a Done Trek yet.</td></tr>{% endfor %}
+        {% for item, usage in stats.most_used %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{% if item.status == "retired" %}{% translate "Retired" %}{% else %}{{ item.category }}{% endif %}</div></td><td class="r">{{ usage.nights }}</td><td class="r">{{ usage.treks }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="muted">{% translate "Nothing used on a Done Trek yet." %}</td></tr>{% endfor %}
       </tbody>
     </table>
   </section>
   <section class="card">
     <table class="gear">
-      <thead><tr><th>Never used{% if stats.never_used %} <span class="muted">({{ stats.never_used|length }})</span>{% endif %}</th><th class="r">Weight</th></tr></thead>
+      <thead><tr><th>{% translate "Never used" %}{% if stats.never_used %} <span class="muted">({{ stats.never_used|length }})</span>{% endif %}</th><th class="r">{% translate "Weight" %}</th></tr></thead>
       <tbody>
-        {% for item in stats.never_used|slice:":5" %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category.name }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
-        {% empty %}<tr><td colspan="2" class="muted">{% if inv.owned %}Every Owned Gear Item has been on a Done Trek.{% else %}No Owned Gear Items yet.{% endif %}</td></tr>{% endfor %}
+        {% for item in stats.never_used|slice:":5" %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="muted">{% if inv.owned %}{% translate "Every Owned Gear Item has been on a Done Trek." %}{% else %}{% translate "No Owned Gear Items yet." %}{% endif %}</td></tr>{% endfor %}
       </tbody>
     </table>
     {% if stats.never_used|length > 5 %}
     <details class="more-rows">
-      <summary>Show the other {{ stats.never_used|length|add:"-5" }}</summary>
+      <summary>{% blocktranslate trimmed with number=stats.never_used|length|add:"-5" %}Show the other {{ number }}{% endblocktranslate %}</summary>
       <table class="gear"><tbody>
-        {% for item in stats.never_used|slice:"5:" %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category.name }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>{% endfor %}
+        {% for item in stats.never_used|slice:"5:" %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>{% endfor %}
       </tbody></table>
     </details>
     {% endif %}
   </section>
   {% else %}
   <section class="card card-pad highlights-waiting">
-    <p class="item-name">Most used and Never used</p>
-    <p class="muted">Usage is counted on Done Treks only. Mark a Trek Done once it happened, and this shows the gear you take every time and the gear that stays at home.</p>
-    <a class="btn btn-sm" href="{% url 'packing:treks' %}">Go to Treks</a>
+    <p class="item-name">{% translate "Most used and Never used" %}</p>
+    <p class="muted">{% translate "Usage is counted on Done Treks only. Mark a Trek Done once it happened, and this shows the gear you take every time and the gear that stays at home." %}</p>
+    <a class="btn btn-sm" href="{% url 'packing:treks' %}">{% translate "Go to Treks" %}</a>
   </section>
   {% endif %}
 </div>
@@ -83,48 +83,49 @@
 
 <div class="profile-settings">
   <div>
-    <p class="section-title">Preferences</p>
+    <p class="section-title">{% translate "Preferences" %}</p>
     <section class="card">
       <div class="card-pad">
-        <p class="item-name">Theme</p>
-        <p class="muted small">Changes at once, in this browser only.</p>
+        <p class="item-name">{% translate "Theme" %}</p>
+        <p class="muted small">{% translate "Changes at once, in this browser only." %}</p>
         {% include "_theme_switch.html" with labels=True %}
       </div>
       <form class="preferences-form" method="post" style="border-top:1px solid var(--border)">
         {% csrf_token %}
-        <div class="card-pad"><p class="item-name">Units and currency</p><p class="muted small">Weights are always stored in grams.</p><div class="fields">
+        <div class="card-pad"><p class="item-name">{% translate "Language, units and currency" %}</p><p class="muted small">{% translate "Weights are always stored in grams." %}</p><div class="fields">
+          {% include "gear/_field.html" with field=form.language span=6 %}
           {% include "gear/_field.html" with field=form.units span=3 %}
           {% include "gear/_field.html" with field=form.currency span=3 %}
         </div></div>
-        <div class="form-actions"><button type="submit" class="btn btn-primary">Save preferences</button></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">{% translate "Save preferences" %}</button></div>
       </form>
     </section>
   </div>
   <div>
-    <p class="section-title">Your data</p>
+    <p class="section-title">{% translate "Your data" %}</p>
     <section class="card">
       <div class="card-pad data-row">
-        <div><p class="item-name">Export</p><p class="muted small">Everything you have in Doger, photos included, in one file: to keep a copy or move to another Doger.</p></div>
-        <a class="btn" href="{% url 'accounts:export_data' %}" download>Download all my data</a>
+        <div><p class="item-name">{% translate "Export" %}</p><p class="muted small">{% translate "Everything you have in Doger, photos included, in one file: to keep a copy or move to another Doger." %}</p></div>
+        <a class="btn" href="{% url 'accounts:export_data' %}" download>{% translate "Download all my data" %}</a>
       </div>
       <form class="card-pad" method="post" action="{% url 'accounts:import_data' %}" enctype="multipart/form-data" style="border-top:1px solid var(--border)">
         {% csrf_token %}
-        <p class="item-name">Import</p>
-        <p class="muted small">A file made by “Download all my data”. Doger adds what you do not have yet; what you have stays as it is.</p>
+        <p class="item-name">{% translate "Import" %}</p>
+        <p class="muted small">{% translate "A file made by “Download all my data”. Doger adds what you do not have yet; what you have stays as it is." %}</p>
         <div class="import-row">
           <label class="sr-only" for="{{ import_form.archive.id_for_label }}">{{ import_form.archive.label }}</label>{{ import_form.archive }}
-          <button type="submit" class="btn btn-primary">Import</button>
+          <button type="submit" class="btn btn-primary">{% translate "Import" %}</button>
         </div>
       </form>
       {% if not user.is_superuser %}
       <form class="card-pad" method="post" action="{% url 'accounts:delete_account' %}" style="border-top:1px solid var(--border)">
         {% csrf_token %}
-        <p class="item-name">Delete my account</p>
-        <p class="muted small">Deletes your Gear Items and their photos, your Pack Lists, Treks and Share Links, for good. Download all your data first to keep a copy. Type your username, <b>{{ user.username }}</b>, to confirm.</p>
+        <p class="item-name">{% translate "Delete my account" %}</p>
+        <p class="muted small">{% blocktranslate trimmed with username=user.username %}Deletes your Gear Items and their photos, your Pack Lists, Treks and Share Links, for good. Download all your data first to keep a copy. Type your username, <b>{{ username }}</b>, to confirm.{% endblocktranslate %}</p>
         <div class="import-row">
-          <label class="sr-only" for="delete-username">Your username</label>
+          <label class="sr-only" for="delete-username">{% translate "Your username" %}</label>
           <input type="text" id="delete-username" name="username" autocomplete="off" required>
-          <button type="submit" class="btn" style="color:var(--danger)">Delete my account</button>
+          <button type="submit" class="btn" style="color:var(--danger)">{% translate "Delete my account" %}</button>
         </div>
       </form>
       {% endif %}

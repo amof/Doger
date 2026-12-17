@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Signed out{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Signed out" %}{% endblock %}
 {% block content %}
 <section class="card empty-state" style="max-width:480px;margin:40px auto">
   <div class="empty-icon" aria-hidden="true">👋</div>
-  <h2>You're signed out of Doger</h2>
+  <h2>{% translate "You're signed out of Doger" %}</h2>
   {% if end_session %}
-  <p class="muted">You are still signed in to authentik. On a computer others use, sign out of authentik too.</p>
+  <p class="muted">{% translate "You are still signed in to authentik. On a computer others use, sign out of authentik too." %}</p>
   <p style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-    <a class="btn btn-primary" href="{{ end_session }}">Sign out of authentik too</a>
-    <a class="btn" href="{% url 'accounts:login' %}">Sign in again</a>
+    <a class="btn btn-primary" href="{{ end_session }}">{% translate "Sign out of authentik too" %}</a>
+    <a class="btn" href="{% url 'accounts:login' %}">{% translate "Sign in again" %}</a>
   </p>
   {% else %}
-  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'accounts:login' %}">Sign in again</a></p>
+  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'accounts:login' %}">{% translate "Sign in again" %}</a></p>
   {% endif %}
 </section>
 {% endblock %}

@@ -661,7 +661,8 @@ input[type=file]::file-selector-button {
   .data-row, .import-row { flex-wrap: wrap; }
 }
 
-/* Categories on phones: the name and Rename on one line, the count and the other buttons below. */
+/* Categories on phones: the name and Rename on one line, the count and the other buttons below, whatever
+   the length of the words in the User's language. */
 @media (max-width: 640px) {
   table.categories tr { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--border); }
   table.categories th, table.categories td { border-bottom: 0; }

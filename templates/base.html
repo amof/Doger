@@ -1,5 +1,5 @@
-{% load static doger_snackbar %}<!DOCTYPE html>
-<html lang="en">
+{% load doger_snackbar i18n static %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}<html lang="{{ LANGUAGE_CODE }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,6 +7,7 @@
 <link rel="icon" href="{% static 'doger/favicon.svg' %}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{% static 'doger/apple-touch-icon.png' %}">
 <link rel="stylesheet" href="{% static 'doger/doger.css' %}">
+{{ js_texts|json_script:"doger-texts" }}
 <script src="{% static 'doger/doger.js' %}"></script>
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 </head>
@@ -17,13 +18,13 @@
     {% include "_logo.html" with width=18 height=24 %}
     Doger
   </a>
-  <nav class="nav hide-sm" aria-label="Main">
-    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>Pack Lists</a><a href="{% url 'packing:treks' %}"{% if nav == "treks" %} aria-current="page"{% endif %}>Treks</a>{% endblock %}{% endif %}
+  <nav class="nav hide-sm" aria-label="{% translate "Main" %}">
+    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>{% translate "Gear" %}</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>{% translate "Pack Lists" context "navigation" %}</a><a href="{% url 'packing:treks' %}"{% if nav == "treks" %} aria-current="page"{% endif %}>{% translate "Treks" %}</a>{% endblock %}{% endif %}
   </nav>
   {% if user.is_authenticated %}
   <div class="topbar-right hide-sm">
-    <a class="user-link" href="{% url 'accounts:profile' %}" title="{{ user }} · Profile" aria-label="Signed in as {{ user }}, Profile"{% if nav == "profile" %} aria-current="page"{% endif %}><span class="avatar" aria-hidden="true">{{ user|stringformat:"s"|make_list|first|upper }}</span><span class="user-name">{{ user }}</span></a>
-    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% include "_icon.html" with name="sign-out" %}Sign out</button></form>
+    <a class="user-link" href="{% url 'accounts:profile' %}" title="{{ user }} · {% translate "Profile" %}" aria-label="{% blocktranslate trimmed %}Signed in as {{ user }}, Profile{% endblocktranslate %}"{% if nav == "profile" %} aria-current="page"{% endif %}><span class="avatar" aria-hidden="true">{{ user|stringformat:"s"|make_list|first|upper }}</span><span class="user-name">{{ user }}</span></a>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% include "_icon.html" with name="sign-out" %}{% translate "Sign out" %}</button></form>
   </div>
   {% endif %}
 </header>

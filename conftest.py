@@ -47,3 +47,13 @@ def empty_cache():
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def in_english():
+    """Every request sets its language for its thread, which a test shares with the next one."""
+    from django.utils import translation
+
+    translation.activate("en")
+    yield
+    translation.activate("en")

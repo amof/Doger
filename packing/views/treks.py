@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from doger.params import int_param
@@ -49,7 +50,7 @@ def trek_index(request):
     if request.method == "POST" and form.is_valid():
         trek, left_out = start_trek(user, form)
         if left_out:
-            messages.warning(request, "Retired gear was not copied: " + ", ".join(left_out) + ".")
+            messages.warning(request, _("Retired gear was not copied: %(names)s.") % {"names": ", ".join(left_out)})
         return redirect("packing:trek", pk=trek.pk)
     treks = list(user.treks.select_related("source_pack_list"))
     return render(request, "packing/treks.html", {
@@ -64,7 +65,7 @@ def _checklist_context(request, trek):
     packed = sum(1 for e in entries if e.packed)
     return {
         "nav": "treks", "trek": trek, "units": request.user.units,
-        "groups": [(c, rows, sum(1 for e in rows if e.packed)) for c, rows, _ in group_by_category(entries, request.user.categories.all())],
+        "groups": [(c, rows, sum(1 for e in rows if e.packed)) for c, rows, _grams in group_by_category(entries, request.user.categories.all())],
         "summary": summarize(entries),
         "packed": packed, "total": len(entries),
         "progress": round(100 * packed / len(entries)) if entries else 0,
@@ -80,7 +81,7 @@ def trek_detail(request, pk):
             form.fields[name].disabled = True
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Saved.")
+        messages.success(request, _("Saved."))
         return redirect("packing:trek", pk=pk)
     context = _checklist_context(request, trek)
     context["form"] = form
@@ -112,7 +113,7 @@ def trek_delete(request, pk):
     if request.method == "POST":
         token = None if trek.is_done else undo.remember(request, undo.snapshot_trek(trek))
         trek.delete()
-        undo.snackbar(request, f"Deleted {trek.name}.", token)
+        undo.snackbar(request, _("Deleted %(name)s.") % {"name": trek.name}, token)
         return redirect("packing:treks")
     return render(request, "packing/trek_confirm_delete.html", {"nav": "treks", "trek": trek})
 
@@ -142,7 +143,8 @@ def trek_mark_done(request, pk):
     form = MarkDoneForm(request.POST, trek=trek)
     if form.is_valid():
         mark_done(trek, form.cleaned_data, form.wishlist)
-        messages.success(request, f"{trek.name} is Done. Its weights are frozen and it counts toward Usage.")
+        messages.success(request, _("%(name)s is Done. Its weights are frozen and it counts toward Usage.")
+                         % {"name": trek.name})
         return redirect("packing:trek", pk=pk)
     context = _checklist_context(request, trek)
     context.update(form=TrekForm(instance=trek), done_form=form, open_done=True)

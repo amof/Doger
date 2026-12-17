@@ -1,17 +1,17 @@
-{% load doger_units %}
+{% load doger_units i18n %}
 <section class="card" style="overflow:hidden">
   <table class="gear">
-    <thead><tr><th>Gear</th><th class="r">Qty</th><th class="r">Weight</th></tr></thead>
+    <thead><tr><th>{% translate "Gear" %}</th><th class="r">{% translate "Qty" %}</th><th class="r">{% translate "Weight" %}</th></tr></thead>
     <tbody>
       {% for category, rows, grams in groups %}
-      <tr class="cat-head"><td colspan="2">{{ category.name }}</td><td class="r"><span class="num">{{ grams|weight:units }}</span></td></tr>
+      <tr class="cat-head"><td colspan="2">{{ category }}</td><td class="r"><span class="num">{{ grams|weight:units }}</span></td></tr>
       {% for e in rows %}
       {% with item=e.gear_item %}
       <tr>
         <td><div class="item-cell">
-          {% if item.image and image_url_name %}<img class="thumb" src="{% url image_url_name token item.pk %}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category.name|make_list|first }}</span>{% endif %}
+          {% if item.image and image_url_name %}<img class="thumb" src="{% url image_url_name token item.pk %}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category|make_list|first }}</span>{% endif %}
           <div>
-            <div class="item-name">{{ item.name }}{% if e.worn %} <span class="tag-worn">Worn</span>{% elif e.consumable %} <span class="tag-cons">Consumable</span>{% endif %}</div>
+            <div class="item-name">{{ item.name }}{% if e.worn %} <span class="tag-worn">{% translate "Worn" %}</span>{% elif e.consumable %} <span class="tag-cons">{% translate "Consumable" %}</span>{% endif %}</div>
             <div class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</div>
           </div>
         </div></td>
@@ -21,7 +21,7 @@
       {% endwith %}
       {% endfor %}
       {% empty %}
-      <tr><td colspan="3" class="muted" style="padding:28px;text-align:center">This list is empty.</td></tr>
+      <tr><td colspan="3" class="muted" style="padding:28px;text-align:center">{% translate "This list is empty." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

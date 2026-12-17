@@ -1,6 +1,7 @@
 {% extends "public_base.html" %}
+{% load i18n %}
 {% block title %}{{ pack_list.name }}{% endblock %}
-{% block kind %}shared Pack List{% endblock %}
+{% block kind %}{% translate "shared Pack List" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="grow">
@@ -12,7 +13,7 @@
   {% include "packing/_shared_entries.html" with token=pack_list.share_token image_url_name="packing:shared_image_thumb" %}
   <aside class="sticky" style="display:grid;gap:16px">
     {% include "packing/_summary.html" %}
-    <p class="muted small" style="margin:0 4px">Made with Doger, a self-hosted gear tracker. Prices and private notes are never shown on shared lists.</p>
+    <p class="muted small" style="margin:0 4px">{% translate "Made with Doger, a self-hosted gear tracker. Prices and private notes are never shown on shared lists." %}</p>
   </aside>
 </div>
 {% endblock %}

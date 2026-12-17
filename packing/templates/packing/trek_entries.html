@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Entries · {{ trek.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Entries" %} · {{ trek.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="grow">
     <a href="{% url 'packing:trek' trek.pk %}" class="muted small" style="text-decoration:none">← {{ trek.name }}</a>
-    <h1 style="margin-top:4px">Entries of {{ trek.name }}</h1>
-    <p class="muted">Changes here only affect this Trek, never its Pack List.</p>
+    <h1 style="margin-top:4px">{% blocktranslate trimmed with name=trek.name %}Entries of {{ name }}{% endblocktranslate %}</h1>
+    <p class="muted">{% translate "Changes here only affect this Trek, never its Pack List." %}</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'packing:trek' trek.pk %}">Back to the checklist</a>
+  <a class="btn btn-primary" href="{% url 'packing:trek' trek.pk %}">{% translate "Back to the checklist" %}</a>
 </div>
 {% include "packing/_editor.html" %}
 {% endblock %}

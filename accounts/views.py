@@ -9,12 +9,14 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 from requests import RequestException
 
 
 from . import archive, oidc
 from .forms import ImportForm, PreferencesForm
+from .middleware import use_language_of
 from .statistics import profile_statistics
 from .throttle import SignInForm
 
@@ -63,7 +65,7 @@ def oidc_start(request):
     except RequestException:
         logger.exception("Could not reach the OIDC provider")
         return render(request, "accounts/sign_in_failed.html",
-                      {"reason": "authentik could not be reached. Try again in a moment."}, status=502)
+                      {"reason": _("authentik could not be reached. Try again in a moment.")}, status=502)
 
 
 @login_not_required
@@ -80,14 +82,14 @@ def callback(request):
         user = oidc.provision_user(claims)
     except (OAuthError, ValueError) as exc:
         logger.warning("Sign-in failed: %s", exc)
-        return _failed(request, "The answer from authentik could not be verified.")
+        return _failed(request, _("The answer from authentik could not be verified."))
     except RequestException:
         logger.exception("Could not reach the OIDC provider")
-        return _failed(request, "authentik could not be reached. Try again in a moment.")
+        return _failed(request, _("authentik could not be reached. Try again in a moment."))
 
     if not user.is_active:
         return render(request, "accounts/sign_in_failed.html",
-                      {"reason": "This account is disabled in Doger."}, status=403)
+                      {"reason": _("This account is disabled in Doger.")}, status=403)
 
     next_url = request.session.pop(NEXT_KEY, None)
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
@@ -119,11 +121,11 @@ def signed_out(request):
 
 
 def profile(request):
-    """Ticket 21: the User's Profile — their statistics and how Doger shows them weights and prices."""
+    """Ticket 21: the User's Profile — their statistics and how Doger shows them weights, prices and texts."""
     form = PreferencesForm(request.POST or None, instance=request.user)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Preferences saved.")
+        use_language_of(request, form.save())  # the message below already speaks the new language
+        messages.success(request, _("Preferences saved."))
         return redirect("accounts:profile")
     return render(request, "accounts/profile.html", {
         "form": form, "nav": "profile", "stats": profile_statistics(request.user), "import_form": ImportForm(),
@@ -143,12 +145,12 @@ def export_data(request):
 def import_data(request):
     form = ImportForm(request.POST, request.FILES)
     if not form.is_valid():
-        messages.error(request, "Choose an archive file to import.")
+        messages.error(request, _("Choose an archive file to import."))
         return redirect("accounts:profile")
     try:
         result = archive.import_(request.user, form.cleaned_data["archive"])
     except archive.ArchiveError as exc:
-        messages.error(request, f"Nothing was imported. {exc}")
+        messages.error(request, _("Nothing was imported. %(reason)s") % {"reason": exc})
     else:
         messages.success(request, str(result))
     return redirect("accounts:profile")
@@ -159,9 +161,11 @@ def delete_account(request):
     """The User deletes their account and everything in it: Gear Items and photos, Pack Lists, Treks, Labels."""
     user = request.user
     if user.is_superuser:
-        messages.error(request, "An admin account cannot be deleted here: another admin deletes it from the admin pages.")
+        messages.error(request, _("An admin account cannot be deleted here: another admin deletes it from the "
+                                  "admin pages."))
     elif request.POST.get("username") != user.username:
-        messages.error(request, f"Type your username, {user.username}, to delete your account.")
+        messages.error(request, _("Type your username, %(username)s, to delete your account.")
+                       % {"username": user.username})
     else:
         logout(request)
         user.delete()

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Sign-in failed{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Sign-in failed" %}{% endblock %}
 {% block content %}
 <section class="card empty-state" style="max-width:480px;margin:40px auto">
   <div class="empty-icon" aria-hidden="true">⚠️</div>
-  <h2>Sign-in didn't work</h2>
+  <h2>{% translate "Sign-in didn't work" %}</h2>
   <p class="muted">{{ reason }}</p>
-  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'accounts:login' %}">Back to sign-in</a></p>
+  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'accounts:login' %}">{% translate "Back to sign-in" %}</a></p>
 </section>
 {% endblock %}

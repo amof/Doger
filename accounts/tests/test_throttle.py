@@ -20,11 +20,11 @@ def _guess(client, url, password, username="admin"):
 @pytest.mark.parametrize("url", ["/auth/login/", "/admin/login/"])
 def test_after_too_many_wrong_passwords_even_the_right_one_is_refused(client, local_admin, url):
     for _ in range(throttle.LIMIT):
-        assert throttle.MESSAGE not in _guess(client, url, "nope").content.decode()
+        assert str(throttle.MESSAGE) not in _guess(client, url, "nope").content.decode()
 
     response = _guess(client, url, PASSWORD)
 
-    assert throttle.MESSAGE in response.content.decode()
+    assert str(throttle.MESSAGE) in response.content.decode()
     assert "_auth_user_id" not in client.session
 
 

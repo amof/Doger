@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from doger.params import int_param
 
@@ -82,7 +83,7 @@ def _edit(request, item, title):
     form = GearItemForm(request.POST or None, request.FILES or None, instance=item, owner=request.user)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
-        messages.success(request, f"Saved {saved.name}.")
+        messages.success(request, _("Saved %(name)s.") % {"name": saved.name})
         if "add_another" in request.POST:
             return redirect("gear:item_create")
         return redirect(reverse("gear:inventory") + f"?status={saved.status}#item-{saved.pk}")
@@ -93,12 +94,12 @@ def _edit(request, item, title):
 
 
 def item_create(request):
-    return _edit(request, None, "Add Gear Item")
+    return _edit(request, None, _("Add Gear Item"))
 
 
 def item_edit(request, pk):
     item = get_object_or_404(GearItem, pk=pk, owner=request.user)
-    return _edit(request, item, f"Edit {item.name}")
+    return _edit(request, item, _("Edit %(name)s") % {"name": item.name})
 
 
 def item_delete(request, pk):
@@ -107,14 +108,15 @@ def item_delete(request, pk):
     if was_on_a_done_trek(item):
         # Usage is history: gear that went on a Done Trek can only be retired (ticket 15).
         if request.method == "POST":
-            messages.error(request, f"{item.name} went on a Done Trek, so it can't be deleted. Retire it instead.")
+            messages.error(request, _("%(name)s went on a Done Trek, so it can't be deleted. Retire it instead.")
+                           % {"name": item.name})
             return redirect("gear:item_edit", pk=pk)
         return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item, "used": True})
     if request.method == "POST":
         name = item.name
         item.delete()
         Label.forget_unused(request.user)
-        messages.success(request, f"Deleted {name}.")
+        messages.success(request, _("Deleted %(name)s.") % {"name": name})
         return redirect("gear:inventory")
     return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item})
 

@@ -1,20 +1,20 @@
-{% load doger_units %}{% if stats.swaps %}
+{% load doger_units i18n %}{% if stats.swaps %}
 <section class="card stats-section" aria-labelledby="swaps-title">
   <div class="card-pad stats-head">
-    <h2 id="swaps-title">Swaps <span class="muted small">· {{ stats.swaps|length }}</span></h2>
-    <p class="muted small">Lighter Gear Items you set to replace ones in this list. Swapping changes this Pack List only, never your Treks.</p>
+    <h2 id="swaps-title">{% translate "Swaps" %} <span class="muted small">· {{ stats.swaps|length }}</span></h2>
+    <p class="muted small">{% translate "Lighter Gear Items you set to replace ones in this list. Swapping changes this Pack List only, never your Treks." %}</p>
   </div>
   <div class="table-scroll"><table class="gear">
-    <thead><tr><th>Instead of</th><th>Take</th><th class="r">Saves</th><th class="r">Cost</th><th class="r hide-sm">Per 100 g</th><th><span class="sr-only">Swap</span></th></tr></thead>
+    <thead><tr><th>{% translate "Instead of" %}</th><th>{% translate "Take" %}</th><th class="r">{% translate "Saves" %}</th><th class="r">{% translate "Cost" %}</th><th class="r hide-sm">{% translate "Per 100 g" %}</th><th><span class="sr-only">{% translate "Swap" %}</span></th></tr></thead>
     <tbody>
       {% for s in stats.swaps %}
       <tr>
-        <td>{{ s.entry.gear_item.name }}<div class="item-sub">{{ s.entry.gear_item.weight_grams|weight:units }}{% if s.entry.quantity > 1 %} × {{ s.entry.quantity }}{% endif %}{% if s.entry.worn %} · Worn{% elif s.entry.consumable %} · Consumable{% endif %}</div></td>
+        <td>{{ s.entry.gear_item.name }}<div class="item-sub">{{ s.entry.gear_item.weight_grams|weight:units }}{% if s.entry.quantity > 1 %} × {{ s.entry.quantity }}{% endif %}{% if s.entry.worn %} · {% translate "Worn" %}{% elif s.entry.consumable %} · {% translate "Consumable" %}{% endif %}</div></td>
         <td>{% with item=s.item %}<a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}{% endwith %}<div class="item-sub">{{ s.item.weight_grams|weight:units }}</div></td>
         <td class="r num"><b>{{ s.saved|weight:units }}</b></td>
-        <td class="r num">{% if s.free %}<span class="badge badge-free">Free</span>{% elif s.cost is None %}<span class="muted">no price</span>{% else %}{{ s.cost|money:currency }}{% endif %}</td>
+        <td class="r num">{% if s.free %}<span class="badge badge-free">{% translate "Free" %}</span>{% elif s.cost is None %}<span class="muted">{% translate "no price" %}</span>{% else %}{{ s.cost|money:currency }}{% endif %}</td>
         <td class="r num hide-sm">{% if s.cost_per_100g is not None %}{{ s.cost_per_100g|money:currency }}{% else %}<span class="muted">–</span>{% endif %}</td>
-        <td class="r" style="width:1%"><form method="post" action="{% url 'packing:statistics_swap' pack_list.pk s.entry.pk %}">{% csrf_token %}<input type="hidden" name="gear_item" value="{{ s.item.pk }}"><button class="btn btn-sm" type="submit" aria-label="Swap {{ s.entry.gear_item.name }} for {{ s.item.name }}">{% include "_icon.html" with name="swap" %}Swap</button></form></td>
+        <td class="r" style="width:1%"><form method="post" action="{% url 'packing:statistics_swap' pack_list.pk s.entry.pk %}">{% csrf_token %}<input type="hidden" name="gear_item" value="{{ s.item.pk }}"><button class="btn btn-sm" type="submit" aria-label="{% blocktranslate trimmed with old=s.entry.gear_item.name new=s.item.name %}Swap {{ old }} for {{ new }}{% endblocktranslate %}">{% include "_icon.html" with name="swap" %}{% translate "Swap" %}</button></form></td>
       </tr>
       {% endfor %}
     </tbody>

@@ -21,6 +21,16 @@
   });
 })();
 
+// The texts below in the language of the page, from the JSON base.html holds (doger/js_texts.py):
+// t("Remove {name}", {name}) looks one up by its English wording.
+const t = (() => {
+  let texts;
+  return (text, values = {}) => {
+    texts ??= JSON.parse(document.getElementById("doger-texts")?.textContent || "{}");
+    return (texts[text] || text).replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all);
+  };
+})();
+
 // Chip input for Labels: progressive enhancement of a comma-separated text field.
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-chip-input]").forEach((box) => {
@@ -33,8 +43,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const typer = document.createElement("input");
     typer.type = "text";
     typer.setAttribute("list", "label-list");
-    typer.setAttribute("aria-label", "Add a Label");
-    typer.placeholder = "Add a Label…";
+    typer.setAttribute("aria-label", t("Add a Label"));
+    typer.placeholder = t("Add a Label…");
     box.appendChild(typer);
 
     const render = () => {
@@ -46,7 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const x = document.createElement("button");
         x.type = "button";
         x.textContent = "×";
-        x.setAttribute("aria-label", "Remove " + name);
+        x.setAttribute("aria-label", t("Remove {name}", { name }));
         x.addEventListener("click", () => { labels = labels.filter((l) => l !== name); render(); });
         chip.appendChild(x);
         box.insertBefore(chip, typer);
@@ -86,12 +96,12 @@ document.addEventListener("DOMContentLoaded", () => {
   urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); button.click(); } });
   button.addEventListener("click", async () => {
     if (!urlInput.value.trim()) { urlInput.focus(); return; }
-    button.disabled = true; button.textContent = "Fetching…";
+    button.disabled = true; button.textContent = t("Fetching…");
     try {
       const body = new FormData(); body.append("url", urlInput.value.trim());
       const res = await fetch(box.dataset.autofill, { method: "POST", body, headers: { "X-CSRFToken": csrf } });
       const data = await res.json();
-      if (!res.ok) { say(esc(data.error || "Could not read that page."), "is-error"); return; }
+      if (!res.ok) { say(esc(data.error || t("Could not read that page.")), "is-error"); return; }
       const filled = [];
       for (const [name, value] of Object.entries(data.fields)) {
         const input = form.querySelector(`[name="${name}"]`);
@@ -99,23 +109,24 @@ document.addEventListener("DOMContentLoaded", () => {
         input.value = value;
         const wrap = input.closest(".field");
         if (wrap) wrap.classList.add("is-autofilled");
-        filled.push(name.replace("_", " "));
+        filled.push(wrap?.querySelector("span")?.textContent || name);
       }
       if (data.image_token) {
         form.querySelector("[name=fetched_image]").value = data.image_token;
         const drop = form.querySelector("[data-image-drop]");
-        drop.innerHTML = `<img src="${box.dataset.preview.replace("TOKEN", data.image_token)}" alt="Product image" style="width:100%;height:100%;object-fit:contain">`;
+        drop.innerHTML = `<img src="${box.dataset.preview.replace("TOKEN", data.image_token)}" alt="${esc(t("Product image"))}" style="width:100%;height:100%;object-fit:contain">`;
         drop.classList.add("is-autofilled");
-        filled.push("photo");
+        filled.push(t("Photo"));
       }
       const extra = (data.notes || []).map((n) => `<br><span class="muted">${esc(n)}</span>`).join("");
+      const site = `<b>${esc(data.source)}</b>`;
       say(filled.length
-        ? `<span class="badge badge-auto">Auto-filled</span> <span>Read ${esc(filled.join(", "))} from <b>${esc(data.source)}</b>. Check the highlighted fields before saving.${extra}</span>`
-        : `Nothing useful found on <b>${esc(data.source)}</b>.${extra}`);
+        ? `<span class="badge badge-auto">${t("Auto-filled")}</span> <span>${t("From {site}: {fields}. Check the highlighted fields before saving.", { site, fields: esc(filled.join(", ")) })}${extra}</span>`
+        : t("Nothing useful found on {site}.", { site }) + extra);
     } catch (e) {
-      say("Could not reach Doger. Try again.", "is-error");
+      say(t("Could not reach Doger. Try again."), "is-error");
     } finally {
-      button.disabled = false; button.textContent = "Fetch again";
+      button.disabled = false; button.textContent = t("Fetch again");
     }
   });
   // A field the User edits is no longer "auto-filled".
@@ -155,9 +166,12 @@ document.addEventListener("click", async (e) => {
   const btn = e.target.closest && e.target.closest("[data-copy]");
   if (!btn) return;
   const label = btn.querySelector("[data-copy-label]") || btn;  // keeps an icon next to the text
-  try { await navigator.clipboard.writeText(btn.dataset.copy); label.textContent = "Copied"; }
-  catch { window.prompt("Copy this link:", btn.dataset.copy); }
-  setTimeout(() => { label.textContent = "Copy"; }, 1500);
+  const copied = t("Copied");
+  if (label.textContent === copied) return;  // clicked again before the text changed back
+  const before = label.textContent;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); label.textContent = copied; }
+  catch { window.prompt(t("Copy this link:"), btn.dataset.copy); }
+  setTimeout(() => { label.textContent = before; }, 1500);
 });
 
 // [data-autosubmit]: a filter or switch that sends its form as soon as it changes.
@@ -201,7 +215,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const created = rows.filter((s) => s.value === "new").length;
     const skipped = rows.filter((s) => s.value === "skip").length;
     const newCats = [...form.querySelectorAll("[data-category-select]")].filter((s) => !s.value).length;
-    out.textContent = `${linked} linked · ${created} new Gear Items · ${skipped} skipped · up to ${newCats} new Categories`;
+    out.textContent = t("Linked: {linked} · New Gear Items: {created} · Skipped: {skipped} · New Categories: up to {categories}",
+      { linked, created, skipped, categories: newCats });
   };
   form.addEventListener("change", update);
   update();

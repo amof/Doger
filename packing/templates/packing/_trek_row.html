@@ -1,7 +1,7 @@
-<tr class="row">
+{% load i18n %}<tr class="row">
   <td><a class="item-name row-link" href="{% url 'packing:trek' t.pk %}">{{ t.name }}</a> <span class="badge {% if t.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ t.get_status_display }}</span>
-    <div class="item-sub">{% if t.source_pack_list %}from {{ t.source_pack_list.name }}{% else %}&nbsp;{% endif %}</div></td>
-  <td class="hide-sm num">{{ t.start_date|date:"j M Y" }}{% if t.end_date != t.start_date %} – {{ t.end_date|date:"j M Y" }}{% endif %}</td>
+    <div class="item-sub">{% if t.source_pack_list %}{% blocktranslate trimmed with name=t.source_pack_list.name %}from {{ name }}{% endblocktranslate %}{% else %}&nbsp;{% endif %}</div></td>
+  <td class="hide-sm num">{{ t.start_date|date:_("j M Y") }}{% if t.end_date != t.start_date %} – {{ t.end_date|date:_("j M Y") }}{% endif %}</td>
   <td class="r num">{{ t.nights }}</td>
   <td class="r num hide-sm">{% if t.distance_km is not None %}{{ t.distance_km }} km{% else %}–{% endif %}</td>
 </tr>

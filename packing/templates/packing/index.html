@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% load doger_units %}
-{% block title %}Pack Lists{% endblock %}
+{% load doger_units i18n %}
+{% block title %}{% translate "Pack Lists" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="grow">
-    <h1>Pack Lists</h1>
-    <p class="muted">Reusable templates for a kind of outing. Start a Trek from one when you go.</p>
+    <h1>{% translate "Pack Lists" %}</h1>
+    <p class="muted">{% translate "Reusable templates for a kind of outing. Start a Trek from one when you go." %}</p>
   </div>
-  <a class="btn" href="{% url 'packing:import' %}">Import from LighterPack</a>
+  <a class="btn" href="{% url 'packing:import' %}">{% translate "Import from LighterPack" %}</a>
 </div>
 
 <section class="card" style="margin-bottom:16px">
   {% if lists %}
   <table class="gear">
-    <thead><tr><th>Pack List</th><th class="r">Entries</th><th class="r">Base Weight</th><th class="r hide-sm">Total</th></tr></thead>
+    <thead><tr><th>{% translate "Pack List" %}</th><th class="r">{% translate "Entries" %}</th><th class="r">{% translate "Base Weight" %}</th><th class="r hide-sm">{% translate "Total" %}</th></tr></thead>
     <tbody>
       {% for pl, s in lists %}
       <tr class="row">
@@ -26,15 +26,15 @@
     </tbody>
   </table>
   {% else %}
-  <div class="empty-state"><div class="empty-icon" aria-hidden="true">📋</div><h2>No Pack Lists yet</h2><p class="muted">Make one for each kind of outing, such as “Summer 3-day solo”.</p></div>
+  <div class="empty-state"><div class="empty-icon" aria-hidden="true">📋</div><h2>{% translate "No Pack Lists yet" %}</h2><p class="muted">{% translate "Make one for each kind of outing, such as “Summer 3-day solo”." %}</p></div>
   {% endif %}
 </section>
 
 <form class="card card-pad" method="post" style="max-width:640px;display:grid;gap:10px">
   {% csrf_token %}
-  <h2>New Pack List</h2>
+  <h2>{% translate "New Pack List" %}</h2>
   {% include "gear/_field.html" with field=form.name span=6 %}
   {% include "gear/_field.html" with field=form.description span=6 %}
-  <div><button class="btn btn-primary" type="submit">Create Pack List</button></div>
+  <div><button class="btn btn-primary" type="submit">{% translate "Create Pack List" %}</button></div>
 </form>
 {% endblock %}

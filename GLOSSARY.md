@@ -15,7 +15,7 @@ The User created on the setup page who signs in with a password instead of authe
 _Avoid_: Superuser, root, break-glass account
 
 **Profile**:
-A User's own page, showing statistics about their Gear Items and Treks and how Doger shows them weights and prices.
+A User's own page, showing statistics about their Gear Items and Treks and how Doger shows them weights, prices and texts.
 _Avoid_: Account page, Preferences, Settings
 
 **Gear Item**:
@@ -23,7 +23,7 @@ A physical piece of equipment a User owns, such as a tent, a stove or a jacket.
 _Avoid_: Item, product, equipment, stuff
 
 **Category**:
-A User-editable group that each Gear Item is filed under, such as Shelter or Kitchen; it belongs to the Gear Item, not to a Pack List.
+A User-editable group that each Gear Item is filed under, such as Shelter or Kitchen; it belongs to the Gear Item, not to a Pack List. The ones Doger starts with are shown in the language of the page until renamed.
 _Avoid_: Type, section
 
 **Label**:

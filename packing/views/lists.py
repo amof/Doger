@@ -10,6 +10,8 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from doger.params import int_param
@@ -101,11 +103,11 @@ def pack_list_edit(request, pk):
     if request.method == "POST":
         if form.is_valid():
             form.save()
-            messages.success(request, "Saved.")
+            messages.success(request, _("Saved."))
         elif "name" in form.errors:
-            messages.error(request, "A Pack List needs a name.")
+            messages.error(request, _("A Pack List needs a name."))
         else:
-            messages.error(request, "The Target Base Weight must be a weight of 0 or more.")
+            messages.error(request, _("The Target Base Weight must be a weight of 0 or more."))
         return redirect("packing:edit", pk=pk)
     context = _editor_context(request, pack_list)
     context["form"] = form
@@ -118,7 +120,7 @@ def entry_add(request, pk, kind="list"):
     container = _container(request, kind, pk)
     item = get_object_or_404(request.user.gear_items, pk=int_param(request.POST.get("gear_item")))
     if item.status == GearItem.Status.RETIRED:
-        return HttpResponseBadRequest("Retired Gear Items cannot be added.")
+        return HttpResponseBadRequest(_("Retired Gear Items cannot be added."))
     container.entries.create(gear_item=item, quantity=1)
     return _render_editor(request, container, kind, "_entries_added")
 
@@ -135,9 +137,13 @@ def entries_add_label(request, pk, kind="list"):
         container.entries.create(gear_item=i)
     if to_add:
         names = ", ".join(i.name for i in to_add)
-        request.editor_notice = f"Added {len(to_add)} Gear Item{'s' if len(to_add) > 1 else ''} labelled #{label.name}: {names}."
+        request.editor_notice = ngettext(
+            "Added %(count)s Gear Item labelled #%(label)s: %(names)s.",
+            "Added %(count)s Gear Items labelled #%(label)s: %(names)s.", len(to_add),
+        ) % {"count": len(to_add), "label": label.name, "names": names}
     else:
-        request.editor_notice = f"Every Gear Item labelled #{label.name} is already in this list."
+        request.editor_notice = _("Every Gear Item labelled #%(label)s is already in this list.") % {
+            "label": label.name}
     return _render_editor(request, container, kind, "_entries_added")
 
 
@@ -162,14 +168,15 @@ def entry_remove(request, pk, entry_pk, kind="list"):
     token = undo.remember(request, undo.snapshot_entry(container, entry))
     name = entry.gear_item.name
     entry.delete()
-    return undo.hx_snackbar(_render_editor(request, container, kind, "_entry_removed", entry), f"Removed {name}.", token)
+    return undo.hx_snackbar(_render_editor(request, container, kind, "_entry_removed", entry),
+                            _("Removed %(name)s.") % {"name": name}, token)
 
 
 @require_POST
 @transaction.atomic
 def pack_list_duplicate(request, pk):
     original = get_object_or_404(PackList, pk=pk, owner=request.user)
-    copy = PackList.objects.create(owner=request.user, name=f"{original.name} (copy)"[:120],
+    copy = PackList.objects.create(owner=request.user, name=(_("%(name)s (copy)") % {"name": original.name})[:120],
                                    description=original.description,
                                    target_base_weight_grams=original.target_base_weight_grams)
     PackListEntry.objects.bulk_create(
@@ -177,7 +184,7 @@ def pack_list_duplicate(request, pk):
                       worn=e.worn, consumable=e.consumable)
         for e in original.entries.all()
     )
-    messages.success(request, f"Duplicated {original.name}.")
+    messages.success(request, _("Duplicated %(name)s.") % {"name": original.name})
     return redirect("packing:edit", pk=copy.pk)
 
 
@@ -187,7 +194,7 @@ def pack_list_delete(request, pk):
     pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
     token = undo.remember(request, undo.snapshot_pack_list(pack_list))
     pack_list.delete()
-    undo.snackbar(request, f"Deleted {pack_list.name}.", token)
+    undo.snackbar(request, _("Deleted %(name)s.") % {"name": pack_list.name}, token)
     return redirect("packing:index")
 
 
@@ -196,9 +203,10 @@ def undo_deletion(request, token):
     """Ticket 26: the Undo button of a snackbar. A Pack List or Trek opens again; an Entry's page reloads."""
     restored = undo.undo(request, token)
     if restored is None:
-        messages.info(request, "Too late to undo.")
+        messages.info(request, _("Too late to undo."))
         return redirect("packing:index")
-    messages.success(request, f"Restored {restored.name}." if restored.kind == "deleted" else "Restored.")
+    messages.success(request, _("Restored %(name)s.") % {"name": restored.name} if restored.kind == "deleted"
+                     else _("Restored."))
     if restored.kind == "deleted":
         return redirect("packing:trek" if isinstance(restored.obj, Trek) else "packing:edit", pk=restored.obj.pk)
     back = request.POST.get("next")

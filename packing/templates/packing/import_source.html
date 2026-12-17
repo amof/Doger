@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Import from LighterPack{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Import from LighterPack" %}{% endblock %}
 {% block content %}
-<a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← Pack Lists</a>
-<h1 style="margin:4px 0 8px">Import from LighterPack</h1>
-<div class="steps"><span class="on">1 · Source</span><span>›</span><span>2 · Review matches</span><span>›</span><span>3 · Done</span></div>
+<a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Pack Lists" %}</a>
+<h1 style="margin:4px 0 8px">{% translate "Import from LighterPack" %}</h1>
+<div class="steps"><span class="on">1 · {% translate "Source" %}</span><span>›</span><span>2 · {% translate "Review matches" %}</span><span>›</span><span>3 · {% translate "Done" context "import step" %}</span></div>
 <form class="card card-pad" method="post" enctype="multipart/form-data" novalidate style="max-width:640px;display:grid;gap:12px">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="field-error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
-  <p class="muted small" style="margin:0">One list at a time. Doger reads the list's CSV export and lets you check every row before anything is saved.</p>
+  <p class="muted small" style="margin:0">{% translate "One list at a time. Doger reads the list's CSV export and lets you check every row before anything is saved." %}</p>
   {% include "gear/_field.html" with field=form.link span=6 %}
   <label class="field"><span>{{ form.csv_file.label }}</span><input type="file" name="csv_file" accept=".csv,text/csv"></label>
-  <div><button class="btn btn-primary" type="submit">Read the list</button></div>
+  <div><button class="btn btn-primary" type="submit">{% translate "Read the list" %}</button></div>
 </form>
 {% endblock %}

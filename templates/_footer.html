@@ -1,15 +1,15 @@
-<footer class="site-footer">
+{% load i18n %}<footer class="site-footer">
   <div class="site-footer-inner">
     <div class="site-footer-about">
       <span class="brand">
         {% include "_logo.html" with width=15 height=20 %}
         Doger
       </span>
-      <span class="muted small">Your trekking gear, what you pack, and how much it gets used.</span>
+      <span class="muted small">{% translate "Your trekking gear, what you pack, and how much it gets used." %}</span>
     </div>
-    <nav class="site-footer-links" aria-label="About Doger">
-      <a class="version-badge" href="{{ doger_version_url }}" target="_blank" rel="noopener noreferrer" title="The version of this Doger">v{{ doger_version }}</a>
-      <a href="{{ doger_repository_url }}" target="_blank" rel="noopener noreferrer">Source code <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span></a>
+    <nav class="site-footer-links" aria-label="{% translate "About Doger" %}">
+      <a class="version-badge" href="{{ doger_version_url }}" target="_blank" rel="noopener noreferrer" title="{% translate "The version of this Doger" %}">v{{ doger_version }}</a>
+      <a href="{{ doger_repository_url }}" target="_blank" rel="noopener noreferrer">{% translate "Source code" %} <span aria-hidden="true">↗</span><span class="sr-only">({% translate "opens in a new tab" %})</span></a>
     </nav>
   </div>
 </footer>

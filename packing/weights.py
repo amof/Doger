@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext as _
+
 
 @dataclass
 class Summary:
@@ -21,14 +23,14 @@ class Summary:
     @property
     def parts(self):
         return [
-            {"key": "base", "label": "Base Weight", "grams": self.base, "share": self.share(self.base)},
-            {"key": "worn", "label": "Worn", "grams": self.worn, "share": self.share(self.worn)},
-            {"key": "cons", "label": "Consumable", "grams": self.consumable, "share": self.share(self.consumable)},
+            {"key": "base", "label": _("Base Weight"), "grams": self.base, "share": self.share(self.base)},
+            {"key": "worn", "label": _("Worn"), "grams": self.worn, "share": self.share(self.worn)},
+            {"key": "cons", "label": _("Consumable"), "grams": self.consumable, "share": self.share(self.consumable)},
         ]
 
     @property
     def category_bars(self):
-        heaviest = max((g for _, g in self.by_category), default=0) or 1
+        heaviest = max((g for _category, g in self.by_category), default=0) or 1
         return [
             {"category": c, "grams": g, "share": self.share(g, self.base), "width": round(100 * g / heaviest, 1)}
             for c, g in self.by_category

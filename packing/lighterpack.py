@@ -7,7 +7,10 @@ import re
 from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
 
+from django.utils.translation import gettext as _
+
 from doger import units as u
+from gear.models import fallback_category_name
 
 from .models import MAX_QUANTITY
 
@@ -42,7 +45,7 @@ class Row:
 def csv_url(share_link):
     m = SHARE_LINK.match(share_link.strip())
     if not m:
-        raise ImportError_("Paste a LighterPack share link, like https://lighterpack.com/r/abc123.")
+        raise ImportError_(_("Paste a LighterPack share link, like https://lighterpack.com/r/abc123."))
     return f"https://lighterpack.com/csv/{m.group(1)}"
 
 
@@ -81,7 +84,7 @@ def parse(data):
     reader = csv.reader(io.StringIO(text))
     header = [h.strip().lower() for h in next(reader, [])]
     if header[:len(EXPECTED)] != EXPECTED:
-        raise ImportError_("This is not a LighterPack CSV export (its columns are different).")
+        raise ImportError_(_("This is not a LighterPack CSV export (its columns are different)."))
     rows = []
     for raw in reader:
         if not any(cell.strip() for cell in raw):
@@ -93,19 +96,20 @@ def parse(data):
         unit = cells["unit"].lower() or "gram"
         factor = UNIT_GRAMS.get(unit)
         if factor is None:
-            raise ImportError_(f"Unknown weight unit “{cells['unit']}” for {cells['item name']}.")
+            raise ImportError_(_("Unknown weight unit “%(unit)s” for %(name)s.")
+                               % {"unit": cells["unit"], "name": cells["item name"]})
         weight = _number(cells["weight"])
         qty = int(_number(cells["qty"], Decimal(1))) or 1
         price = _number(cells["price"], None)
         rows.append(Row(
-            name=cells["item name"][:150], category=(cells["category"] or "Misc")[:80], desc=cells["desc"][:150],
+            name=cells["item name"][:150], category=(cells["category"] or fallback_category_name())[:80], desc=cells["desc"][:150],
             qty=min(max(qty, 1), MAX_QUANTITY), grams=int((weight * factor).quantize(Decimal(1))),
             original=f"{weight.normalize():f} {unit}", url=cells["url"][:500],
             price=str(price) if price is not None else "",
             worn=bool(cells["worn"]), consumable=bool(cells["consumable"]) and not bool(cells["worn"]),
         ))
     if not rows:
-        raise ImportError_("This LighterPack list has no items.")
+        raise ImportError_(_("This LighterPack list has no items."))
     return rows
 
 
@@ -122,7 +126,7 @@ def write(entries, categories):
         item = e.gear_item
         frozen = getattr(e, "frozen_weight_grams", None)
         writer.writerow([
-            _text_cell(item.name), _text_cell(item.category.name),
+            _text_cell(item.name), _text_cell(str(item.category)),
             _text_cell(" ".join(p for p in (item.brand, item.model) if p)), e.quantity,
             item.weight_grams if frozen is None else frozen, "gram", _text_cell(item.product_url),
             f"{item.price:f}" if item.price is not None else "",

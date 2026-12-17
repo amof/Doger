@@ -1,35 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Categories{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Categories" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="grow">
-    <a href="{% url 'gear:inventory' %}" class="muted small" style="text-decoration:none">← Gear</a>
-    <h1 style="margin-top:4px">Categories</h1>
-    <p class="muted">Each Gear Item is filed under one Category. The Gear page follows this order.</p>
+    <a href="{% url 'gear:inventory' %}" class="muted small" style="text-decoration:none">← {% translate "Gear" %}</a>
+    <h1 style="margin-top:4px">{% translate "Categories" %}</h1>
+    <p class="muted">{% translate "Each Gear Item is filed under one Category. The Gear page follows this order." %}</p>
   </div>
 </div>
 
 <section class="card" style="max-width:720px">
   <table class="gear categories">
-    <thead><tr><th>Category</th><th class="r">Gear Items</th><th class="r"><span class="sr-only">Actions</span></th></tr></thead>
+    <thead><tr><th>{% translate "Category" %}</th><th class="r">{% translate "Gear Items" %}</th><th class="r"><span class="sr-only">{% translate "Actions" %}</span></th></tr></thead>
     <tbody>
       {% for c in categories %}
       <tr>
         <td>
           <form method="post" action="{% url 'gear:category_rename' c.pk %}" style="display:flex;gap:6px">
             {% csrf_token %}
-            <input type="text" name="name" value="{{ c.name }}" maxlength="80" aria-label="Name of {{ c.name }}" style="height:30px">
-            <button class="btn btn-sm" type="submit">Rename</button>
+            <input type="text" name="name" value="{{ c }}" maxlength="80" aria-label="{% blocktranslate trimmed with name=c %}Name of {{ name }}{% endblocktranslate %}" style="height:30px">
+            <button class="btn btn-sm" type="submit">{% translate "Rename" %}</button>
           </form>
         </td>
         <td class="r num">{{ c.item_count }}</td>
         <td class="r" style="white-space:nowrap">
           <form method="post" action="{% url 'gear:category_move' c.pk %}" style="display:inline">
             {% csrf_token %}
-            <button class="btn btn-ghost btn-icon btn-sm" name="direction" value="up" aria-label="Move {{ c.name }} up"{% if forloop.first %} disabled{% endif %}>↑</button>
-            <button class="btn btn-ghost btn-icon btn-sm" name="direction" value="down" aria-label="Move {{ c.name }} down"{% if forloop.last %} disabled{% endif %}>↓</button>
+            <button class="btn btn-ghost btn-icon btn-sm" name="direction" value="up" aria-label="{% blocktranslate trimmed with name=c %}Move {{ name }} up{% endblocktranslate %}"{% if forloop.first %} disabled{% endif %}>↑</button>
+            <button class="btn btn-ghost btn-icon btn-sm" name="direction" value="down" aria-label="{% blocktranslate trimmed with name=c %}Move {{ name }} down{% endblocktranslate %}"{% if forloop.last %} disabled{% endif %}>↓</button>
           </form>
-          {% if categories|length > 1 %}<a class="btn btn-ghost btn-sm" href="{% url 'gear:category_delete' c.pk %}" style="color:var(--danger)">Delete…</a>{% endif %}
+          {% if categories|length > 1 %}<a class="btn btn-ghost btn-sm" href="{% url 'gear:category_delete' c.pk %}" style="color:var(--danger)">{% translate "Delete…" %}</a>{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -38,10 +39,10 @@
           <form method="post" style="display:flex;gap:8px;align-items:start">
             {% csrf_token %}
             <label class="field{% if form.name.errors %} has-error{% endif %}" style="flex:1">
-              <input type="text" name="name" maxlength="80" placeholder="New Category, e.g. Packraft" value="{{ form.name.value|default:'' }}" aria-label="New Category">
+              <input type="text" name="name" maxlength="80" placeholder="{% translate "New Category, e.g. Packraft" %}" value="{{ form.name.value|default:'' }}" aria-label="{% translate "New Category" %}">
               {% for e in form.name.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
             </label>
-            <button class="btn btn-primary" type="submit">Add Category</button>
+            <button class="btn btn-primary" type="submit">{% translate "Add Category" %}</button>
           </form>
         </td>
       </tr>

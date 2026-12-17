@@ -1,18 +1,19 @@
 {% extends "public_base.html" %}
+{% load i18n %}
 {% block title %}{{ trek.name }}{% endblock %}
-{% block kind %}shared Trek{% endblock %}
+{% block kind %}{% translate "shared Trek" %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="grow">
     <h1>{{ trek.name }}</h1>
-    <p class="muted">{{ trek.start_date|date:"j M Y" }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:"j M Y" }}{% endif %} · {{ trek.nights }} night{{ trek.nights|pluralize }}{% if trek.is_done %} · what was actually carried{% else %} · planned{% endif %}</p>
+    <p class="muted">{{ trek.start_date|date:_("j M Y") }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:_("j M Y") }}{% endif %} · {% blocktranslate trimmed count counter=trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if trek.is_done %} · {% translate "what was actually carried" %}{% else %} · {% translate "planned" %}{% endif %}</p>
   </div>
 </div>
 <div class="list-grid">
   {% include "packing/_shared_entries.html" with token=trek.share_token image_url_name="packing:shared_trek_image_thumb" %}
   <aside class="sticky" style="display:grid;gap:16px">
     {% include "packing/_summary.html" %}
-    <p class="muted small" style="margin:0 4px">Made with Doger, a self-hosted gear tracker. Prices and private notes are never shown on shared pages.</p>
+    <p class="muted small" style="margin:0 4px">{% translate "Made with Doger, a self-hosted gear tracker. Prices and private notes are never shown on shared pages." %}</p>
   </aside>
 </div>
 {% endblock %}

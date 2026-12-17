@@ -11,12 +11,13 @@ from django.db.models import Max
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 
 from doger import version
 from doger.fetch import FetchError, fetch
 from doger.params import int_param
-from gear.models import Category, GearItem, folded
+from gear.models import Category, GearItem, category_key
 
 from .. import lighterpack as lp
 from ..forms import SourceForm
@@ -33,7 +34,7 @@ def import_source(request):
             if form.cleaned_data.get("csv_file"):
                 upload = form.cleaned_data["csv_file"]
                 if upload.size > CSV_MAX_BYTES:
-                    raise lp.ImportError_("This file is too large for a LighterPack list.")
+                    raise lp.ImportError_(_("This file is too large for a LighterPack list."))
                 body, name = upload.read(), os.path.splitext(upload.name)[0]
             else:
                 got = fetch(lp.csv_url(form.cleaned_data["link"]), max_bytes=CSV_MAX_BYTES, accept="text/csv,*/*")
@@ -42,7 +43,7 @@ def import_source(request):
         except (lp.ImportError_, FetchError) as exc:
             form.add_error(None, str(exc))
         else:
-            request.session[SESSION_KEY] = {"name": (name or "LighterPack list")[:120], "rows": lp.as_session(rows)}
+            request.session[SESSION_KEY] = {"name": (name or _("LighterPack list"))[:120], "rows": lp.as_session(rows)}
             return redirect("packing:import_review")
     return render(request, "packing/import_source.html", {"nav": "lists", "form": form})
 
@@ -52,12 +53,12 @@ def _review_context(request, data):
     categories = list(user.categories.all())
     by_name = {}
     for c in categories:
-        by_name.setdefault(folded(c.name), c)
+        by_name.setdefault(category_key(c.name), c)
     rows = data["rows"]
     lp_categories = []
     for r in rows:
         if r["category"] not in [c["name"] for c in lp_categories]:
-            lp_categories.append({"name": r["category"], "count": 0, "match": by_name.get(folded(r["category"]))})
+            lp_categories.append({"name": r["category"], "count": 0, "match": by_name.get(category_key(r["category"]))})
         next(c for c in lp_categories if c["name"] == r["category"])["count"] += 1
     items = list(user.gear_items.exclude(status=GearItem.Status.RETIRED))
     review = []
@@ -77,12 +78,12 @@ def _resolve_category(user, lp_name, choice, created):
         found = user.categories.filter(pk=choice).first()
         if found:
             return found
-    existing = next((c for c in user.categories.all() if folded(c.name) == folded(lp_name)), None)
+    existing = next((c for c in user.categories.all() if category_key(c.name) == category_key(lp_name)), None)
     if existing:
         return existing
     position = (user.categories.aggregate(m=Max("position"))["m"] or 0) + 1
     category = Category.objects.create(owner=user, name=lp_name, position=position)
-    created.append(category.name)
+    created.append(str(category))
     return category
 
 
@@ -130,10 +131,13 @@ def import_review(request):
                 PackListEntry.objects.create(pack_list=pack_list, gear_item=item, quantity=row["qty"],
                                              worn=row["worn"], consumable=row["consumable"])
         del request.session[SESSION_KEY]
-        summary = f"Imported {pack_list.name}: {linked} linked, {new} new Gear Items, {skipped} skipped"
+        counts = {"name": pack_list.name, "linked": linked, "new": new, "skipped": skipped}
         if created_categories:
-            summary += f", new Categories: {', '.join(created_categories)}"
-        messages.success(request, summary + ".")
+            summary = _("Imported %(name)s: %(linked)s linked, %(new)s new Gear Items, %(skipped)s skipped, "
+                        "new Categories: %(categories)s.") % {**counts, "categories": ", ".join(created_categories)}
+        else:
+            summary = _("Imported %(name)s: %(linked)s linked, %(new)s new Gear Items, %(skipped)s skipped.") % counts
+        messages.success(request, summary)
         return redirect("packing:edit", pk=pack_list.pk)
     return render(request, "packing/import_review.html", context)
 

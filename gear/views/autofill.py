@@ -8,6 +8,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, JsonResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from doger import units as u
@@ -39,7 +40,7 @@ def _fetch_image(user, image_url, deadline):
 def autofill(request):
     url = request.POST.get("url", "").strip()
     if not url:
-        return JsonResponse({"error": "Paste the address of a product page first."}, status=400)
+        return JsonResponse({"error": _("Paste the address of a product page first.")}, status=400)
     # One time limit for the page and its image together, not one each.
     deadline = time.monotonic() + TOTAL_TIMEOUT
     try:
@@ -47,7 +48,7 @@ def autofill(request):
     except FetchError as exc:
         return JsonResponse({"error": str(exc)}, status=422)
     if "html" not in page.content_type:
-        return JsonResponse({"error": "That address is not a web page."}, status=422)
+        return JsonResponse({"error": _("That address is not a web page.")}, status=422)
 
     found = extract(decode(page.body, page.charset), page.url)
     user = request.user
@@ -57,10 +58,11 @@ def autofill(request):
     notes = []
     price = found["price"]
     if price is not None and found["currency"] and found["currency"].upper() != user.currency:
-        notes.append(f"The page shows a price in {found['currency'].upper()}, not {user.currency}; price left empty.")
+        notes.append(_("The page shows a price in %(currency)s, not %(yours)s; price left empty.")
+                     % {"currency": found["currency"].upper(), "yours": user.currency})
         price = None
     if found["image_url"] and not token:
-        notes.append("The product image could not be downloaded.")
+        notes.append(_("The product image could not be downloaded."))
 
     data = {
         "source": found["source"],

@@ -12,10 +12,11 @@ from django import forms
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.cache import cache
+from django.utils.translation import gettext_lazy as _
 
 LIMIT = 5
 WINDOW = 15 * 60
-MESSAGE = "Too many wrong passwords for this account. Try again in 15 minutes."
+MESSAGE = _("Too many wrong passwords for this account. Try again in 15 minutes.")
 
 
 def _key(username):

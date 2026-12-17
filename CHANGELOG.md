@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Doger speaks French, Spanish, German, Italian, Dutch and Portuguese besides English. Pages follow the browser's language, shared pages too, unless the User chooses one on their Profile. Weights, prices and dates are written as the language does, and so are the names of the Categories Doger starts with, until the User renames them. [docs/translations.md](docs/translations.md) explains how to correct a translation or add a language.
+
 ### Changed
 
 - The theme is now chosen on the Profile, with the other preferences: light, dark or same as the device. Shared pages, which have no Profile, get a switch with three icons that shows which one is in use.

@@ -24,10 +24,12 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from doger import version
 from gear.images import process_upload
-from gear.models import GearItem, Label, folded, normalise_label
+from gear.models import GearItem, Label, category_key, fallback_category_name, folded, normalise_label
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
 
 FORMAT = "doger-archive"
@@ -59,7 +61,7 @@ def export(user):
     data = {
         "format": FORMAT, "version": VERSION, "exported_at": timezone.now().isoformat(),
         "doger_version": version.label(),
-        "preferences": {"units": user.units, "currency": user.currency},
+        "preferences": {"units": user.units, "currency": user.currency, "language": user.language},
         "categories": [{"name": c.name, "position": c.position} for c in user.categories.order_by("position", "pk")],
         "gear_items": [],
         "pack_lists": [
@@ -116,10 +118,14 @@ class Imported:
     kept: int = 0  # already there, left as they were
 
     def __str__(self):
-        added = (f"{self.gear_items} Gear Item{'s' * (self.gear_items != 1)}, "
-                 f"{self.pack_lists} Pack List{'s' * (self.pack_lists != 1)} and "
-                 f"{self.treks} Trek{'s' * (self.treks != 1)}")
-        return f"Imported {added}." + (f" {self.kept} already there were left as they were." if self.kept else "")
+        text = _("Imported %(gear_items)s, %(pack_lists)s and %(treks)s.") % {
+            "gear_items": ngettext("%(count)s Gear Item", "%(count)s Gear Items", self.gear_items) % {"count": self.gear_items},
+            "pack_lists": ngettext("%(count)s Pack List", "%(count)s Pack Lists", self.pack_lists) % {"count": self.pack_lists},
+            "treks": ngettext("%(count)s Trek", "%(count)s Treks", self.treks) % {"count": self.treks},
+        }
+        if self.kept:
+            text += " " + _("%(count)s already there were left as they were.") % {"count": self.kept}
+        return text
 
 
 def _read(upload):
@@ -127,28 +133,35 @@ def _read(upload):
         zf = zipfile.ZipFile(upload)
         info = zf.getinfo(DATA)
         if info.file_size > MAX_DATA_BYTES:
-            raise ArchiveError("This archive's data is too large.")
+            raise ArchiveError(_("This archive's data is too large."))
         with zf.open(info) as f:
             raw = f.read(MAX_DATA_BYTES + 1)
     except (zipfile.BadZipFile, KeyError, RuntimeError, NotImplementedError, EOFError, OSError, zlib.error) as exc:
-        raise ArchiveError("This is not a Doger archive: use a file made by “Download all my data”.") from exc
+        raise ArchiveError(_("This is not a Doger archive: use a file made by “Download all my data”.")) from exc
     if len(raw) > MAX_DATA_BYTES:
-        raise ArchiveError("This archive's data is too large.")
+        raise ArchiveError(_("This archive's data is too large."))
     try:
         data = json.loads(raw)
     except (ValueError, RecursionError) as exc:
-        raise ArchiveError("This archive's data is damaged.") from exc
+        raise ArchiveError(_("This archive's data is damaged.")) from exc
     if not isinstance(data, dict) or data.get("format") != FORMAT:
-        raise ArchiveError("This is not a Doger archive: use a file made by “Download all my data”.")
+        raise ArchiveError(_("This is not a Doger archive: use a file made by “Download all my data”."))
     if not isinstance(data.get("version"), int) or data["version"] > VERSION:
-        raise ArchiveError("This archive was made by a newer Doger; update this one first.")
+        raise ArchiveError(_("This archive was made by a newer Doger; update this one first."))
     return zf, data
+
+
+def _damaged(detail, what=""):
+    """The detail, for whoever looks into the file, stays in the archive's own terms."""
+    if what:
+        return _("%(what)s: the archive's data is damaged (%(detail)s).") % {"what": what, "detail": detail}
+    return _("This archive's data is damaged (%(detail)s).") % {"detail": detail}
 
 
 def _list(data, key):
     value = data.get(key, [])
     if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
-        raise ArchiveError(f"This archive's data is damaged ({key}).")
+        raise ArchiveError(_damaged(key))
     return value
 
 
@@ -157,7 +170,7 @@ def _text(row, key, default=""):
     if value is None:
         return default
     if not isinstance(value, str):
-        raise ArchiveError(f"This archive's data is damaged ({key} is not text).")
+        raise ArchiveError(_damaged(f"{key} is not text"))
     return value.strip()
 
 
@@ -165,7 +178,7 @@ def _date(row, key):
     """A date stays text for the model's own check: Django's date parser fails on anything else."""
     value = row.get(key)
     if value is not None and not isinstance(value, str):
-        raise ArchiveError(f"This archive's data is damaged ({key} is not a date).")
+        raise ArchiveError(_damaged(f"{key} is not a date"))
     return value
 
 
@@ -192,7 +205,7 @@ def _moment(text):
 
 def _quantity(value):
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ArchiveError("This archive's data is damaged (a quantity is not a whole number).")
+        raise ArchiveError(_damaged("a quantity is not a whole number"))
     return min(max(value, 1), MAX_QUANTITY)
 
 
@@ -200,15 +213,15 @@ def _image(zf, name, what):
     if name is None:
         return None
     if not isinstance(name, str):
-        raise ArchiveError(f"{what}: the photo is damaged.")
+        raise ArchiveError(_("%(what)s: the photo is damaged.") % {"what": what})
     try:
         info = zf.getinfo(name)
         if info.file_size > settings.GEAR_IMAGE_MAX_BYTES:
-            raise ArchiveError(f"{what}: the photo is too large.")
+            raise ArchiveError(_("%(what)s: the photo is too large.") % {"what": what})
         with zf.open(info) as f:
             raw = f.read(settings.GEAR_IMAGE_MAX_BYTES + 1)
     except (KeyError, zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError, zlib.error) as exc:
-        raise ArchiveError(f"{what}: the photo is missing or damaged.") from exc
+        raise ArchiveError(_("%(what)s: the photo is missing or damaged.") % {"what": what}) from exc
     try:
         return process_upload(ContentFile(raw, name="image"))
     except ValidationError as exc:
@@ -241,7 +254,7 @@ def import_(user, upload):
 def _gear_rows(data):
     for row in _list(data, "gear_items"):
         name, brand = _text(row, "name"), _text(row, "brand")
-        yield row, name, brand, f"Gear Item “{name[:60]}”"
+        yield row, name, brand, _("Gear Item “%(name)s”") % {"name": name[:60]}
 
 
 def _gear_key(name, brand):
@@ -269,8 +282,8 @@ def _save_photos(user, zf, data, photos):
 
 
 def _category(user, name, categories):
-    """The User's Category of this name, added if there is none; categories: theirs by folded name."""
-    key = folded(name)
+    """The User's Category of this name, added if there is none; categories: theirs by category_key."""
+    key = category_key(name)
     if key not in categories:
         last = user.categories.order_by("-position").first()
         categories[key] = user.categories.create(name=name[:80], position=last.position + 1 if last else 0)
@@ -279,7 +292,7 @@ def _category(user, name, categories):
 
 def _import(user, data, photos, used):
     result = Imported()
-    categories = _by_name(user.categories.all(), lambda c: folded(c.name))
+    categories = _by_name(user.categories.all(), lambda c: category_key(c.name))
     gear_items = _by_name(user.gear_items.order_by("name"), lambda i: _gear_key(i.name, i.brand))
     pack_lists = _by_name(user.pack_lists.all(), lambda p: folded(p.name))
     treks = {(folded(t.name), t.start_date) for t in user.treks.all()}
@@ -292,7 +305,7 @@ def _import(user, data, photos, used):
     replaces = {}  # Gear Items added here → the archive id of the Gear Item they replace
     for position, (row, name, brand, what) in enumerate(_gear_rows(data)):
         if not isinstance(row.get("id"), int) or isinstance(row.get("id"), bool):
-            raise ArchiveError(f"{what}: the archive's data is damaged (id).")
+            raise ArchiveError(_damaged("id", what))
         existing = gear_items.get(_gear_key(name, brand)) if name else None
         if existing:
             gear[row["id"]] = existing
@@ -301,7 +314,7 @@ def _import(user, data, photos, used):
         item = GearItem(
             owner=user, name=name, brand=brand, model=_text(row, "model"),
             status=_text(row, "status", GearItem.Status.OWNED),
-            category=_category(user, _text(row, "category") or "Misc", categories),
+            category=_category(user, _text(row, "category") or fallback_category_name(), categories),
             weight_grams=row.get("weight_grams", 0), quantity_owned=row.get("quantity_owned", 1),
             price=row.get("price"), purchase_date=_date(row, "purchase_date"),
             product_url=_text(row, "product_url"), notes=_text(row, "notes"),
@@ -312,7 +325,7 @@ def _import(user, data, photos, used):
         item = _checked(item, what, exclude=["image"])
         labels = row.get("labels", [])
         if not isinstance(labels, list) or not all(isinstance(n, str) for n in labels):
-            raise ArchiveError(f"{what}: the archive's data is damaged (labels).")
+            raise ArchiveError(_damaged("labels", what))
         names = dict.fromkeys(n for n in (normalise_label(t) for t in labels) if n)
         item.labels.set([Label.objects.get_or_create(owner=user, name=n)[0] for n in names])
         if created_at := _moment(row.get("created_at")):
@@ -330,14 +343,14 @@ def _import(user, data, photos, used):
 
     def entries(rows, what, model, **parent):
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
-            raise ArchiveError(f"{what}: the archive's data is damaged (entries).")
+            raise ArchiveError(_damaged("entries", what))
         for row in rows:
             ref = row.get("gear_item")
             if isinstance(ref, bool) or not isinstance(ref, int):
-                raise ArchiveError(f"{what}: the archive's data is damaged (gear_item).")
+                raise ArchiveError(_damaged("gear_item", what))
             item = gear.get(ref)
             if item is None:
-                raise ArchiveError(f"{what}: an Entry points to a Gear Item the archive does not have.")
+                raise ArchiveError(_("%(what)s: an Entry points to a Gear Item the archive does not have.") % {"what": what})
             fields = {"quantity": _quantity(row.get("quantity", 1)), "worn": row.get("worn", False),
                       "consumable": row.get("consumable", False)}
             if model is TrekEntry:
@@ -346,7 +359,7 @@ def _import(user, data, photos, used):
 
     for row in _list(data, "pack_lists"):
         name = _text(row, "name")
-        what = f"Pack List “{name[:60]}”"
+        what = _("Pack List “%(name)s”") % {"name": name[:60]}
         if name and folded(name) in pack_lists:
             result.kept += 1
             continue
@@ -360,7 +373,7 @@ def _import(user, data, photos, used):
 
     for row in _list(data, "treks"):
         name = _text(row, "name")
-        what = f"Trek “{name[:60]}”"
+        what = _("Trek “%(name)s”") % {"name": name[:60]}
         trek = Trek(owner=user, name=name, start_date=_date(row, "start_date"), end_date=_date(row, "end_date"),
                     distance_km=row.get("distance_km"), notes=_text(row, "notes"),
                     status=_text(row, "status", Trek.Status.PLANNED), done_at=None)

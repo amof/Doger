@@ -1,5 +1,5 @@
-<div class="snackbar" role="status">
+{% load i18n %}<div class="snackbar" role="status">
   <span class="snackbar-text">{{ text }}</span>
-  {% if undo or template %}<form class="snackbar-undo" method="post"{% if undo %} action="{{ undo }}"{% endif %}>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="snackbar-action">Undo</button></form>{% endif %}
-  <button type="button" class="snackbar-close" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  {% if undo or template %}<form class="snackbar-undo" method="post"{% if undo %} action="{{ undo }}"{% endif %}>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="snackbar-action">{% translate "Undo" %}</button></form>{% endif %}
+  <button type="button" class="snackbar-close" aria-label="{% translate "Dismiss" %}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>

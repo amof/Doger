@@ -1,11 +1,11 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en">
+{% load i18n static %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}<html lang="{{ LANGUAGE_CODE }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>{% block title %}{% endblock %} · shared with Doger</title>
+<title>{% block title %}{% endblock %} · {% translate "shared with Doger" %}</title>
 <link rel="icon" href="{% static 'doger/favicon.svg' %}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{% static 'doger/apple-touch-icon.png' %}">
 <link rel="stylesheet" href="{% static 'doger/doger.css' %}">
@@ -16,9 +16,9 @@
   <span class="brand" style="display:flex;align-items:center;gap:6px;font-weight:700;color:var(--text)">
     {% include "_logo.html" with width=15 height=20 %}Doger
   </span>
-  <span>· {% block kind %}shared{% endblock %} · read-only</span>
+  <span>· {% block kind %}{% translate "shared" %}{% endblock %} · {% translate "read-only" %}</span>
   <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
-    <nav class="segmented" aria-label="Units">
+    <nav class="segmented" aria-label="{% translate "Units" %}">
       <a href="?units=metric" aria-current="{% if units == 'metric' %}page{% else %}false{% endif %}">g</a><a href="?units=imperial" aria-current="{% if units == 'imperial' %}page{% else %}false{% endif %}">oz</a>
     </nav>
     {% include "_theme_switch.html" %}

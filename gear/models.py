@@ -1,14 +1,55 @@
+from functools import cache
+
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import translation
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext, pgettext_lazy
 
 from .images import image_path
 
+# The Categories every User starts with, stored in English. As long as a Category has one of these names, in any
+# of Doger's languages, it is shown in the language of the page; once renamed, as the User wrote it.
 DEFAULT_CATEGORIES = [
-    "Shelter", "Sleep System", "Pack", "Kitchen", "Water", "Clothing",
-    "Electronics", "First Aid & Hygiene", "Navigation & Tools", "Food", "Misc",
+    pgettext_lazy("Category", "Shelter"), pgettext_lazy("Category", "Sleep System"), pgettext_lazy("Category", "Pack"),
+    pgettext_lazy("Category", "Kitchen"), pgettext_lazy("Category", "Water"), pgettext_lazy("Category", "Clothing"),
+    pgettext_lazy("Category", "Electronics"), pgettext_lazy("Category", "First Aid & Hygiene"),
+    pgettext_lazy("Category", "Navigation & Tools"), pgettext_lazy("Category", "Food"), pgettext_lazy("Category", "Misc"),
 ]
+
+
+@cache
+def _default_names():
+    """Every language's name of each default Category → its place in DEFAULT_CATEGORIES."""
+    names = {}
+    for code, _language in settings.LANGUAGES:
+        with translation.override(code):
+            for place, name in enumerate(DEFAULT_CATEGORIES):
+                names.setdefault(str(name), place)
+    return names
+
+
+@cache
+def _folded_default_names():
+    return {folded(name): place for name, place in _default_names().items()}
+
+
+def category_key(name):
+    """Category names are the same when their keys are: case does not count, nor the language of a default one."""
+    return _folded_default_names().get(folded(name), folded(name))
+
+
+def fallback_category_name():
+    """The Category of imported gear that names none: "Misc", in the language in use."""
+    return pgettext("Category", "Misc")
+
+
+def fallback_category(categories):
+    """Among these, the default "Misc", else the first."""
+    misc = category_key("Misc")
+    return next((c for c in categories if category_key(c.name) == misc), None) or next(iter(categories), None)
 
 
 class Category(models.Model):
@@ -26,13 +67,16 @@ class Category(models.Model):
         ]
 
     def __str__(self):
-        return self.name
+        """The name to show: a default one in the language in use. name is the one stored."""
+        place = _default_names().get(self.name)
+        return self.name if place is None else str(DEFAULT_CATEGORIES[place])
 
     @classmethod
     def create_defaults(cls, owner):
-        cls.objects.bulk_create(
-            cls(owner=owner, name=name, position=i) for i, name in enumerate(DEFAULT_CATEGORIES)
-        )
+        with translation.override("en"):
+            cls.objects.bulk_create(
+                cls(owner=owner, name=str(name), position=i) for i, name in enumerate(DEFAULT_CATEGORIES)
+            )
 
 
 def folded(name):
@@ -69,9 +113,9 @@ class GearItem(models.Model):
     """A physical piece of equipment a User owns."""
 
     class Status(models.TextChoices):
-        OWNED = "owned", "Owned"
-        WISHLIST = "wishlist", "Wishlist"
-        RETIRED = "retired", "Retired"
+        OWNED = "owned", _("Owned")
+        WISHLIST = "wishlist", _("Wishlist")
+        RETIRED = "retired", _("Retired")
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="gear_items")
     # RESTRICT, not PROTECT: a Category holding Gear Items still cannot be deleted on its own,

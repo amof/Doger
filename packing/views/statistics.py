@@ -2,6 +2,7 @@
 
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from doger.params import int_param
@@ -39,7 +40,7 @@ def swap(request, pk, entry_pk):
     old = entry.gear_item
     entry.gear_item = lighter
     entry.save(update_fields=["gear_item"])
-    undo.snackbar(request, f"Swapped {old.name} for {lighter.name}.", token)
+    undo.snackbar(request, _("Swapped %(old)s for %(new)s.") % {"old": old.name, "new": lighter.name}, token)
     return redirect("packing:statistics", pk=pack_list.pk)
 
 
@@ -50,7 +51,7 @@ def remove(request, pk, entry_pk):
     entry = get_object_or_404(pack_list.entries.select_related("gear_item"), pk=entry_pk)
     token = undo.remember(request, undo.snapshot_entry(pack_list, entry))
     entry.delete()
-    undo.snackbar(request, f"Removed {entry.gear_item.name}.", token)
+    undo.snackbar(request, _("Removed %(name)s.") % {"name": entry.gear_item.name}, token)
     return redirect("packing:statistics", pk=pack_list.pk)
 
 
@@ -60,8 +61,8 @@ def add(request, pk):
     pack_list = _pack_list(request, pk)
     item = get_object_or_404(request.user.gear_items, pk=int_param(request.POST.get("gear_item")))
     if item.status == GearItem.Status.RETIRED:
-        return HttpResponseBadRequest("Retired Gear Items cannot be added.")
+        return HttpResponseBadRequest(_("Retired Gear Items cannot be added."))
     entry = pack_list.entries.create(gear_item=item)
     token = undo.remember(request, undo.snapshot_added(pack_list, entry))
-    undo.snackbar(request, f"Added {item.name}.", token)
+    undo.snackbar(request, _("Added %(name)s.") % {"name": item.name}, token)
     return redirect("packing:statistics", pk=pack_list.pk)

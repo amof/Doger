@@ -20,11 +20,15 @@ uv run pytest
 uv run ruff check
 ```
 
-The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked. Fixtures every app's tests use (`hiker`, `other`, `signed_in`, `make_item`) are in the root `conftest.py`, the fake authentik in `accounts/tests/conftest.py`: tests use them without importing them.
+One test checks the translations with GNU gettext (`xgettext`) and is skipped without it. The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked. Fixtures every app's tests use (`hiker`, `other`, `signed_in`, `make_item`) are in the root `conftest.py`, the fake authentik in `accounts/tests/conftest.py`: tests use them without importing them.
 
 ## Where code goes
 
 The apps follow [GLOSSARY.md](../GLOSSARY.md): `gear` (Gear Items, Categories, Labels), `packing` (Pack Lists, Treks, Entries, Share Links), `accounts` (Users, sign-in, Profile, Archive) and `instance` (setup, backup). Tools every app uses are in `doger/`: weights and money (`units.py`), the guarded URL fetcher (`fetch.py`) and the template tags. Each piece of logic lives in the app whose data it reads, and in every app HTTP code goes in `views/` (or `views.py` when small), forms in `forms.py` and routes in one `urls.py`.
+
+## Texts in several languages
+
+Every text a User sees goes through Django's translations: `{% translate %}` or `{% blocktranslate trimmed %}` in templates, `gettext` in Python, `t("…")` in `doger.js` with the same text listed in `doger/js_texts.py`. The tests fail when a text is missing from the catalogues in `locale/` or has no translation: [translations.md](translations.md) says how to update them. A number inside a `style` attribute needs `|unlocalize`, or French writes it with a comma.
 
 ## Keep transactions short
 

@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import pgettext_lazy
 
 
 class Shareable(models.Model):
@@ -88,8 +89,8 @@ class Trek(Shareable):
     """A dated outing with its own Entries, copied from a Pack List or started empty."""
 
     class Status(models.TextChoices):
-        PLANNED = "planned", "Planned"
-        DONE = "done", "Done"
+        PLANNED = "planned", pgettext_lazy("Trek", "Planned")
+        DONE = "done", pgettext_lazy("Trek", "Done")
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="treks")
     name = models.CharField(max_length=120)
