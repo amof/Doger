@@ -661,6 +661,15 @@ input[type=file]::file-selector-button {
   .data-row, .import-row { flex-wrap: wrap; }
 }
 
+/* Categories on phones: the name and Rename on one line, the count and the other buttons below. */
+@media (max-width: 640px) {
+  table.categories tr { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--border); }
+  table.categories th, table.categories td { border-bottom: 0; }
+  table.categories th:first-child, table.categories td:first-child { grid-column: 1 / -1; padding-bottom: 0; }
+  table.categories .add-row td { padding-bottom: 10px; }
+  table.categories th.r:nth-child(2), table.categories td.r:nth-child(2) { text-align: left; }
+}
+
 /* Profile Highlights: names read as text, like the rest of the tables; a long list folds away. */
 .profile-highlights a.item-name { text-decoration: none; }
 .profile-highlights a.item-name:hover { text-decoration: underline; color: var(--accent); }
