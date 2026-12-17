@@ -46,9 +46,9 @@
       <div class="list-actions-row">
         <a class="btn btn-sm" href="{% url 'packing:export' pack_list.pk %}" download title="{% translate "A CSV file LighterPack can import" %}">{% include "_icon.html" with name="export" %}{% translate "Export" %}</a>
         <form method="post" action="{% url 'packing:duplicate' pack_list.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% include "_icon.html" with name="copy" %}{% translate "Duplicate" %}</button></form>
-        <form method="post" action="{% url 'packing:delete' pack_list.pk %}" class="push">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger)">{% include "_icon.html" with name="trash" %}{% translate "Delete" %}</button></form>
       </div>
       <p class="muted small" style="margin:8px 0 0">{% translate "Export saves a CSV file LighterPack can import. Duplicate starts a copy you can change freely." %}</p>
+      <form method="post" action="{% url 'packing:delete' pack_list.pk %}" class="list-actions-delete">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger)">{% include "_icon.html" with name="trash" %}{% translate "Delete" %}</button></form>
     </section>
     {% endif %}
   </aside>

@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On phones, the Categories page no longer goes past the edge of the screen.
+- On phones, the Entries of a Pack List or a Trek no longer go past the edge of the screen: each one takes two lines, its name and weight, then its buttons.
+- The Export, Duplicate and Delete buttons of a Pack List stay aligned in the languages with longer words.
 - The username field of "Delete my account" looks like the other fields, in dark mode too.
 
 ## [0.2.0] - 2026-12-17
