@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images fetched for a Gear Item form that was never saved are deleted after a day, for every User, by Fetch details and by each backup; deleting a User deletes theirs at once.
 - Deleting a Gear Item forgets the Labels no Gear Item carries any more, as saving one already did, so they leave the inventory filter and the suggestions.
 - A backup that fails, on a full disk for example, deletes its unfinished file; what a killed backup leaves, its unfinished file and its copy of the database, is deleted by the next backup a day later.
+- The container no longer logs "Control server error: Permission denied: '/home/doger'" at every start: gunicorn's control socket, which Doger does not use, is off.
 
 ### Security
 

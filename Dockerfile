@@ -35,4 +35,6 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"]
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
-CMD ["gunicorn", "doger.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--access-logfile", "-", "--forwarded-allow-ips", "*"]
+# No control socket (gunicornc): Doger does not use it, and gunicorn would put it in a home folder the
+# container's user, whatever DOGER_UID is, does not have, logging an error at every start.
+CMD ["gunicorn", "doger.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--access-logfile", "-", "--forwarded-allow-ips", "*", "--no-control-socket"]
