@@ -91,3 +91,27 @@ def test_base_url_sets_allowed_hosts_csrf_origin_and_secure_cookies(tmp_path):
     assert settings["csrf"] == ["https://gear.example.org"]
     assert settings["secure_cookies"] is True
     assert settings["tz"] == "Europe/Brussels"
+
+
+def env_example():
+    """The settings .env.example sets, read the way Docker Compose reads an env_file."""
+    lines = (PROJECT_ROOT / ".env.example").read_text().splitlines()
+    pairs = (line.split("=", 1) for line in lines if line.strip() and not line.lstrip().startswith("#"))
+    return {key.strip(): value for key, value in pairs}
+
+
+def test_starts_with_env_example_once_the_secret_key_is_set(tmp_path):
+    # It once pre-filled the authentik discovery URL but not the client: Doger refused to start.
+    result = run_settings({**env_example(), "DOGER_SECRET_KEY": "x", "DOGER_DATA_DIR": str(tmp_path)},
+                          with_oidc=False)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_authentik_guide_named_in_messages_exists():
+    install = (PROJECT_ROOT / "docs" / "install.md").read_text()
+    settings_py = (PROJECT_ROOT / "doger" / "settings.py").read_text()
+
+    assert "## Connect authentik" in install
+    assert "docs/install.md, 'Connect authentik'" in settings_py
+    assert 'docs/install.md, "Connect authentik"' in (PROJECT_ROOT / ".env.example").read_text()

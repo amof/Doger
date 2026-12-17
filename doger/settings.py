@@ -69,7 +69,7 @@ _oidc = {
 OIDC_ENABLED = all(_oidc.values())
 if any(_oidc.values()) and not OIDC_ENABLED:
     _missing = ", ".join(name for name, value in _oidc.items() if not value)
-    raise ImproperlyConfigured(f"Incomplete authentik settings, missing: {_missing}. See README, 'Connect authentik'.")
+    raise ImproperlyConfigured(f"Incomplete authentik settings, missing: {_missing}. See docs/install.md, 'Connect authentik'.")
 
 AUTH_USER_MODEL = "accounts.User"
 
