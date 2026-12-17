@@ -27,12 +27,14 @@ def pack_list_statistics_page(request, pk):
 
 @require_POST
 def swap(request, pk, entry_pk):
-    """Ticket 31: put a Gear Item that replaces the Entry's Gear Item in its place, in this Pack List only."""
+    """Ticket 31: put a lighter Gear Item that replaces the Entry's Gear Item in its place, in this Pack List only."""
     pack_list = _pack_list(request, pk)
     entry = get_object_or_404(pack_list.entries.select_related("gear_item"), pk=entry_pk)
-    lighter = swap_candidates(pack_list, [entry.gear_item_id]).filter(pk=int_param(request.POST.get("gear_item"))).first()
+    lighter = (swap_candidates(pack_list, [entry.gear_item_id])
+               .filter(pk=int_param(request.POST.get("gear_item")), weight_grams__lt=entry.gear_item.weight_grams)
+               .first())
     if lighter is None:
-        raise Http404("Not a Gear Item that replaces this one.")
+        raise Http404("Not a lighter Gear Item that replaces this one.")
     token = undo.remember(request, undo.snapshot_swap(pack_list, entry))
     old = entry.gear_item
     entry.gear_item = lighter

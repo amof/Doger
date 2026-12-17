@@ -106,6 +106,19 @@ def test_only_a_gear_item_that_replaces_the_entry_can_be_swapped_in(signed_in, o
     assert entry.gear_item == tent
 
 
+@pytest.mark.parametrize("grams", [1800, 1200])
+def test_a_replacement_that_is_not_lighter_cannot_be_swapped_in(signed_in, pack_list, tent, make_item, grams):
+    # The page offers only lighter ones; a hand-made request once swapped in a heavier one.
+    heavier = make_item("Heavy tent", weight_grams=grams, replaces=tent)
+    entry = pack_list.entries.get()
+
+    response = signed_in.post(f"/lists/{pack_list.pk}/stats/swap/{entry.pk}/", {"gear_item": heavier.pk})
+
+    assert response.status_code == 404
+    entry.refresh_from_db()
+    assert entry.gear_item == tent
+
+
 def test_the_editor_button_counts_swaps_and_problems(signed_in, pack_list, tent, make_item):
     make_item("Tarp", weight_grams=300, replaces=tent)
     pack_list.entries.create(gear_item=make_item("Unweighed", "Misc", weight_grams=0))
