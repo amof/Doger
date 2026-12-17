@@ -104,6 +104,59 @@ def test_refuses_responses_over_the_size_cap(site):
         f.fetch(base + "/big", max_bytes=1000)
 
 
+def test_a_slow_name_lookup_is_given_up_on_in_time(monkeypatch):
+    import time
+
+    release = threading.Event()
+    def lookup(*args, **kwargs):
+        release.wait(5)
+        return []
+
+    monkeypatch.setattr(f.socket, "getaddrinfo", lookup)
+    started = time.monotonic()
+    try:
+        with pytest.raises(f.FetchError, match="too long"):
+            f.fetch("http://slow-dns.example/", max_bytes=1000, total_timeout=0.3)
+        assert time.monotonic() - started < 1.5
+    finally:
+        release.set()
+
+
+def test_a_deadline_already_past_fetches_nothing(monkeypatch):
+    import time
+
+    def lookup(*args, **kwargs):
+        raise AssertionError("looked up a name after the deadline")
+
+    monkeypatch.setattr(f.socket, "getaddrinfo", lookup)
+
+    with pytest.raises(f.FetchError, match="too long"):
+        f.fetch("http://x.example/", max_bytes=1000, deadline=time.monotonic() - 1)
+
+
+def test_only_a_few_fetches_run_at_once(site):
+    base, routes = site
+    routes["/tent"] = (200, {"Content-Type": "text/html"}, b"ok")
+    held = [f._slots.acquire(blocking=False) for _ in range(f.FETCHES_AT_ONCE)]
+    try:
+        assert all(held)
+        with pytest.raises(f.FetchError, match="try again in a moment"):
+            f.fetch(base + "/tent", max_bytes=1000)
+    finally:
+        for _ in held:
+            f._slots.release()
+
+
+def test_each_fetch_gives_its_slot_back(site):
+    base, routes = site
+    routes["/tent"] = (200, {"Content-Type": "text/html"}, b"ok")
+
+    for _ in range(f.FETCHES_AT_ONCE + 1):
+        assert f.fetch(base + "/tent", max_bytes=1000).body == b"ok"
+        with pytest.raises(f.FetchError, match="404"):
+            f.fetch(base + "/missing", max_bytes=1000)
+
+
 def test_reports_error_statuses(site):
     base, _ = site
 

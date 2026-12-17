@@ -2,7 +2,8 @@
 
 Refuses private, loopback, link-local and other non-public addresses, also
 after redirects, and connects to the address it checked (no DNS rebinding).
-Enforces a time limit on the whole fetch and a response size cap.
+Enforces a time limit on the whole fetch, name lookups included, and a response
+size cap, and runs only a few fetches at once.
 """
 
 import http.client
@@ -19,9 +20,13 @@ from doger.params import int_param
 
 USER_AGENT = "Mozilla/5.0 (compatible; Doger/1.0; self-hosted gear tracker)"
 MAX_REDIRECTS = 5
-# Seconds for the whole fetch, redirects included. The socket timeout alone only limits each read,
-# so a site sending one byte at a time could otherwise hold a server thread for hours.
+# Seconds for the whole fetch, redirects and name lookups included. The socket timeout alone only limits
+# each read, so a site sending one byte at a time could otherwise hold a server thread for hours.
 TOTAL_TIMEOUT = 20
+# Fetches running at once in one server process. gunicorn gives each process 4 threads (Dockerfile), so
+# Users fetching slow sites can never take all of them; a fetch past the limit is refused at once.
+FETCHES_AT_ONCE = 2
+_slots = threading.BoundedSemaphore(FETCHES_AT_ONCE)
 
 # NAT64 (RFC 6052): a gateway forwards these to the IPv4 address in their last 32 bits.
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
@@ -49,9 +54,29 @@ def is_public_ip(ip):
     return addr.is_global and not addr.is_multicast
 
 
-def _resolve(host, port):
+def _lookup(host, port, give_up):
+    """getaddrinfo, given up on at the deadline: it cannot be interrupted, so it runs in its own thread."""
+    found = {}
+
+    def run():
+        try:
+            found["infos"] = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except Exception as exc:  # handed to the waiting thread
+            found["error"] = exc
+
+    thread = threading.Thread(target=run, name="doger-lookup", daemon=True)
+    thread.start()
+    thread.join(max(give_up - time.monotonic(), 0))
+    if thread.is_alive():  # left to finish on its own; the system resolver's own timeout ends it
+        raise FetchError("The site took too long to answer.")
+    if "error" in found:
+        raise found["error"]
+    return found["infos"]
+
+
+def _resolve(host, port, give_up):
     try:
-        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        infos = _lookup(host, port, give_up)
     except (socket.gaierror, UnicodeError) as exc:  # UnicodeError: a name part longer than DNS allows
         raise FetchError(f"Could not find {host}.") from exc
     ips = list(dict.fromkeys(info[4][0] for info in infos))
@@ -103,8 +128,18 @@ class _PinnedHTTPSConnection(_Cuttable, http.client.HTTPSConnection):
         tls.do_handshake()
 
 
-def fetch(url, *, max_bytes, timeout=8, total_timeout=TOTAL_TIMEOUT, accept="*/*"):
-    give_up = time.monotonic() + total_timeout
+def fetch(url, *, max_bytes, timeout=8, total_timeout=TOTAL_TIMEOUT, deadline=None, accept="*/*"):
+    """Fetch url within total_timeout seconds, or by deadline (a time.monotonic() time) to share one limit."""
+    give_up = deadline if deadline is not None else time.monotonic() + total_timeout
+    if not _slots.acquire(blocking=False):
+        raise FetchError("Doger is busy fetching other pages; try again in a moment.")
+    try:
+        return _fetch(url, max_bytes, timeout, give_up, accept)
+    finally:
+        _slots.release()
+
+
+def _fetch(url, max_bytes, timeout, give_up, accept):
     for _ in range(MAX_REDIRECTS + 1):
         try:
             parts = urlsplit(url)
@@ -116,7 +151,9 @@ def fetch(url, *, max_bytes, timeout=8, total_timeout=TOTAL_TIMEOUT, accept="*/*
         if parts.username or parts.password:
             raise FetchError("Addresses with a user name or password are not fetched.")
         port = port or (443 if parts.scheme == "https" else 80)
-        ip = _resolve(parts.hostname, port)
+        if give_up <= time.monotonic():
+            raise FetchError("The site took too long to answer.")
+        ip = _resolve(parts.hostname, port, give_up)
         remaining = give_up - time.monotonic()
         if remaining <= 0:
             raise FetchError("The site took too long to answer.")

@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from . import units as u
 from .autofill import extract
-from .fetch import FetchError, fetch
+from .fetch import TOTAL_TIMEOUT, FetchError, fetch
 from .images import process_upload
 
 PAGE_MAX_BYTES = 3_000_000
@@ -37,10 +37,10 @@ def _forget_old_tmp_images(user):
             default_storage.delete(path)
 
 
-def _fetch_image(user, image_url):
+def _fetch_image(user, image_url, deadline):
     """Download, check and store the product image; return its token, or None."""
     try:
-        got = fetch(image_url, max_bytes=IMAGE_MAX_BYTES, accept="image/*")
+        got = fetch(image_url, max_bytes=IMAGE_MAX_BYTES, deadline=deadline, accept="image/*")
         if not got.content_type.startswith("image/"):
             return None
         content = process_upload(ContentFile(got.body, name="image"))
@@ -56,8 +56,10 @@ def autofill(request):
     url = request.POST.get("url", "").strip()
     if not url:
         return JsonResponse({"error": "Paste the address of a product page first."}, status=400)
+    # One time limit for the page and its image together, not one each.
+    deadline = time.monotonic() + TOTAL_TIMEOUT
     try:
-        page = fetch(url, max_bytes=PAGE_MAX_BYTES, accept="text/html,application/xhtml+xml")
+        page = fetch(url, max_bytes=PAGE_MAX_BYTES, deadline=deadline, accept="text/html,application/xhtml+xml")
     except FetchError as exc:
         return JsonResponse({"error": str(exc)}, status=422)
     if "html" not in page.content_type:
@@ -66,7 +68,7 @@ def autofill(request):
     found = extract(page.body.decode("utf-8", errors="replace"), page.url)
     user = request.user
     _forget_old_tmp_images(user)
-    token = _fetch_image(user, found["image_url"]) if found["image_url"] else None
+    token = _fetch_image(user, found["image_url"], deadline) if found["image_url"] else None
 
     notes = []
     price = found["price"]

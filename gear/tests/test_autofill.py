@@ -2,6 +2,7 @@
 
 import io
 import json
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from PIL import Image
 
 from gear import autofill_views
 from gear.autofill import extract
-from gear.fetch import Fetched, FetchError
+from gear.fetch import TOTAL_TIMEOUT, Fetched, FetchError
 
 PRODUCT = {
     "@context": "https://schema.org", "@type": "Product", "name": "Microlight Alpine Jacket",
@@ -140,6 +141,25 @@ def test_a_price_in_another_currency_is_left_out(signed_in, hiker, rab):
 
     assert "price" not in data["fields"]
     assert "EUR" in data["notes"][0]
+
+
+def test_the_page_and_its_image_share_one_time_limit(signed_in, rab, monkeypatch):
+    # Each fetch had its own 20 s: a slow page, then a slow image, held a server thread for 40 s.
+    deadlines = []
+    fake_fetch = autofill_views.fetch
+
+    def recording_fetch(url, **kwargs):
+        deadlines.append(kwargs.get("deadline"))
+        return fake_fetch(url, **kwargs)
+
+    monkeypatch.setattr(autofill_views, "fetch", recording_fetch)
+    started = time.monotonic()
+
+    data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
+
+    assert data["image_token"]
+    assert len(deadlines) == 2 and deadlines[0] == deadlines[1]
+    assert started + TOTAL_TIMEOUT <= deadlines[0] <= time.monotonic() + TOTAL_TIMEOUT
 
 
 def test_fetch_errors_are_reported(signed_in, web):
