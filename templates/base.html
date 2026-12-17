@@ -19,7 +19,7 @@
     Doger
   </a>
   <nav class="nav hide-sm" aria-label="{% translate "Main" %}">
-    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>{% translate "Gear" %}</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>{% translate "Pack Lists" context "navigation" %}</a>{% endblock %}{% endif %}
+    {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>{% translate "Gear" %}</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>{% translate "Lists & Treks" context "navigation" %}</a>{% endblock %}{% endif %}
   </nav>
   {% if user.is_authenticated %}
   {# The Trek at hand, one tap from every page; the Pack Lists page shows it larger. #}

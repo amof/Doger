@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Doger\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 09:17+0000\n"
+"POT-Creation-Date: 2026-12-18 09:26+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1684,9 +1684,10 @@ msgstr "Ohne Packliste"
 msgid "Stayed in the pack the whole time"
 msgstr "Blieb die ganze Zeit im Rucksack"
 
-#: packing/templates/packing/edit.html packing/templates/packing/import_source.html packing/templates/packing/index.html packing/templates/packing/trek.html packing/templates/packing/treks.html
-msgid "Pack Lists"
-msgstr "Packlisten"
+#: packing/templates/packing/edit.html packing/templates/packing/import_source.html packing/templates/packing/trek.html packing/templates/packing/treks.html templates/_tabbar.html templates/base.html
+msgctxt "navigation"
+msgid "Lists & Treks"
+msgstr "Listen & Touren"
 
 #: packing/templates/packing/edit.html packing/templates/packing/trek.html
 msgid "Edit"
@@ -1848,6 +1849,10 @@ msgstr "Eine neue Liste aus dieser Tour"
 #: packing/templates/packing/index.html
 msgid "Put there"
 msgstr "Zuordnen"
+
+#: packing/templates/packing/index.html
+msgid "Pack Lists"
+msgstr "Packlisten"
 
 #: packing/templates/packing/index.html
 msgid "New list"
@@ -2138,11 +2143,6 @@ msgstr "Schließen"
 #: templates/_tabbar.html templates/base.html
 msgid "Main"
 msgstr "Hauptnavigation"
-
-#: templates/_tabbar.html templates/base.html
-msgctxt "navigation"
-msgid "Pack Lists"
-msgstr "Packlisten"
 
 #: templates/_theme_switch.html
 msgctxt "theme"

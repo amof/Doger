@@ -4,7 +4,7 @@
 {% block content %}{# the journal. Read-only: Treks are planned from their Pack List. #}
 <div class="page-head">
   <div class="grow">
-    <a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Pack Lists" %}</a>
+    <a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Lists & Treks" context "navigation" %}</a>
     <h1 style="margin-top:4px">{% translate "All Treks" %}</h1>
     <p class="muted">{% if item %}{% blocktranslate trimmed count counter=count with name=item.name %}{{ counter }} Trek with {{ name }}{% plural %}{{ counter }} Treks with {{ name }}{% endblocktranslate %}{% else %}{% blocktranslate trimmed count counter=count %}{{ counter }} Trek{% plural %}{{ counter }} Treks{% endblocktranslate %}{% endif %}</p>
   </div>

@@ -4,7 +4,7 @@
 {% block content %}{# the page of a Pack List (edit.html), for one time it was taken out. #}
 <div class="page-head">
   <div class="grow">
-    <a href="{% if trek.source_pack_list %}{% url 'packing:edit' trek.source_pack_list.pk %}{% else %}{% url 'packing:index' %}{% endif %}" class="muted small" style="text-decoration:none">← {% if trek.source_pack_list %}{{ trek.source_pack_list.name }}{% else %}{% translate "Pack Lists" %}{% endif %}</a>
+    <a href="{% if trek.source_pack_list %}{% url 'packing:edit' trek.source_pack_list.pk %}{% else %}{% url 'packing:index' %}{% endif %}" class="muted small" style="text-decoration:none">← {% if trek.source_pack_list %}{{ trek.source_pack_list.name }}{% else %}{% translate "Lists & Treks" context "navigation" %}{% endif %}</a>
     <details class="title-edit"{% if form.errors %} open{% endif %}>
       <summary><h1 style="margin-top:4px;display:inline">{{ trek.name }}</h1> {% if mode == "edit" %}<span class="badge badge-warn">{% translate "To mark Done" %}</span>{% else %}<span class="badge {% if trek.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ trek.get_status_display }}</span>{% endif %} <span class="muted small">{% translate "Edit" %}</span></summary>
       <form method="post" class="card card-pad" style="display:grid;gap:12px;margin-top:8px;max-width:560px">
