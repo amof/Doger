@@ -3,8 +3,7 @@
 {% block title %}Profile{% endblock %}
 {% block content %}
 <div class="page-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">Your gear and Treks in numbers, and how Doger shows you weights and prices.</p></div>
-  {# The top bar's Sign out is hidden on phones. #}
-  <form class="show-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">Sign out</button></form>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">{% include "_icon.html" with name="sign-out" %}Sign out</button></form>
 </div>
 
 {% with inv=stats.inventory act=stats.activity %}
@@ -84,14 +83,21 @@
 <div class="profile-settings">
   <div>
     <p class="section-title">Preferences</p>
-    <form class="card" method="post">
-      {% csrf_token %}
-      <div class="card-pad"><p class="muted small" style="margin:0 0 12px">Weights are always stored in grams.</p><div class="fields">
-        {% include "gear/_field.html" with field=form.units span=3 %}
-        {% include "gear/_field.html" with field=form.currency span=3 %}
-      </div></div>
-      <div class="form-actions"><button type="submit" class="btn btn-primary">Save preferences</button></div>
-    </form>
+    <section class="card">
+      <div class="card-pad">
+        <p class="item-name">Theme</p>
+        <p class="muted small">Changes at once, in this browser only.</p>
+        {% include "_theme_switch.html" with labels=True %}
+      </div>
+      <form class="preferences-form" method="post" style="border-top:1px solid var(--border)">
+        {% csrf_token %}
+        <div class="card-pad"><p class="item-name">Units and currency</p><p class="muted small">Weights are always stored in grams.</p><div class="fields">
+          {% include "gear/_field.html" with field=form.units span=3 %}
+          {% include "gear/_field.html" with field=form.currency span=3 %}
+        </div></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save preferences</button></div>
+      </form>
+    </section>
   </div>
   <div>
     <p class="section-title">Your data</p>

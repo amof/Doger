@@ -20,13 +20,9 @@
   <nav class="nav hide-sm" aria-label="Main">
     {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>Gear</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>Pack Lists</a><a href="{% url 'packing:treks' %}"{% if nav == "treks" %} aria-current="page"{% endif %}>Treks</a>{% endblock %}{% endif %}
   </nav>
-  <div class="topbar-right">
-    <button class="btn btn-ghost btn-icon" type="button" data-theme-toggle aria-label="Toggle theme">◐</button>
-    {% if user.is_authenticated %}
-    <a class="avatar hide-sm" href="{% url 'accounts:profile' %}" title="{{ user }} · Profile" aria-label="Signed in as {{ user }}, Profile" style="text-decoration:none">{{ user|stringformat:"s"|make_list|first|upper }}</a>
-    <form class="hide-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
-    {% endif %}
-  </div>
+  {% if user.is_authenticated %}
+  <a class="user-link hide-sm" href="{% url 'accounts:profile' %}" title="{{ user }} · Profile" aria-label="Signed in as {{ user }}, Profile"{% if nav == "profile" %} aria-current="page"{% endif %}><span class="avatar" aria-hidden="true">{{ user|stringformat:"s"|make_list|first|upper }}</span><span class="user-name">{{ user }}</span></a>
+  {% endif %}
 </header>
 <main class="page">
 {% for message in messages %}{% if message.level >= 30 %}<div class="messages"><div class="message message-{{ message.level_tag }}" role="alert">{{ message }}</div></div>{% endif %}{% endfor %}

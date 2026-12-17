@@ -21,7 +21,7 @@
     <nav class="segmented" aria-label="Units">
       <a href="?units=metric" aria-current="{% if units == 'metric' %}page{% else %}false{% endif %}">g</a><a href="?units=imperial" aria-current="{% if units == 'imperial' %}page{% else %}false{% endif %}">oz</a>
     </nav>
-    <button class="btn btn-ghost btn-icon" type="button" data-theme-toggle aria-label="Toggle theme">◐</button>
+    {% include "_theme_switch.html" %}
   </span>
 </div>
 <main class="page" style="padding-top:8px">

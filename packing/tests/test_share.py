@@ -41,6 +41,10 @@ def test_anyone_can_open_it_without_signing_in(client, shared):
     assert "Base Weight by Category" in html
 
 
+def test_visitors_without_a_profile_can_choose_the_theme_there(client, shared):
+    assert "data-theme-switch" in client.get(f"/s/{shared.share_token}/").content.decode()
+
+
 def test_it_never_shows_prices_notes_labels_or_the_owner(client, shared):
     html = client.get(f"/s/{shared.share_token}/").content.decode()
 

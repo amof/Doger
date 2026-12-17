@@ -1,4 +1,4 @@
-// Doger: theme toggle (system → light → dark), remembered in this browser.
+// Doger: theme switch (light, dark or the device's setting), remembered in this browser.
 (function () {
   const root = document.documentElement;
   const KEY = "doger-theme";
@@ -11,15 +11,13 @@
   apply(read());
 
   document.addEventListener("DOMContentLoaded", () => {
-    const btn = document.querySelector("[data-theme-toggle]");
-    if (!btn) return;
-    const label = () => { btn.title = "Theme: " + read(); };
-    label();
-    btn.addEventListener("click", () => {
-      const order = ["system", "light", "dark"];
-      const next = order[(order.indexOf(read()) + 1) % order.length];
-      write(next); apply(next); label();
-    });
+    const buttons = document.querySelectorAll("[data-theme-switch] [data-theme-value]");
+    const mark = (theme) => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeValue === theme)));
+    mark(read());
+    buttons.forEach((b) => b.addEventListener("click", () => {
+      const theme = b.dataset.themeValue;
+      write(theme); apply(theme); mark(theme);
+    }));
   });
 })();
 

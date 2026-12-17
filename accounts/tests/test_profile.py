@@ -1,6 +1,7 @@
 """Ticket 21: the Profile — statistics and preferences."""
 
 import datetime
+import re
 from decimal import Decimal
 
 import pytest
@@ -80,6 +81,13 @@ def test_the_profile_page_shows_statistics_preferences_and_version(signed_in, hi
     assert "<title>Profile · Doger</title>" in page
     assert "Owned Gear Items" in page and "X-Mid 1" in page and "Save preferences" in page
     assert "Usage is counted on Done Treks only" in page
+
+
+def test_the_theme_is_chosen_on_the_profile_only(signed_in):
+    themes = re.compile(r'data-theme-value="(.*?)"')
+
+    assert themes.findall(signed_in.get("/auth/me/").content.decode()) == ["light", "dark", "system"]
+    assert themes.findall(signed_in.get("/").content.decode()) == []
 
 
 def test_an_empty_profile_still_shows(signed_in):

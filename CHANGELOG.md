@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The theme is now chosen on the Profile, with the other preferences: light, dark or same as the device. Shared pages, which have no Profile, get a switch with three icons that shows which one is in use.
+- Sign out is on the Profile on every screen size, as it was on phones.
+- The top bar shows your name next to your initial, with more contrast; both lead to the Profile.
+
 ### Fixed
 
 - The username field of "Delete my account" looks like the other fields, in dark mode too.

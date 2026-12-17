@@ -1,0 +1,5 @@
+{# Light, dark or the device's own setting; with labels=True, icons and text. doger.js marks the one in use and remembers it in this browser. #}<div class="segmented theme-switch" role="group" aria-label="Theme" data-theme-switch>
+  <button type="button" data-theme-value="light" aria-pressed="false"{% if not labels %} aria-label="Light" title="Light theme"{% endif %}>{% include "_icon.html" with name="sun" %}{% if labels %}Light{% endif %}</button>
+  <button type="button" data-theme-value="dark" aria-pressed="false"{% if not labels %} aria-label="Dark" title="Dark theme"{% endif %}>{% include "_icon.html" with name="moon" %}{% if labels %}Dark{% endif %}</button>
+  <button type="button" data-theme-value="system" aria-pressed="false"{% if not labels %} aria-label="Same as this device" title="Same theme as this device"{% endif %}>{% include "_icon.html" with name="device" %}{% if labels %}Same as this device{% endif %}</button>
+</div>

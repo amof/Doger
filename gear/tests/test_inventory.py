@@ -13,7 +13,6 @@ def test_empty_gear_page_renders_in_the_doger_look(client, django_user_model):
     assert "<h1>Gear</h1>" in html
     assert "No Gear Items yet" in html
     assert "doger/doger.css" in html
-    assert "data-theme-toggle" in html
     assert 'aria-current="page"' in html
 
 
