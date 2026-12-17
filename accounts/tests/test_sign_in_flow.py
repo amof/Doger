@@ -100,7 +100,7 @@ def test_sign_out_needs_post(client, django_user_model):
 
 
 @pytest.mark.django_db
-def test_top_bar_shows_the_user_and_leads_to_the_profile(client, provider):
+def test_top_bar_shows_the_user_and_a_sign_out_button(client, provider):
     client.get("/auth/authentik/")
     client.get("/auth/callback/?code=c&state=s")
 
@@ -109,6 +109,7 @@ def test_top_bar_shows_the_user_and_leads_to_the_profile(client, provider):
     top_bar = html[html.index('<header class="topbar"'):html.index("</header>")]
     assert "Signed in as Julien D." in top_bar
     assert 'href="/auth/me/"' in top_bar
+    assert 'action="/auth/logout/"' in top_bar
 
 
 @pytest.mark.django_db

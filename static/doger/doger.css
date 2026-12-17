@@ -133,18 +133,25 @@ h2 { font-size: 15px; font-weight: 600; }
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); }
 .nav a[aria-current="page"] { background: var(--accent-weak); color: var(--accent); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .avatar {
   flex: none; width: 28px; height: 28px; border-radius: 50%;
   display: grid; place-items: center;
   background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13px;
 }
 .user-link {
-  margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 3px; border-radius: 999px;
+  display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 3px; border-radius: 999px;
   color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none;
 }
 .user-link:hover { background: var(--surface-2); }
 .user-link[aria-current="page"] { background: var(--accent-weak); color: var(--accent); }
 .user-name { max-width: 160px; padding-left: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Narrow windows: the picture alone, the name is its tooltip. */
+@media (max-width: 860px) {
+  .user-link { padding: 3px; }
+  .user-name { display: none; }
+}
 
 /* ---------- layout ---------- */
 .page { max-width: 1180px; margin: 0 auto; padding: 24px; }
@@ -621,6 +628,7 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
 
 
 /* ---------- profile ---------- */
+.show-sm { display: none; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile .hint a { color: inherit; }
 table.gear.years th.r, table.gear.years td.r { width: 140px; }
@@ -648,6 +656,7 @@ input[type=file]::file-selector-button {
   .highlights-waiting { grid-column: auto; }
 }
 @media (max-width: 640px) {
+  .show-sm { display: block; }
   .profile-settings .theme-switch .ico { display: none; }  /* leaves room for the three labels */
   .data-row, .import-row { flex-wrap: wrap; }
 }
