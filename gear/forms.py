@@ -124,6 +124,5 @@ class GearItemForm(forms.ModelForm):
             item.image.storage.delete(fetched_name)
         labels = [Label.objects.get_or_create(owner=self.owner, name=n)[0] for n in self.cleaned_data["labels_text"]]
         item.labels.set(labels)
-        # Labels no Gear Item carries any more disappear from suggestions and filters.
-        self.owner.labels.filter(gear_items=None).delete()
+        Label.forget_unused(self.owner)
         return item

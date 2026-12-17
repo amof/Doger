@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Doger refuses to start with a `DOGER_DEFAULT_CURRENCY` Users cannot choose, such as `JPY`, instead of giving new Users a currency their Profile could not save.
 - A Swap puts only a lighter Gear Item in a Pack List, as the statistics page offers, even from a hand-made request.
 - Images fetched for a Gear Item form that was never saved are deleted after a day, for every User, by Fetch details and by each backup; deleting a User deletes theirs at once.
+- Deleting a Gear Item forgets the Labels no Gear Item carries any more, as saving one already did, so they leave the inventory filter and the suggestions.
 
 ## [0.1.0] - 2026-12-16
 

@@ -6,7 +6,7 @@ from django.urls import reverse
 from doger.params import int_param
 
 from .forms import GearItemForm
-from .models import GearItem
+from .models import GearItem, Label
 from .usage import done_treks_summary, usage_by_gear_item, was_on_a_done_trek
 
 
@@ -111,6 +111,7 @@ def item_delete(request, pk):
     if request.method == "POST":
         name = item.name
         item.delete()
+        Label.forget_unused(request.user)
         messages.success(request, f"Deleted {name}.")
         return redirect("gear:inventory")
     return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item})

@@ -89,3 +89,16 @@ def test_suggestions_and_filter_only_offer_the_users_labels(signed_in, hiker, ot
 
     assert [lb.name for lb in signed_in.get("/gear/new/").context["known_labels"]] == ["winter"]
     assert [lb.name for lb in signed_in.get("/").context["labels"]] == ["winter"]
+
+
+def test_deleting_a_gear_item_forgets_labels_no_gear_item_carries_any_more(signed_in, hiker, make_item):
+    # Saving a Gear Item forgot them, deleting one did not: they stayed in the filter and the suggestions.
+    winter, rain = Label.objects.create(owner=hiker, name="winter"), Label.objects.create(owner=hiker, name="rain")
+    tent = make_item("Tent")
+    tent.labels.set([winter, rain])
+    make_item("Jacket", "Clothing").labels.set([rain])
+
+    response = signed_in.post(f"/gear/{tent.pk}/delete/")
+
+    assert response.status_code == 302
+    assert sorted(hiker.labels.values_list("name", flat=True)) == ["rain"]

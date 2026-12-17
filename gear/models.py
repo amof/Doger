@@ -53,6 +53,11 @@ class Label(models.Model):
     def __str__(self):
         return self.name
 
+    @classmethod
+    def forget_unused(cls, owner):
+        """Labels no Gear Item carries any more disappear from suggestions and filters."""
+        cls.objects.filter(owner=owner, gear_items=None).delete()
+
 
 class GearItem(models.Model):
     """A physical piece of equipment a User owns."""
