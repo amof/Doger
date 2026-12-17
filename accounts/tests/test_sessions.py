@@ -110,3 +110,16 @@ def test_an_htmx_request_from_another_site_comes_back_to_the_inventory(via_authe
     response = via_authentik.post("/lists/1/entries/", HTTP_HX_REQUEST="true", HTTP_HX_CURRENT_URL="https://evil.example/x")
 
     assert response["HX-Redirect"] == "/auth/authentik/?next=/"
+
+
+def test_an_htmx_request_without_a_session_loads_the_sign_in_page_whole(client):
+    # It got the redirect to the sign-in page, and swapped that page into the editor.
+    response = client.post("/lists/1/entries/2/", HTTP_HX_REQUEST="true", HTTP_HX_CURRENT_URL="http://testserver/lists/1/")
+
+    assert response.status_code == 200 and response["HX-Redirect"] == "/auth/login/?next=/lists/1/"
+
+
+def test_a_page_without_a_session_still_redirects_to_sign_in(client):
+    response = client.get("/lists/1/")
+
+    assert response.status_code == 302 and response.url == "/auth/login/?next=/lists/1/"

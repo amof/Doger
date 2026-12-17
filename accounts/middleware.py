@@ -1,8 +1,10 @@
 from urllib.parse import quote, urlsplit
 
 from django.contrib.auth import logout
+from django.contrib.auth import middleware as auth_middleware
+from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, resolve_url
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -25,22 +27,39 @@ class AuthentikRecheckMiddleware:
         if (not request.user.is_authenticated or request.path in {reverse(n) for n in _SIGN_IN_AND_OUT}
                 or not oidc.needs_recheck(request)):
             return self.get_response(request)
-        back = self._page(request)
+        back = page_to_come_back_to(request)
         logout(request)
-        target = f"{reverse('accounts:oidc_start')}?next={quote(back, safe='/')}"
-        if request.headers.get("HX-Request"):  # reload the whole page rather than swap a part of it
-            response = HttpResponse()
-            response["HX-Redirect"] = target
-            return response
-        return redirect(target)
+        return whole_page_redirect(request, f"{reverse('accounts:oidc_start')}?next={quote(back, safe='/')}")
 
-    @staticmethod
-    def _page(request):
-        """The page to come back to: this one, or for htmx and form posts the page they were sent from."""
-        if request.method == "GET" and not request.headers.get("HX-Request"):
-            return request.get_full_path()
-        url = request.headers.get("HX-Current-URL") or request.headers.get("Referer") or ""
-        if not url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}):
-            return "/"
-        parts = urlsplit(url)
-        return (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+
+class LoginRequiredMiddleware(auth_middleware.LoginRequiredMiddleware):
+    """Django's, except that an htmx request loads the sign-in page whole, then comes back to its page:
+    following the redirect itself, htmx swapped the sign-in page into the part of the page it was changing.
+    """
+
+    def handle_no_permission(self, request, view_func):
+        if not request.headers.get("HX-Request"):
+            return super().handle_no_permission(request, view_func)
+        login = redirect_to_login(page_to_come_back_to(request), resolve_url(self.get_login_url(view_func)),
+                                  self.get_redirect_field_name(view_func))
+        return whole_page_redirect(request, login.url)
+
+
+def page_to_come_back_to(request):
+    """This page, or for htmx and form posts the page they were sent from."""
+    if request.method == "GET" and not request.headers.get("HX-Request"):
+        return request.get_full_path()
+    url = request.headers.get("HX-Current-URL") or request.headers.get("Referer") or ""
+    if not url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}):
+        return "/"
+    parts = urlsplit(url)
+    return (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+
+
+def whole_page_redirect(request, url):
+    """A redirect; to htmx, one it follows by loading the whole page rather than swapping it into a part."""
+    if not request.headers.get("HX-Request"):
+        return redirect(url)
+    response = HttpResponse()
+    response["HX-Redirect"] = url
+    return response
