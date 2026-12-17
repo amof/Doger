@@ -27,7 +27,7 @@ Keep `transaction.atomic()` blocks short: no image processing, password hashing 
 
 ## Continuous integration and releases
 
-GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs the tests on every push to `main` and every pull request. Nothing is published automatically: the image `ghcr.io/amof/doger` is published only when you release a version tag by hand.
+GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs the tests on every push to `main` and every pull request. Every week, [Dependabot](../.github/dependabot.yml) opens a pull request for each ecosystem with updates (Python packages, GitHub Actions, the Docker base images), which CI tests, and the [Audit workflow](../.github/workflows/audit.yml) looks the locked Python packages up in the vulnerability databases: it fails as soon as one has a known vulnerability, also on pull requests that change `uv.lock`. Nothing is published automatically: the image `ghcr.io/amof/doger` is published only when you release a version tag by hand.
 
 To release, set the new version in `pyproject.toml`, move the changes under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md) to a new version heading, write the release notes in `docs/releases/v<version>.md` (see [v0.1.0](releases/v0.1.0.md)), commit, then tag that commit and push the tag:
 
