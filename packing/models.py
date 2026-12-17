@@ -62,6 +62,9 @@ class EntryBase(models.Model):
     class Meta:
         abstract = True
 
+    def __str__(self):
+        return f"{self.quantity} × {self.gear_item}"
+
     @property
     def is_base(self):
         return not self.worn and not self.consumable

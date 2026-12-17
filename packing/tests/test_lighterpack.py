@@ -33,7 +33,7 @@ def test_parses_lighterpack_csv_converting_units():
     assert rows[5].consumable and rows[3].price == "35.5" and rows[0].original == "28 ounce"
 
 
-@pytest.mark.parametrize("bad", [b"name,weight\nx,1\n", b"", "Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable\nx,y,,1,3,stone,,,,\n".encode()])
+@pytest.mark.parametrize("bad", [b"name,weight\nx,1\n", b"", b"Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable\nx,y,,1,3,stone,,,,\n"])
 def test_refuses_files_that_are_not_lighterpack_lists(bad):
     with pytest.raises(lp.ImportError_):
         lp.parse(bad)

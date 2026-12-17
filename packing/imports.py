@@ -67,7 +67,7 @@ def _review_context(request, data):
         next(c for c in lp_categories if c["name"] == r["category"])["count"] += 1
     items = list(user.gear_items.exclude(status=GearItem.Status.RETIRED))
     review = []
-    for i, (row, (exact, similar)) in enumerate(zip(rows, lp.match(rows, items))):
+    for i, (row, (exact, similar)) in enumerate(zip(rows, lp.match(rows, items), strict=True)):
         review.append({
             "i": i, "row": row, "exact": exact, "similar": similar,
             "default": f"link:{exact.pk}" if exact else "new",

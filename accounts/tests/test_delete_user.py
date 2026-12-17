@@ -6,7 +6,6 @@ import pytest
 from django.db.models import RestrictedError
 
 from gear.models import Category, GearItem
-from gear.tests.conftest import hiker, make_item, other  # noqa: F401
 from packing.models import PackList, Trek
 
 pytestmark = pytest.mark.django_db

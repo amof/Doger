@@ -6,6 +6,7 @@ Enforces a time limit on the whole fetch, name lookups included, and a response
 size cap, and runs only a few fetches at once.
 """
 
+import contextlib
 import http.client
 import ipaddress
 import re
@@ -94,11 +95,9 @@ class _Cuttable:
     def cut(self):
         self.cut_off = True
         if self._live is not None:
-            try:
-                # The plain socket's shutdown, also for TLS: it wakes up a blocked read at once.
+            # The plain socket's shutdown, also for TLS: it wakes up a blocked read at once.
+            with contextlib.suppress(OSError):
                 socket.socket.shutdown(self._live, socket.SHUT_RDWR)
-            except OSError:
-                pass
 
     def _connected(self, sock):
         self._live = sock

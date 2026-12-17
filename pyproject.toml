@@ -17,9 +17,20 @@ dependencies = [
 dev = [
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
+    "ruff>=0.17.8",
 ]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "doger.test_settings"
 python_files = ["tests.py", "test_*.py"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Pyflakes, likely bugs, simpler code, current Python syntax and Django's own pitfalls.
+select = ["F", "B", "SIM", "UP", "DJ"]
+# Settings in upper case read as constants to it, so `settings.GIT_TAG == f"v{number()}"` passes for a
+# "Yoda condition".
+ignore = ["SIM300"]

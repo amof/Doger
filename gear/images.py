@@ -1,5 +1,6 @@
 """Ticket 08: Gear Item images, checked, resized and stored by Doger under /data."""
 
+import contextlib
 import io
 import time
 import uuid
@@ -90,10 +91,8 @@ def forget_tmp_images_of(user_pk):
     folder = f"{TMP_DIR}/{user_pk}"
     for name in _listdir(folder)[1]:
         default_storage.delete(f"{folder}/{name}")
-    try:
+    with contextlib.suppress(OSError):  # a file arrived meanwhile: the next clean-up removes it
         default_storage.delete(folder)
-    except OSError:  # a file arrived meanwhile: the next clean-up removes it
-        pass
 
 
 def process_upload(uploaded):

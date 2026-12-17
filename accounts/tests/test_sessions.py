@@ -7,7 +7,6 @@ import pytest
 from requests import RequestException
 
 from accounts import oidc
-from accounts.tests.test_sign_in_flow import ID_CLAIMS, provider  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -15,9 +14,9 @@ END_SESSION = "https://auth.example.org/application/o/doger/end-session/"
 
 
 @pytest.fixture
-def via_authentik(client, provider):  # noqa: F811
+def via_authentik(client, provider, id_claims):
     provider.authorize_access_token.return_value = {"access_token": "t", "id_token": "the.id.token",
-                                                    "userinfo": dict(ID_CLAIMS)}
+                                                    "userinfo": id_claims}
     provider.load_server_metadata.return_value = {"end_session_endpoint": END_SESSION}
     client.get("/auth/authentik/")
     client.get("/auth/callback/?code=c&state=s")
@@ -55,9 +54,9 @@ def test_an_htmx_request_after_12_hours_reloads_the_whole_page_through_authentik
     assert response.status_code == 200 and response["HX-Redirect"] == "/auth/authentik/?next=/lists/1/"
 
 
-def test_a_session_from_before_this_check_is_checked_at_once(client, django_user_model):
-    client.force_login(django_user_model.objects.create(username="julien", oidc_issuer=ID_CLAIMS["iss"],
-                                                        oidc_subject=ID_CLAIMS["sub"]))
+def test_a_session_from_before_this_check_is_checked_at_once(client, django_user_model, id_claims):
+    client.force_login(django_user_model.objects.create(username="julien", oidc_issuer=id_claims["iss"],
+                                                        oidc_subject=id_claims["sub"]))
 
     assert client.get("/").url == "/auth/authentik/?next=/"
 
@@ -84,7 +83,7 @@ def test_signing_out_offers_to_sign_out_of_authentik_too(via_authentik):
 
 
 @pytest.mark.parametrize("metadata", [{}, RequestException("down")])
-def test_without_an_end_session_endpoint_signing_out_still_works(via_authentik, provider, metadata):  # noqa: F811
+def test_without_an_end_session_endpoint_signing_out_still_works(via_authentik, provider, metadata):
     if isinstance(metadata, Exception):
         provider.load_server_metadata.side_effect = metadata
     else:
@@ -96,7 +95,7 @@ def test_without_an_end_session_endpoint_signing_out_still_works(via_authentik, 
     assert "_auth_user_id" not in via_authentik.session
 
 
-def test_the_local_admin_signs_out_of_doger_only(client, django_user_model, provider):  # noqa: F811
+def test_the_local_admin_signs_out_of_doger_only(client, django_user_model, provider):
     provider.load_server_metadata.return_value = {"end_session_endpoint": END_SESSION}
     client.force_login(django_user_model.objects.create_superuser("admin", password="pw-for-the-test"))
 

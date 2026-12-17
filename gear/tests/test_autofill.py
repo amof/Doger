@@ -5,7 +5,6 @@ import json
 import os
 import time
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 from django.core.files.storage import default_storage

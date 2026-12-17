@@ -19,8 +19,7 @@ from doger.middleware import RequestSizeLimitMiddleware
 from gear.images import process_upload
 from gear.models import GearItem, Label
 from gear.tests.test_images import DAMAGED_PNG
-from gear.tests.conftest import hiker, make_item, other, signed_in  # noqa: F401
-from packing.models import PackList, Trek
+from packing.models import Trek
 
 pytestmark = pytest.mark.django_db
 D = datetime.date

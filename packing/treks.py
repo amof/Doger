@@ -110,11 +110,10 @@ def trek_detail(request, pk):
         # Dates, distance and Entries are history now; only name and notes stay editable.
         for name in ("start_date", "end_date", "distance_km"):
             form.fields[name].disabled = True
-    if request.method == "POST":
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Saved.")
-            return redirect("packing:trek", pk=pk)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Saved.")
+        return redirect("packing:trek", pk=pk)
     context = _checklist_context(request, trek)
     context["form"] = form
     if trek.is_done:

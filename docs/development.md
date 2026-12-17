@@ -13,13 +13,14 @@ uv run python manage.py setup_code   # the code for the setup page
 uv run python manage.py runserver
 ```
 
-Run the tests:
+Run the tests, and the linter CI also runs:
 
 ```sh
 uv run pytest
+uv run ruff check
 ```
 
-The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked.
+The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked. Fixtures every app's tests use (`hiker`, `other`, `signed_in`, `make_item`) are in the root `conftest.py`, the fake authentik in `accounts/tests/conftest.py`: tests use them without importing them.
 
 ## Keep transactions short
 

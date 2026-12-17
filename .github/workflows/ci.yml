@@ -26,6 +26,8 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check --output-format github  # each problem also becomes an annotation
       - name: Run the tests
         run: |
           # Each failed test also becomes an annotation, visible on the run's page and in pull requests.

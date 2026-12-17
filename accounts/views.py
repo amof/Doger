@@ -39,10 +39,9 @@ def sign_in(request):
     if request.user.is_authenticated:
         return redirect(_safe_next(request, request.GET.get("next")))
     form = SignInForm(request, data=request.POST or None)
-    if request.method == "POST":
-        if form.is_valid():
-            login(request, form.get_user())
-            return redirect(_safe_next(request, request.POST.get("next")))
+    if request.method == "POST" and form.is_valid():
+        login(request, form.get_user())
+        return redirect(_safe_next(request, request.POST.get("next")))
     return render(request, "accounts/sign_in.html", {
         "form": form,
         "next": _safe_next(request, request.GET.get("next") or request.POST.get("next")),

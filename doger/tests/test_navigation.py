@@ -5,7 +5,6 @@ import re
 
 import pytest
 
-from gear.tests.conftest import hiker, make_item, signed_in  # noqa: F401
 from packing.models import Trek
 
 pytestmark = pytest.mark.django_db

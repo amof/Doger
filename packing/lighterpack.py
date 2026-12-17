@@ -86,7 +86,8 @@ def parse(data):
     for raw in reader:
         if not any(cell.strip() for cell in raw):
             continue
-        cells = dict(zip(EXPECTED, (_from_text_cell(c.strip()) for c in raw + [""] * len(EXPECTED))))
+        # Missing cells count as empty; cells past the expected columns are left out.
+        cells = dict(zip(EXPECTED, (_from_text_cell(c.strip()) for c in raw + [""] * len(EXPECTED)), strict=False))
         if not cells["item name"]:
             continue
         unit = cells["unit"].lower() or "gram"

@@ -1,5 +1,7 @@
 """Ticket 10: Pack Lists and their editor."""
 
+import contextlib
+
 from django import forms
 from django.contrib import messages
 from django.db import transaction
@@ -171,10 +173,8 @@ def entries_add_label(request, pk, kind="list"):
 def entry_update(request, pk, entry_pk, kind="list"):
     container, entry = _entry(request, kind, pk, entry_pk)
     if "quantity" in request.POST:
-        try:
+        with contextlib.suppress(ValueError):  # not a number: the quantity stays as it was
             entry.quantity = min(max(1, int(request.POST["quantity"])), MAX_QUANTITY)
-        except ValueError:
-            pass
     toggle = request.POST.get("toggle")
     if toggle == "worn":
         entry.worn, entry.consumable = not entry.worn, False
