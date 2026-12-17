@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 
 - The Release workflow creates the version tag when it does not exist, on the commit it releases and once its tests pass, and checks that the image it publishes shows that tag as its version.
@@ -79,5 +81,6 @@ The first release of Doger as a self-hosted web app, the successor of the Doger 
 - CSV exports neutralise cells that spreadsheets would run as formulas.
 - `compose.yaml` publishes port 8000 on `127.0.0.1` only by default.
 
-[Unreleased]: https://github.com/amof/Doger/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/amof/Doger/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/amof/Doger/releases/tag/v0.2.0
 [0.1.0]: https://github.com/amof/Doger/releases/tag/v0.1.0
