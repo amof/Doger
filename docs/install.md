@@ -2,6 +2,8 @@
 
 Doger runs as a single container that serves plain HTTP on port 8000. Put it behind the reverse proxy you already use (Traefik, Caddy, Nginx Proxy Manager…), which handles the domain name and HTTPS. Port 8000 is reachable only from the same machine (`127.0.0.1`), so nobody can bypass the proxy; if your proxy runs on another machine, or reaches Doger through the host's network address, set `DOGER_LISTEN=8000` in `.env`.
 
+Port 8000 must only ever be reached by your proxy. Doger serves plain HTTP there and believes the `X-Forwarded-Proto` header the proxy adds to say a request came over HTTPS, which anyone reaching port 8000 directly could send too. So with `DOGER_LISTEN=8000`, let only the proxy's machine through a firewall, and give browsers the proxy's HTTPS address alone.
+
 ## Run it with Docker
 
 Get [compose.yaml](../compose.yaml) and [.env.example](../.env.example) from this repository (or clone it), then:
