@@ -183,3 +183,12 @@ def test_the_instance_time_zone_applies_to_every_request(instance_is_set_up):
 
     assert seen["tz"] == "Europe/Brussels"
     assert timezone.get_current_timezone_name() == "UTC"  # reset after the request
+
+
+@pytest.mark.parametrize("path", ["/healthzz", "/healthz/anything"])
+def test_only_the_healthcheck_itself_skips_setup(client, fresh, path):
+    # Any path starting with /healthz skipped the setup redirect.
+    assert client.get("/healthz").status_code == 200
+    response = client.get(path)
+
+    assert response.status_code == 302 and response.url == "/setup/"

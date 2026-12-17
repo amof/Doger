@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fetch details reads a product page in the encoding it declares (its Content-Type header or a `<meta>` tag), as a browser would: names from shops in Latin-1 or Windows-1252 no longer come out garbled.
 - Names that differ only in the case of an accented letter, such as "Équipement" and "équipement", count as the same: a Category is no longer added twice from the Categories page or a LighterPack import, and an Archive no longer adds a second copy of such Categories, Gear Items, Pack Lists and Treks.
 - A click in the editor once the session has expired opens the sign-in page, then comes back, instead of showing the sign-in page inside the editor.
+- Before setup, only `/healthz` itself is open, not every address starting with it.
 
 ### Security
 

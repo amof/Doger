@@ -6,7 +6,8 @@ from django.utils import timezone
 
 from .models import InstanceSettings
 
-ALWAYS_OPEN = ("/healthz",)
+# The container healthcheck, reachable before setup too; that exact path only.
+ALWAYS_OPEN = {"/healthz"}
 
 
 class InstanceMiddleware:
@@ -16,7 +17,7 @@ class InstanceMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path.startswith(ALWAYS_OPEN):
+        if request.path in ALWAYS_OPEN:
             return self.get_response(request)
         instance = InstanceSettings.load()
         request.instance = instance
