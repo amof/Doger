@@ -4,11 +4,15 @@ import logging
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import RequestFactory
 from django.utils import timezone
 
+from instance.forms import SetupForm
 from instance.middleware import InstanceMiddleware
+from instance.models import InstanceSettings
 
 PASSWORD = "correct horse battery staple"
 
@@ -69,6 +73,51 @@ def test_setup_creates_the_local_admin_sets_the_time_zone_and_signs_in(client, f
     assert fresh.setup_code_hash == ""
     assert client.session["_auth_user_id"] == str(admin.pk)
     assert client.get("/").status_code == 200
+
+
+@pytest.fixture
+def another_submit_finishes_first(monkeypatch):
+    """A double-click: the first submit sets Doger up while this one is checking its form."""
+    def finish_first(username):
+        real_is_valid = SetupForm.is_valid
+
+        def is_valid(form):
+            valid = real_is_valid(form)
+            get_user_model().objects.create_superuser(username, password=PASSWORD)
+            InstanceSettings.objects.filter(pk=1).update(setup_completed_at=timezone.now(), setup_code_hash="")
+            return valid
+
+        monkeypatch.setattr(SetupForm, "is_valid", is_valid)
+    return finish_first
+
+
+@pytest.mark.parametrize("first, second", [("admin", "root"), ("admin", "admin")])
+def test_a_second_submit_of_the_setup_page_creates_no_second_admin(client, fresh, another_submit_finishes_first,
+                                                                  first, second):
+    another_submit_finishes_first(first)
+
+    response = client.post("/setup/", form_data(fresh.new_setup_code(), username=second))
+
+    assert response.status_code == 302
+    assert list(get_user_model().objects.values_list("username", flat=True)) == [first]
+    assert "_auth_user_id" not in client.session
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_password_is_hashed_before_the_transaction(client, fresh, monkeypatch):
+    # With SQLite a transaction holds the only write lock: hashing in it made other writes wait.
+    real_encode = PBKDF2PasswordHasher.encode
+
+    def encode(hasher, *args, **kwargs):
+        assert not connection.in_atomic_block, "the password was hashed inside the setup's transaction"
+        return real_encode(hasher, *args, **kwargs)
+
+    monkeypatch.setattr(PBKDF2PasswordHasher, "encode", encode)
+
+    response = client.post("/setup/", form_data(fresh.new_setup_code()))
+
+    assert response.status_code == 302
+    assert get_user_model().objects.get(username="admin").check_password(PASSWORD)
 
 
 def test_setup_page_is_gone_once_done(client, fresh):

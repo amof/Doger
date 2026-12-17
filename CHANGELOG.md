@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A User who has Gear Items can be deleted, from the admin too; a Category that holds Gear Items still cannot be deleted on its own.
 - Importing a large archive no longer makes other Users' changes fail with "database is locked": its photos are processed before the database is locked. If a change still waits too long, Doger answers "Doger is busy, try again in a moment" (503) rather than an error page.
+- Submitting the setup page twice, with a double-click, creates one admin, not two or an error.
 
 ## [0.1.0] - 2026-12-16
 
