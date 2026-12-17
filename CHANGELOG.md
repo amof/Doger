@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A User who has Gear Items can be deleted, from the admin too; a Category that holds Gear Items still cannot be deleted on its own.
+
 ## [0.1.0] - 2026-12-16
 
 The first release of Doger as a self-hosted web app, the successor of the Doger desktop app (whose tags, up to v0.1.0-RC3, belong to that earlier history). The words used below are defined in [GLOSSARY.md](GLOSSARY.md).

@@ -63,7 +63,9 @@ class GearItem(models.Model):
         RETIRED = "retired", "Retired"
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="gear_items")
-    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="gear_items")
+    # RESTRICT, not PROTECT: a Category holding Gear Items still cannot be deleted on its own,
+    # but deleting its owner removes both.
+    category = models.ForeignKey(Category, on_delete=models.RESTRICT, related_name="gear_items")
     name = models.CharField(max_length=150)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.OWNED)
     brand = models.CharField(max_length=100, blank=True)
