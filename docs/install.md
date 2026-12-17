@@ -71,6 +71,10 @@ Apart from the local admin, everyone signs in through authentik, and a Doger acc
 
 Restart Doger (`docker compose up -d`) after changing `.env`.
 
+Doger asks authentik again 12 hours after each sign-in through it, however much the person used Doger since: someone you disable or remove in authentik loses access to Doger within 12 hours. While they may still sign in to authentik, this goes there and back to the same page, usually without asking anything.
+
+Signing out of Doger ends Doger's session; the page that follows offers to sign out of authentik too, which matters on a computer others use. For that to end the authentik sign-in itself, set the provider's **Invalidation flow** to *default-invalidation-flow* (the provider's default ends only Doger's session in authentik). To come back to Doger's page afterwards, add `https://doger.example.org/auth/signed-out/` to the provider's **Redirect URIs**, as a logout URI where your authentik version asks for its type.
+
 ### When authentik is down
 
 The local admin created on the setup page signs in with a password: on the sign-in page, open **Local admin**. The admin can also reach Django's admin pages at `/admin/`, for example to change the time zone (**Instance settings**). To reset its password:

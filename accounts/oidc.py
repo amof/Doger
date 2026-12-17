@@ -1,10 +1,22 @@
 """Sign-in through authentik with OpenID Connect."""
 
+import time
+from urllib.parse import urlencode
+
 from authlib.integrations.django_client import OAuth
 from django.conf import settings
 from django.db import transaction
+from django.urls import reverse
+from requests import RequestException
 
 from .models import User
+
+# Doger asks authentik again this long after a sign-in through it, however active the session since:
+# someone disabled or removed in authentik loses access to Doger within that time.
+RECHECK_AFTER = 12 * 3600
+# Session keys: when the User last signed in through authentik, and the ID token it gave (to sign out there).
+SIGNED_IN_AT = "doger_authentik_signed_in_at"
+ID_TOKEN = "doger_authentik_id_token"
 
 _oauth = None
 
@@ -61,3 +73,32 @@ def provision_user(claims):
     user.display_name = (claims.get("name") or claims.get("preferred_username") or user.username)[:150]
     user.save()
     return user
+
+
+def remember_sign_in(request, token):
+    """After login(): when authentik vouched for the User, and its ID token."""
+    request.session[SIGNED_IN_AT] = int(time.time())
+    request.session[ID_TOKEN] = token.get("id_token") or ""
+
+
+def needs_recheck(request):
+    """Whether authentik must be asked again about this signed-in User (never for the local admin)."""
+    if not request.user.oidc_subject:
+        return False
+    signed_in_at = request.session.get(SIGNED_IN_AT)  # missing in sessions older than this check
+    return signed_in_at is None or time.time() - signed_in_at > RECHECK_AFTER
+
+
+def end_session_url(id_token):
+    """authentik's address that ends its own sign-in too, or "" when it offers none or cannot be reached."""
+    if not id_token:
+        return ""
+    try:
+        endpoint = client().load_server_metadata().get("end_session_endpoint")
+    except (RequestException, ValueError):
+        return ""
+    if not endpoint:
+        return ""
+    query = urlencode({"id_token_hint": id_token, "client_id": settings.OIDC_CLIENT_ID,
+                       "post_logout_redirect_uri": settings.BASE_URL + reverse("accounts:signed_out")})
+    return f"{endpoint}{'&' if '?' in endpoint else '?'}{query}"

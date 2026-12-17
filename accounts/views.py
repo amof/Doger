@@ -92,19 +92,31 @@ def callback(request):
 
     next_url = request.session.pop(NEXT_KEY, None)
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    oidc.remember_sign_in(request, token)
     return redirect(_safe_next(request, next_url))
+
+
+# Where signed_out finds authentik's sign-out address, kept across logout() for that one page.
+END_SESSION_KEY = "doger_authentik_end_session"
 
 
 @require_POST
 def sign_out(request):
+    """Ends the Doger session; the signed-out page then offers to end the authentik sign-in too.
+
+    Not done at once: depending on its version and settings, authentik's sign-out can stop on its own page.
+    """
+    end_session = oidc.end_session_url(request.session.get(oidc.ID_TOKEN, ""))
     logout(request)
+    if end_session:
+        request.session[END_SESSION_KEY] = end_session
     return redirect("accounts:signed_out")
 
 
 @login_not_required
 @require_GET
 def signed_out(request):
-    return render(request, "accounts/signed_out.html")
+    return render(request, "accounts/signed_out.html", {"end_session": request.session.pop(END_SESSION_KEY, "")})
 
 
 class PreferencesForm(forms.ModelForm):

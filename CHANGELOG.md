@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleting a Gear Item forgets the Labels no Gear Item carries any more, as saving one already did, so they leave the inventory filter and the suggestions.
 - A backup that fails, on a full disk for example, deletes its unfinished file; what a killed backup leaves, its unfinished file and its copy of the database, is deleted by the next backup a day later.
 
+### Security
+
+- Doger asks authentik again 12 hours after each sign-in through it, so someone disabled or removed in authentik loses access within 12 hours, instead of keeping it as long as their session lasted (2 weeks).
+- After signing out, Doger offers to sign out of authentik too.
+
 ## [0.1.0] - 2026-12-16
 
 The first release of Doger as a self-hosted web app, the successor of the Doger desktop app (whose tags, up to v0.1.0-RC3, belong to that earlier history). The words used below are defined in [GLOSSARY.md](GLOSSARY.md).
