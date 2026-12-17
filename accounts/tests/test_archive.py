@@ -18,6 +18,7 @@ from accounts import archive
 from doger.middleware import RequestSizeLimitMiddleware
 from gear.images import process_upload
 from gear.models import GearItem, Label
+from gear.tests.test_images import DAMAGED_PNG
 from gear.tests.conftest import hiker, make_item, other, signed_in  # noqa: F401
 from packing.models import PackList, Trek
 
@@ -192,6 +193,8 @@ GOOD = {"format": archive.FORMAT, "version": 1, "gear_items": [
     (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "image": "images/1.webp"}]}), "photo is missing"),
     (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "image": "images/1.webp"}]},
               [("images/1.webp", b"<svg onload=alert(1)>")]), "not an image"),
+    (zip_with({**GOOD, "gear_items": [{"id": 1, "name": "Tent", "image": "images/1.webp"}]},
+              [("images/1.webp", DAMAGED_PNG)]), "not an image"),
     (zip_with({**GOOD, "pack_lists": [{"name": "Summer", "entries": [{"gear_item": 2}]}]}), "Gear Item the archive does not have"),
     (zip_with({**GOOD, "pack_lists": [{"name": "Summer", "entries": [{"gear_item": 1, "worn": True, "consumable": True}]}]}),
      "Pack List “Summer”"),

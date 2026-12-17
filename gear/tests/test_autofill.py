@@ -13,6 +13,7 @@ from PIL import Image
 from gear import autofill_views
 from gear.autofill import extract
 from gear.fetch import TOTAL_TIMEOUT, Fetched, FetchError
+from gear.tests.test_images import DAMAGED_PNG
 
 PRODUCT = {
     "@context": "https://schema.org", "@type": "Product", "name": "Microlight Alpine Jacket",
@@ -198,6 +199,17 @@ def test_another_users_fetched_image_cannot_be_used_or_seen(signed_in, client, h
     response = client.post("/gear/new/", {"name": "Mine", "category": other.categories.first().pk, "weight": 1,
                                           "quantity_owned": 1, "fetched_image": data["image_token"]})
     assert "fetched_image" in response.context["form"].errors
+
+
+def test_a_damaged_product_image_is_skipped(signed_in, web):
+    web["https://x.org/p"] = Fetched("https://x.org/p", "text/html", page({**PRODUCT, "image": "https://x.org/i"}).encode())
+    web["https://x.org/i"] = Fetched("https://x.org/i", "image/png", DAMAGED_PNG)
+
+    response = signed_in.post("/gear/autofill/", {"url": "https://x.org/p"})
+
+    assert response.status_code == 200
+    assert response.json()["image_token"] == ""
+    assert "The product image could not be downloaded." in response.json()["notes"]
 
 
 def test_an_image_that_is_not_an_image_is_skipped(signed_in, web):

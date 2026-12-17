@@ -1,11 +1,15 @@
 """Ticket 08: Gear Item images."""
 
 import io
+import struct
 from pathlib import Path
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
+
+from gear import images
 
 pytestmark = pytest.mark.django_db
 
@@ -150,3 +154,30 @@ def test_images_with_too_many_pixels_are_refused_before_decoding(signed_in, hike
 
     assert "too many pixels" in str(response.context["form"].errors["new_image"])
     assert stored_files(media) == []
+
+
+# A PNG whose header chunk is cut short: Pillow raises ValueError, which once got through as a 500.
+DAMAGED_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x00IHDR" + b"\x00" * 4
+
+
+def test_a_damaged_image_is_refused_with_a_form_error(signed_in, hiker, media):
+    damaged = SimpleUploadedFile("photo.png", DAMAGED_PNG, content_type="image/png")
+
+    response = post(signed_in, hiker, new_image=damaged)
+
+    assert response.status_code == 200
+    assert "not an image Doger can read" in str(response.context["form"].errors["new_image"])
+    assert not hiker.gear_items.exists()
+    assert stored_files(media) == []
+
+
+@pytest.mark.parametrize("error", [ValueError("tile cannot extend outside image"), struct.error("unpack"),
+                                   IndexError("list index out of range"), EOFError(), TypeError("bad")])
+def test_whatever_pillow_raises_on_a_damaged_file_is_a_validation_error(monkeypatch, error):
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(images.ImageOps, "exif_transpose", fail)
+
+    with pytest.raises(ValidationError, match="not an image Doger can read"):
+        images.process_upload(SimpleUploadedFile("photo.png", png(20, 20).read()))

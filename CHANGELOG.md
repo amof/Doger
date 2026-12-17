@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fetch details gives up after 20 seconds for the page and its image together, slow name lookups included, rather than 20 seconds each; at most two fetches run at once in each server process, so slow sites can no longer take every server thread.
 - An archive with a value of the wrong type for an Entry's Gear Item or for a date is refused with "Nothing was imported" instead of an error page.
 - Fetch details on a page whose product data is nested thousands of levels deep fills what it can instead of answering with an error page.
+- A damaged image is refused as "not an image Doger can read" in the Gear Item form, an archive and Fetch details, instead of an error page.
 
 ## [0.1.0] - 2026-12-16
 
