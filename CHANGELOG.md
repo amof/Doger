@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fetch details on a page whose product data is nested thousands of levels deep fills what it can instead of answering with an error page.
 - A damaged image is refused as "not an image Doger can read" in the Gear Item form, an archive and Fetch details, instead of an error page.
 - Doger starts with `.env.example` copied as it is and only `DOGER_SECRET_KEY` filled in: the example no longer sets the authentik discovery URL without its client. The authentik settings now point to `docs/install.md`, where the guide moved.
+- Doger refuses to start with a `DOGER_DEFAULT_CURRENCY` Users cannot choose, such as `JPY`, instead of giving new Users a currency their Profile could not save.
 
 ## [0.1.0] - 2026-12-16
 

@@ -115,3 +115,25 @@ def test_the_authentik_guide_named_in_messages_exists():
     assert "## Connect authentik" in install
     assert "docs/install.md, 'Connect authentik'" in settings_py
     assert 'docs/install.md, "Connect authentik"' in (PROJECT_ROOT / ".env.example").read_text()
+
+
+def test_refuses_a_default_currency_users_cannot_choose(tmp_path):
+    # It was accepted: new Users then had a currency their Profile could not show or save.
+    result = run_settings({"DOGER_SECRET_KEY": "x", "DOGER_DATA_DIR": str(tmp_path), "DOGER_DEFAULT_CURRENCY": "JPY"})
+
+    assert result.returncode != 0
+    assert "DOGER_DEFAULT_CURRENCY" in result.stderr and "NOK" in result.stderr
+
+
+def test_a_default_currency_in_lower_case_is_accepted(tmp_path):
+    result = run_settings({"DOGER_SECRET_KEY": "x", "DOGER_DATA_DIR": str(tmp_path), "DOGER_DEFAULT_CURRENCY": "usd"})
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_default_currency_is_checked_against_the_users_choices():
+    from django.conf import settings
+
+    from accounts.models import User
+
+    assert settings.CURRENCIES == tuple(code for code, _ in User.CURRENCIES)

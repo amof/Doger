@@ -78,6 +78,10 @@ DEFAULT_UNITS = env("DEFAULT_UNITS", "metric")
 DEFAULT_CURRENCY = env("DEFAULT_CURRENCY", "EUR").upper()
 if DEFAULT_UNITS not in {"metric", "imperial"}:
     raise ImproperlyConfigured("DOGER_DEFAULT_UNITS must be 'metric' or 'imperial'.")
+# The currencies a User can choose, as in accounts.models.User.CURRENCIES (a test keeps them the same).
+CURRENCIES = ("EUR", "USD", "GBP", "CHF", "CAD", "AUD", "SEK", "NOK")
+if DEFAULT_CURRENCY not in CURRENCIES:
+    raise ImproperlyConfigured(f"DOGER_DEFAULT_CURRENCY must be one of {', '.join(CURRENCIES)}.")
 
 # The git commit the image was built from, set by bin/build through a build argument (ticket 22).
 GIT_COMMIT = env("GIT_COMMIT", "")
