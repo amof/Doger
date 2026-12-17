@@ -5,11 +5,12 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from gear.models import GearItem
 
+from .models import Trek, TrekEntry
 from .weights import summarize, target_gap
 
 HEAVIEST = 10
 SMALL_GRAMS = 50
-MIN_TREKS = 2
+MIN_UNUSED = 2
 
 
 @dataclass
@@ -66,17 +67,12 @@ class Problems:
 
 
 @dataclass
-class TrekFindings:
-    """Ticket 32: how often each Gear Item went on the Done Treks copied from the Pack List."""
+class Unused:
+    """An Entry whose Gear Item stayed in the pack on most Treks: of those where the User marked what they did not use."""
 
-    treks: int  # Done Treks copied from the list
-    rarely: list = field(default_factory=list)  # [(Entry, Treks it went on)], on fewer than half
-    often_added: list = field(default_factory=list)  # [(Gear Item not in the list, Treks)], on at least half
-    rows: list = field(default_factory=list)  # [(Gear Item in the list, Treks)]
-
-    @property
-    def enough(self):
-        return self.treks >= MIN_TREKS
+    entry: object
+    times: int  # Treks it was not used on
+    treks: int  # Treks it went on
 
 
 @dataclass
@@ -89,7 +85,8 @@ class Statistics:
     small: SmallStuff
     problems: Problems
     swaps: list
-    treks: TrekFindings
+    unused: list
+    came_back: bool  # a Done Trek came from this list
 
     @property
     def suggestions(self):
@@ -144,26 +141,26 @@ def _swaps(pack_list, entries, problems):
     return swaps
 
 
-def _treks(pack_list, entries):
-    from .models import Trek, TrekEntry
+def _unused(pack_list, entries):
+    """What went along and was not used, the heaviest first: not used at least twice, and half of the times.
 
-    done = pack_list.treks.filter(owner=pack_list.owner, status=Trek.Status.DONE)
-    findings = TrekFindings(treks=done.count())
-    if not findings.enough:
-        return findings
-    pairs = set(TrekEntry.objects.filter(trek__in=done).values_list("trek_id", "gear_item_id"))
-    carried = {}
-    for _, gear_id in pairs:  # several Entries of one Gear Item in a Trek count once
-        carried[gear_id] = carried.get(gear_id, 0) + 1
-    m = findings.treks
-    findings.rarely = [(e, carried.get(e.gear_item_id, 0)) for e in entries if 2 * carried.get(e.gear_item_id, 0) < m]
-    listed = {e.gear_item_id: e.gear_item for e in entries}
-    findings.rows = sorted(((i, carried.get(pk, 0)) for pk, i in listed.items()),
-                           key=lambda pair: (pair[1], pair[0].name.lower()))
-    added = (pack_list.owner.gear_items.filter(pk__in=[pk for pk, n in carried.items() if pk not in listed and 2 * n >= m])
-             .exclude(status=GearItem.Status.RETIRED).select_related("category"))
-    findings.often_added = sorted(((i, carried[i.pk]) for i in added), key=lambda pair: (-pair[1], pair[0].name.lower()))
-    return findings
+    Marking is optional, so a Trek where nothing is marked says nothing: it is not counted. Nor does it matter
+    how old an Entry is, since each Gear Item is counted on the Treks it went on.
+    """
+    marked = TrekEntry.objects.filter(unused=True, trek__source_pack_list=pack_list, trek__status=Trek.Status.DONE)
+    carried, used = {}, {}
+    for trek, gear, unused in (TrekEntry.objects.filter(trek__in=marked.values("trek"))
+                               .values_list("trek_id", "gear_item_id", "unused")):
+        carried.setdefault(gear, set()).add(trek)
+        if not unused:  # of two Entries of a Gear Item, one used is enough
+            used.setdefault(gear, set()).add(trek)
+    found = []
+    for e in {e.gear_item_id: e for e in reversed(entries)}.values():  # the first Entry of each Gear Item
+        treks = len(carried.get(e.gear_item_id, ()))
+        times = treks - len(used.get(e.gear_item_id, ()))
+        if times >= MIN_UNUSED and 2 * times >= treks:
+            found.append(Unused(e, times, treks))
+    return sorted(found, key=lambda u: (-u.entry.weight_grams(), u.entry.gear_item.name.lower()))
 
 
 def pack_list_statistics(pack_list):
@@ -185,12 +182,13 @@ def pack_list_statistics(pack_list):
         small=SmallStuff(rows=small, grams=small_grams, share=_share(small_grams, summary.base)),
         problems=problems,
         swaps=_swaps(pack_list, entries, problems),
-        treks=_treks(pack_list, entries),
+        unused=_unused(pack_list, entries),
+        came_back=pack_list.treks.filter(status=Trek.Status.DONE).exists(),
     )
 
 
 def suggestion_count(pack_list):
-    """The count on the editor's Statistics button, without the work the Trek findings take."""
+    """The count on the editor's Statistics button, without the work the Treks take."""
     entries = _entries(pack_list)
     problems = _problems(entries)
     return len(_swaps(pack_list, entries, problems)) + problems.count

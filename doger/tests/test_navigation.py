@@ -18,23 +18,23 @@ def current_tab(page):
     return re.search(r'aria-current="page">.*?<span>(.*?)</span>', tabbar(page), re.S).group(1)
 
 
-def test_signed_in_pages_have_the_four_tabs(signed_in):
+def test_signed_in_pages_have_the_three_tabs(signed_in):
     bar = tabbar(signed_in.get("/").content.decode())
 
-    assert re.findall(r"<span>(.*?)</span>", bar) == ["Gear", "Pack Lists", "Treks", "Profile"]
+    assert re.findall(r"<span>(.*?)</span>", bar) == ["Gear", "Pack Lists", "Profile"]
     assert 'href="/auth/me/"' in bar
 
 
-@pytest.mark.parametrize("url, tab", [("/", "Gear"), ("/lists/", "Pack Lists"), ("/treks/", "Treks"), ("/auth/me/", "Profile")])
+@pytest.mark.parametrize("url, tab", [("/", "Gear"), ("/lists/", "Pack Lists"), ("/treks/", "Pack Lists"), ("/auth/me/", "Profile")])
 def test_the_current_section_is_highlighted(signed_in, url, tab):
     assert current_tab(signed_in.get(url).content.decode()) == tab
 
 
-def test_a_trek_page_highlights_treks_and_a_gear_item_highlights_gear(signed_in, hiker, make_item):
+def test_a_trek_page_highlights_pack_lists_and_a_gear_item_highlights_gear(signed_in, hiker, make_item):
     trek = Trek.objects.create(owner=hiker, name="Eychauda", start_date=datetime.date(2026, 7, 12),
                                end_date=datetime.date(2026, 7, 14))
 
-    assert current_tab(signed_in.get(f"/treks/{trek.pk}/").content.decode()) == "Treks"
+    assert current_tab(signed_in.get(f"/treks/{trek.pk}/").content.decode()) == "Pack Lists"
     assert current_tab(signed_in.get(f"/gear/{make_item().pk}/").content.decode()) == "Gear"
 
 

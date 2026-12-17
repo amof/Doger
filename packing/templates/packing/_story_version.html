@@ -1,4 +1,4 @@
-{% load doger_units i18n %}{% comment %}PROTOTYPE: Treks in a row with the same gear (v, a Version): the latest, the others folded.{% endcomment %}
+{% load doger_units i18n %}{% comment %}Treks in a row with the same gear (v, a Version): the latest, the others folded.{% endcomment %}
 {% with s=v.latest first=v.opening %}
 <tr>
   <td><a class="item-name row-link" href="{% url 'packing:trek' s.trek.pk %}">{{ s.trek.name }}</a> {% if s.trek.is_done %}<span class="badge pill-done">{% translate "Done" context "Trek" %}</span>{% else %}<span class="badge badge-warn">{% translate "To mark Done" %}</span>{% endif %}

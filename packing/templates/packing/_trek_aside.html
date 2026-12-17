@@ -1,4 +1,4 @@
-{% load i18n %}{% comment %}PROTOTYPE: beside a Trek, under its weights, what a Pack List has there too.{% endcomment %}
+{% load i18n %}{% comment %}Beside a Trek, under its weights, what a Pack List has there too.{% endcomment %}
 {% if trek.is_done %}
 <section class="card card-pad">
   {% if trek.source_pack_list %}<p class="section-title" style="margin-bottom:6px">{% blocktranslate trimmed with name=trek.source_pack_list.name %}{{ name }} since this Trek{% endblocktranslate %}</p>

@@ -71,11 +71,11 @@ def test_another_users_lists_cannot_be_exported(client, other, filled):
     assert client.get(f"/lists/{filled.pk}/export.csv").status_code == 404
 
 
-def test_the_import_button_is_only_on_the_pack_lists_page(signed_in, make_item):
+def test_importing_is_offered_where_a_pack_list_is_made(signed_in, make_item):
     make_item()
 
-    assert "Import from LighterPack" not in signed_in.get("/").content.decode()
-    assert "Import from LighterPack" in signed_in.get("/lists/").content.decode()
+    assert "/lists/import/" not in signed_in.get("/").content.decode()
+    assert '<a href="/lists/import/">import one from LighterPack</a>' in signed_in.get("/lists/").content.decode()
 
 
 @pytest.mark.parametrize("name", ["=HYPERLINK(\"https://evil.example\")", "+1", "-2 °C quilt", "@SUM(A1)"])

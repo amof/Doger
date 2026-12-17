@@ -10,12 +10,12 @@ import polib
 import pytest
 from django.conf import settings
 from django.core.management import call_command
-from django.utils import translation
+from django.utils import timezone, translation
 
 from doger import js_texts
 from doger.units import format_money, format_weight
 from gear.models import DEFAULT_CATEGORIES, Category, category_key, fallback_category
-from packing.models import PackList, Trek
+from packing.models import PackList, Trek, TrekEntry
 
 LANGUAGES = [code for code, _name in settings.LANGUAGES if code != "en"]
 PLACEHOLDERS = re.compile(r"%\(\w+\)s|%%|\{\w+\}|</?[a-z]+[^>]*>")
@@ -141,18 +141,23 @@ def test_every_page_renders(signed_in, hiker, make_item, language):
     pin = make_item("Pin", weight_grams=0, status="retired")
     pack_list = PackList.objects.create(owner=hiker, name="Solo", target_base_weight_grams=900)
     day = datetime.date(2026, 7, 12)
-    planned, done, _other = (
-        Trek.objects.create(owner=hiker, name=name, start_date=day, end_date=day + datetime.timedelta(days=2),
-                            distance_km=Decimal("12.5"), status=status, source_pack_list=pack_list)
-        for name, status in (("Next", "planned"), ("Past", "done"), ("Older", "done")))
-    for container in (pack_list, planned, done):
+    soon = timezone.localdate() + datetime.timedelta(days=9)
+    ahead, back, done, older, unfiled = (
+        Trek.objects.create(owner=hiker, name=name, start_date=start, end_date=start + datetime.timedelta(days=2),
+                            distance_km=Decimal("12.5"), status=status, source_pack_list=source)
+        for name, start, status, source in (
+            ("Next", soon, "planned", pack_list), ("Back", day, "planned", pack_list), ("Past", day, "done", pack_list),
+            ("Older", day, "done", pack_list), ("Alone", soon, "planned", None)))
+    for container in (pack_list, back, done, older, unfiled):
         container.entries.create(gear_item=tent, quantity=2)
         container.entries.create(gear_item=pin)
+    TrekEntry.objects.filter(trek__in=(done, older)).update(unused=True)
 
     pages = ["/", "/?status=retired", "/gear/new/", f"/gear/{tent.pk}/", f"/gear/{tent.pk}/delete/", "/categories/",
              f"/categories/{tent.category_id}/delete/", "/lists/", f"/lists/{pack_list.pk}/",
-             f"/lists/{pack_list.pk}/stats/", "/lists/import/", "/treks/", f"/treks/{planned.pk}/",
-             f"/treks/{planned.pk}/entries/", f"/treks/{done.pk}/", f"/treks/{done.pk}/delete/", "/auth/me/"]
+             f"/lists/{pack_list.pk}/stats/", f"/lists/{pack_list.pk}/treks/", "/lists/import/", "/treks/",
+             f"/treks/?gear={tent.pk}", "/treks/?q=nowhere", f"/treks/{ahead.pk}/", f"/treks/{back.pk}/",
+             f"/treks/{unfiled.pk}/entries/", f"/treks/{done.pk}/", f"/treks/{done.pk}/delete/", "/auth/me/"]
     for url in pages:
         response = signed_in.get(url)
         assert response.status_code == 200, url

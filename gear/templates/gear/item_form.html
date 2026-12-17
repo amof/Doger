@@ -75,7 +75,7 @@
     <button type="submit" class="btn btn-primary">{% translate "Save Gear Item" %}</button>
   </div>
 </form>
-{% if item %}{# PROTOTYPE: from a Gear Item to where it goes. #}
+{% if item %}
 <section class="card" style="margin-top:16px;max-width:1000px">
   <div class="card-pad"><h2 style="margin:0 0 4px">{% translate "Where it goes" %}</h2>
     <p class="muted small" style="margin:0">{% if in_lists %}{% translate "In" %} {% for pl in in_lists %}<a href="{% url 'packing:edit' pl.pk %}">{{ pl.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% translate "In no Pack List" %}{% endif %}</p></div>

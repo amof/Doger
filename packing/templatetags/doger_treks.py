@@ -1,4 +1,4 @@
-"""PROTOTYPE (see packing/outings.py): the Trek at hand, on every page."""
+"""The Trek at hand, on every page (see packing/outings.py)."""
 
 from django import template
 

@@ -19,7 +19,6 @@ urlpatterns = [
     path("lists/<int:pk>/stats/", statistics.pack_list_statistics_page, name="statistics"),
     path("lists/<int:pk>/stats/swap/<int:entry_pk>/", statistics.swap, name="statistics_swap"),
     path("lists/<int:pk>/stats/remove/<int:entry_pk>/", statistics.remove, name="statistics_remove"),
-    path("lists/<int:pk>/stats/add/", statistics.add, name="statistics_add"),
     # LighterPack
     path("lists/import/", lighterpack.import_source, name="import"),
     path("lists/import/review/", lighterpack.import_review, name="import_review"),
@@ -33,6 +32,7 @@ urlpatterns = [
     path("treks/<int:pk>/delete/", treks.trek_delete, name="trek_delete"),
     path("treks/<int:pk>/done/", treks.trek_mark_done, name="trek_done"),
     path("treks/<int:pk>/packed/<int:entry_pk>/", treks.toggle_packed, name="trek_packed"),
+    path("treks/<int:pk>/unused/<int:entry_pk>/", treks.toggle_unused, name="trek_unused"),
     path("treks/<int:pk>/entries/", treks.trek_entries, name="trek_entries"),
     path("treks/<int:pk>/entries/add/", lists.entry_add, {"kind": "trek"}, name="trek_entry_add"),
     path("treks/<int:pk>/entries/add/label/", lists.entries_add_label, {"kind": "trek"}, name="trek_entries_add_label"),

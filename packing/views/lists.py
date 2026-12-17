@@ -58,7 +58,8 @@ def pack_list_index(request):
     return render(request, "packing/index.html", {
         "nav": "lists", "lists": lists, "form": form, "units": request.user.units, "treks": shown,
         "next": True,  # no Trek at hand in the top bar: this page shows it
-        "trek_count": len(steps), "unfiled": unfiled, "this_year": timezone.localdate().year,
+        "trek_count": len(steps), "unfiled": unfiled,
+        "unfiled_ahead": any(not t.is_done and not t.has_left for t in unfiled), "this_year": timezone.localdate().year,
     })
 
 
@@ -67,7 +68,7 @@ def _with_entries(treks):
 
 
 def treks_button(pack_list):
-    """PROTOTYPE: the Treks button of the list's page; none for a list never taken out."""
+    """The Treks button of the list's page; none for a list never taken out."""
     treks = list(pack_list.treks.all())
     return {"shown": bool(treks), "to_close": any(t.has_left and not t.is_done for t in treks),
             "count": sum(1 for t in treks if t.is_done or t.has_left)}

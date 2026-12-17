@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Doger\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 07:52+0000\n"
+"POT-Creation-Date: 2026-12-18 09:17+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -145,8 +145,7 @@ msgstr "Tu cuenta se ha eliminado"
 msgid "Your Gear Items and their photos, your Pack Lists and your Treks are gone from Doger. Signing in again through authentik starts a new, empty account."
 msgstr "Tus artículos y sus fotos, tus listas de equipo y tus travesías ya no están en Doger. Si vuelves a entrar con authentik, empezarás con una cuenta nueva y vacía."
 
-#: accounts/templates/accounts/profile.html templates/_tabbar.html
-#: templates/base.html
+#: accounts/templates/accounts/profile.html templates/_tabbar.html templates/base.html
 msgid "Profile"
 msgstr "Perfil"
 
@@ -154,7 +153,7 @@ msgstr "Perfil"
 msgid "Your gear and Treks in numbers, and how Doger shows you weights and prices."
 msgstr "Tu equipo y tus travesías en cifras, y cómo te muestra Doger los pesos y los precios."
 
-#: accounts/templates/accounts/profile.html
+#: accounts/templates/accounts/profile.html templates/base.html
 msgid "Sign out"
 msgstr "Cerrar sesión"
 
@@ -186,11 +185,7 @@ msgstr "Valor del equipo"
 msgid "Purchase prices"
 msgstr "Precios de compra"
 
-#: accounts/templates/accounts/profile.html gear/models.py
-#: gear/templates/gear/_status_badge.html
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_entry_row.html
+#: accounts/templates/accounts/profile.html gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_checklist.html packing/templates/packing/_editor.html packing/templates/packing/_entry_row.html
 msgid "Wishlist"
 msgstr "Lista de deseos"
 
@@ -228,7 +223,6 @@ msgid "On Done Treks"
 msgstr "En travesías hechas"
 
 #: accounts/templates/accounts/profile.html packing/forms.py
-#: packing/templates/packing/treks.html
 msgid "Distance"
 msgstr "Distancia"
 
@@ -236,7 +230,7 @@ msgstr "Distancia"
 msgid "Planned Treks"
 msgstr "Travesías planificadas"
 
-#: accounts/templates/accounts/profile.html
+#: accounts/templates/accounts/profile.html packing/templates/packing/_trek_row.html packing/templates/packing/trek.html
 msgid "j M"
 msgstr "j b"
 
@@ -253,14 +247,11 @@ msgstr "Ninguna próxima"
 msgid "Year"
 msgstr "Año"
 
-#: accounts/templates/accounts/profile.html packing/templates/packing/trek.html
-#: packing/templates/packing/treks.html templates/_tabbar.html
-#: templates/base.html
+#: accounts/templates/accounts/profile.html packing/templates/packing/edit.html packing/templates/packing/index.html packing/templates/packing/list_treks.html
 msgid "Treks"
 msgstr "Travesías"
 
 #: accounts/templates/accounts/profile.html
-#: packing/templates/packing/treks.html
 msgid "Nights"
 msgstr "Noches"
 
@@ -272,12 +263,7 @@ msgstr "Destacados"
 msgid "Heaviest"
 msgstr "Los más pesados"
 
-#: accounts/templates/accounts/profile.html gear/templates/gear/inventory.html
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/statistics.html
-#: packing/templates/packing/trek_done.html
+#: accounts/templates/accounts/profile.html gear/templates/gear/inventory.html packing/templates/packing/_editor.html packing/templates/packing/_shared_entries.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/templates/packing/statistics.html
 msgid "Weight"
 msgstr "Peso"
 
@@ -289,10 +275,7 @@ msgstr "Aún no tienes artículos."
 msgid "Most used"
 msgstr "Los más usados"
 
-#: accounts/templates/accounts/profile.html gear/models.py
-#: gear/templates/gear/_status_badge.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_statistics_problems.html
+#: accounts/templates/accounts/profile.html gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_entry_row.html packing/templates/packing/_statistics_problems.html
 msgid "Retired"
 msgstr "Retirado"
 
@@ -353,8 +336,7 @@ msgstr "Guardar preferencias"
 msgid "Your data"
 msgstr "Tus datos"
 
-#: accounts/templates/accounts/profile.html
-#: packing/templates/packing/_editor.html
+#: accounts/templates/accounts/profile.html packing/templates/packing/_editor.html packing/templates/packing/_trek_aside.html
 msgid "Export"
 msgstr "Exportar"
 
@@ -366,8 +348,7 @@ msgstr "Todo lo que tienes en Doger, fotos incluidas, en un solo archivo: para g
 msgid "Download all my data"
 msgstr "Descargar todos mis datos"
 
-#: accounts/templates/accounts/profile.html
-#: packing/templates/packing/import_review.html
+#: accounts/templates/accounts/profile.html packing/templates/packing/import_review.html
 msgid "Import"
 msgstr "Importar"
 
@@ -400,8 +381,7 @@ msgstr "Iniciar sesión en Doger"
 msgid "Sign in with authentik"
 msgstr "Iniciar sesión con authentik"
 
-#: accounts/templates/accounts/sign_in.html
-#: instance/templates/instance/setup.html
+#: accounts/templates/accounts/sign_in.html instance/templates/instance/setup.html
 msgid "Local admin"
 msgstr "Administrador local"
 
@@ -619,8 +599,7 @@ msgstr "%(amount)s %(symbol)s"
 msgid "Name"
 msgstr "Nombre"
 
-#: gear/forms.py gear/templates/gear/inventory.html
-#: gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/inventory.html gear/templates/gear/item_form.html
 msgid "Status"
 msgstr "Estado"
 
@@ -632,8 +611,7 @@ msgstr "Marca"
 msgid "Model"
 msgstr "Modelo"
 
-#: gear/forms.py gear/templates/gear/categories.html
-#: gear/templates/gear/inventory.html packing/templates/packing/_summary.html
+#: gear/forms.py gear/templates/gear/categories.html gear/templates/gear/inventory.html packing/templates/packing/_summary.html
 msgid "Category"
 msgstr "Categoría"
 
@@ -778,16 +756,11 @@ msgstr "Varios"
 msgid "Owned"
 msgstr "En propiedad"
 
-#: gear/templates/gear/categories.html
-#: packing/templates/packing/import_review.html
+#: gear/templates/gear/categories.html packing/templates/packing/import_review.html
 msgid "Categories"
 msgstr "Categorías"
 
-#: gear/templates/gear/categories.html gear/templates/gear/inventory.html
-#: gear/templates/gear/item_form.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/import_review.html templates/_tabbar.html
-#: templates/base.html
+#: gear/templates/gear/categories.html gear/templates/gear/inventory.html gear/templates/gear/item_form.html packing/templates/packing/_shared_entries.html packing/templates/packing/import_review.html templates/_tabbar.html templates/base.html
 msgid "Gear"
 msgstr "Equipo"
 
@@ -822,7 +795,7 @@ msgstr "Subir %(name)s"
 msgid "Move %(name)s down"
 msgstr "Bajar %(name)s"
 
-#: gear/templates/gear/categories.html gear/templates/gear/item_form.html
+#: gear/templates/gear/categories.html gear/templates/gear/item_form.html packing/templates/packing/_trek_aside.html
 msgid "Delete…"
 msgstr "Eliminar…"
 
@@ -838,16 +811,12 @@ msgstr "Categoría nueva"
 msgid "Add Category"
 msgstr "Añadir categoría"
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
 #, python-format
 msgid "Delete %(name)s"
 msgstr "Eliminar %(name)s"
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
 #, python-format
 msgid "Delete %(name)s?"
 msgstr "¿Eliminar %(name)s?"
@@ -868,12 +837,7 @@ msgstr "Mover los artículos a"
 msgid "No Gear Items are filed under it."
 msgstr "No hay ningún artículo en ella."
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: gear/templates/gear/item_form.html
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/trek.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html gear/templates/gear/item_form.html packing/templates/packing/_done_dialog.html packing/templates/packing/_plan_dialog.html packing/templates/packing/import_review.html packing/templates/packing/index.html packing/templates/packing/trek_confirm_delete.html
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -881,10 +845,7 @@ msgstr "Cancelar"
 msgid "Move and delete"
 msgstr "Mover y eliminar"
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/_editor.html packing/templates/packing/_trek_aside.html packing/templates/packing/trek_confirm_delete.html
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -925,9 +886,7 @@ msgstr "todas las cantidades"
 msgid "purchase prices"
 msgstr "precios de compra"
 
-#: gear/templates/gear/inventory.html
-#: packing/templates/packing/shared_trek.html
-#: packing/templates/packing/trek.html
+#: gear/templates/gear/inventory.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/_trek_row.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html packing/templates/packing/treks.html
 #, python-format
 msgid "%(counter)s night"
 msgid_plural "%(counter)s nights"
@@ -939,7 +898,7 @@ msgstr[2] "%(counter)s noches"
 msgid "Search name or brand…"
 msgstr "Buscar por nombre o marca…"
 
-#: gear/templates/gear/inventory.html
+#: gear/templates/gear/inventory.html packing/templates/packing/treks.html
 msgid "Search"
 msgstr "Buscar"
 
@@ -955,7 +914,7 @@ msgstr "Etiqueta"
 msgid "Any Label"
 msgstr "Cualquier etiqueta"
 
-#: gear/templates/gear/inventory.html
+#: gear/templates/gear/inventory.html packing/templates/packing/treks.html
 msgid "Clear"
 msgstr "Borrar"
 
@@ -964,7 +923,6 @@ msgid "Edit Categories"
 msgstr "Editar categorías"
 
 #: gear/templates/gear/inventory.html
-#: packing/templates/packing/_statistics_treks.html
 msgid "Gear Item"
 msgstr "Artículo"
 
@@ -1084,6 +1042,27 @@ msgstr "Guardar y añadir otro"
 msgid "Save Gear Item"
 msgstr "Guardar artículo"
 
+#: gear/templates/gear/item_form.html
+msgid "Where it goes"
+msgstr "Adónde va"
+
+#: gear/templates/gear/item_form.html
+msgid "In"
+msgstr "En"
+
+#: gear/templates/gear/item_form.html
+msgid "In no Pack List"
+msgstr "En ninguna lista de equipo"
+
+#: gear/templates/gear/item_form.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/_trek_aside.html packing/templates/packing/index.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html
+msgid "j M Y"
+msgstr "j b Y"
+
+#: gear/templates/gear/item_form.html
+#, python-format
+msgid "All %(number)s Treks"
+msgstr "Las %(number)s travesías"
+
 #: gear/views/autofill.py
 msgid "Paste the address of a product page first."
 msgstr "Pega primero la dirección de una página de producto."
@@ -1101,7 +1080,7 @@ msgstr "La página muestra un precio en %(currency)s, no en %(yours)s; el precio
 msgid "The product image could not be downloaded."
 msgstr "No se ha podido descargar la imagen del producto."
 
-#: gear/views/categories.py packing/views/statistics.py
+#: gear/views/categories.py
 #, python-format
 msgid "Added %(name)s."
 msgstr "Se ha añadido %(name)s."
@@ -1123,8 +1102,7 @@ msgstr[0] "%(count)s artículo movido a %(target)s y %(name)s eliminada."
 msgstr[1] "%(count)s artículos movidos a %(target)s y %(name)s eliminada."
 msgstr[2] "%(count)s artículos movidos a %(target)s y %(name)s eliminada."
 
-#: gear/views/categories.py gear/views/items.py packing/views/lists.py
-#: packing/views/treks.py
+#: gear/views/categories.py gear/views/items.py packing/views/lists.py packing/views/treks.py
 #, python-format
 msgid "Deleted %(name)s."
 msgstr "Se ha eliminado %(name)s."
@@ -1246,20 +1224,10 @@ msgid "A Trek cannot end before it starts."
 msgstr "Una travesía no puede terminar antes de empezar."
 
 #: packing/forms.py
-msgid "Copy Entries from"
-msgstr "Copiar entradas de"
-
-#: packing/forms.py
-msgid "Nothing — start empty"
-msgstr "Nada: empezar de cero"
-
-#: packing/forms.py
 msgid "I bought it"
 msgstr "Lo he comprado"
 
-#: packing/forms.py packing/templates/packing/_editor.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_statistics_treks.html
+#: packing/forms.py packing/templates/packing/_editor.html packing/templates/packing/_entry_row.html packing/templates/packing/_statistics_unused.html
 msgid "Remove"
 msgstr "Quitar"
 
@@ -1296,62 +1264,42 @@ msgstr "Unidad de peso desconocida «%(unit)s» en %(name)s."
 msgid "This LighterPack list has no items."
 msgstr "Esta lista de LighterPack no tiene artículos."
 
-#: packing/models.py
+#: packing/models.py packing/templates/packing/_story.html
 msgctxt "Trek"
 msgid "Planned"
 msgstr "Planificada"
 
-#: packing/models.py
+#: packing/models.py packing/templates/packing/_story_version.html
 msgctxt "Trek"
 msgid "Done"
 msgstr "Hecha"
 
-#: packing/templates/packing/_checklist.html
-#, python-format
-msgid "%(packed)s of %(total)s packed"
-msgstr "%(packed)s de %(total)s en la mochila"
+#: packing/templates/packing/_changes.html
+msgid "Left out"
+msgstr "Quitado"
 
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/_summary.html packing/templates/packing/index.html
-#: packing/templates/packing/trek_done.html packing/weights.py
-msgid "Base Weight"
-msgstr "Peso base"
+#: packing/templates/packing/_changes.html
+msgid "Added"
+msgstr "Añadido"
 
-#: packing/templates/packing/_checklist.html
-msgid "total"
-msgstr "total"
-
-#: packing/templates/packing/_checklist.html
-msgid "Packed"
-msgstr "En la mochila"
+#: packing/templates/packing/_changes.html
+msgid "Same gear"
+msgstr "Mismo equipo"
 
 #: packing/templates/packing/_checklist.html
 #, python-format
 msgid "Packed: %(name)s"
 msgstr "En la mochila: %(name)s"
 
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/_statistics_swaps.html
-#: packing/templates/packing/_statistics_treks.html
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/trek_done.html packing/weights.py
+#: packing/templates/packing/_checklist.html packing/templates/packing/_entry_row.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/weights.py
 msgid "Worn"
 msgstr "Puesto"
 
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/_statistics_swaps.html
-#: packing/templates/packing/_statistics_treks.html
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/trek_done.html packing/weights.py
+#: packing/templates/packing/_checklist.html packing/templates/packing/_entry_row.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/weights.py
 msgid "Consumable"
 msgstr "Consumible"
 
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/statistics.html
+#: packing/templates/packing/_checklist.html packing/templates/packing/statistics.html
 msgid "No Entries yet"
 msgstr "Aún no hay entradas"
 
@@ -1359,9 +1307,40 @@ msgstr "Aún no hay entradas"
 msgid "Add Gear Items with “Edit Entries”."
 msgstr "Añade artículos con «Editar entradas»."
 
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/statistics.html
-#: packing/templates/packing/trek_done.html
+#: packing/templates/packing/_checklist_progress.html packing/templates/packing/_story.html packing/templates/packing/index.html
+#, python-format
+msgid "%(packed)s of %(total)s packed"
+msgstr "%(packed)s de %(total)s en la mochila"
+
+#: packing/templates/packing/_checklist_progress.html
+msgid "Packed"
+msgstr "En la mochila"
+
+#: packing/templates/packing/_done_dialog.html
+msgid "Mark this Trek Done?"
+msgstr "¿Marcar esta travesía como hecha?"
+
+#: packing/templates/packing/_done_dialog.html
+msgid "Weights are frozen as they are now, and the Trek starts counting toward Usage."
+msgstr "Los pesos quedan fijados como están ahora y la travesía empieza a contar para el uso."
+
+#: packing/templates/packing/_done_dialog.html
+msgid "Resolve Wishlist items"
+msgstr "Resolver los artículos de la lista de deseos"
+
+#: packing/templates/packing/_done_dialog.html
+msgid "A Done Trek can only hold gear you own."
+msgstr "Una travesía hecha solo puede contener equipo que tienes."
+
+#: packing/templates/packing/_done_dialog.html
+msgid "on your Wishlist"
+msgstr "en tu lista de deseos"
+
+#: packing/templates/packing/_done_dialog.html packing/templates/packing/trek.html
+msgid "Mark Done"
+msgstr "Marcar como hecha"
+
+#: packing/templates/packing/_editor.html packing/templates/packing/_trek_carried.html packing/templates/packing/statistics.html
 msgid "Entry"
 msgstr "Entrada"
 
@@ -1369,10 +1348,7 @@ msgstr "Entrada"
 msgid "Worn or Consumable"
 msgstr "Puesto o consumible"
 
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/trek_done.html
+#: packing/templates/packing/_editor.html packing/templates/packing/_shared_entries.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html
 msgid "Qty"
 msgstr "Cant."
 
@@ -1400,7 +1376,7 @@ msgstr "Añadir todos con la etiqueta…"
 msgid "Export, copy or delete this Pack List"
 msgstr "Exportar, copiar o eliminar esta lista de equipo"
 
-#: packing/templates/packing/_editor.html
+#: packing/templates/packing/_editor.html packing/templates/packing/_trek_aside.html
 msgid "A CSV file LighterPack can import"
 msgstr "Un archivo CSV que LighterPack puede importar"
 
@@ -1442,23 +1418,32 @@ msgstr "Quitar %(name)s"
 msgid "No Entries yet. Add Gear Items below."
 msgstr "Aún no hay entradas. Añade artículos abajo."
 
-#: packing/templates/packing/_share_box.html
-#: packing/templates/packing/trek.html
+#: packing/templates/packing/_plan_dialog.html packing/templates/packing/edit.html packing/templates/packing/list_treks.html
+msgid "Plan a Trek"
+msgstr "Planificar una travesía"
+
+#: packing/templates/packing/_plan_dialog.html
+#, python-format
+msgid "It shows %(name)s as it is, changes included, until you leave. Then it keeps what you carried."
+msgstr "Muestra %(name)s tal como está, con sus cambios, hasta que salgas. Después conserva lo que llevabas."
+
+#: packing/templates/packing/_plan_dialog.html
+msgid "Plan Trek"
+msgstr "Planificar travesía"
+
+#: packing/templates/packing/_share_box.html packing/templates/packing/_trek_aside.html
 msgid "Share Link"
 msgstr "Enlace para compartir"
 
-#: packing/templates/packing/_share_box.html
-#: packing/templates/packing/trek.html
+#: packing/templates/packing/_share_box.html packing/templates/packing/_trek_aside.html
 msgid "Off — not shared"
 msgstr "Desactivado: no se comparte"
 
-#: packing/templates/packing/_share_box.html
-#: packing/templates/packing/trek.html
+#: packing/templates/packing/_share_box.html packing/templates/packing/_trek_aside.html
 msgid "Open"
 msgstr "Abrir"
 
-#: packing/templates/packing/_share_box.html
-#: packing/templates/packing/trek.html
+#: packing/templates/packing/_share_box.html packing/templates/packing/_trek_aside.html
 msgid "Copy"
 msgstr "Copiar"
 
@@ -1560,81 +1545,89 @@ msgstr "sin precio"
 msgid "Swap %(old)s for %(new)s"
 msgstr "Cambiar %(old)s por %(new)s"
 
-#: packing/templates/packing/_statistics_treks.html
-msgid "What Treks did"
-msgstr "Qué pasó en las travesías"
+#: packing/templates/packing/_statistics_unused.html
+msgid "Carried but not used"
+msgstr "Llevado pero no usado"
 
-#: packing/templates/packing/_statistics_treks.html
+#: packing/templates/packing/_statistics_unused.html
+msgid "From the Treks where you marked what you did not use. Keep what you hope never to need, such as a first aid kit."
+msgstr "De las travesías en las que marcaste lo que no usaste. Conserva lo que esperas no necesitar nunca, como un botiquín."
+
+#: packing/templates/packing/_statistics_unused.html
+msgid "Once back from a Trek, press “Not used” on what stayed in your pack. After two Treks, this shows what you could leave at home."
+msgstr "Al volver de una travesía, pulsa «No usado» en lo que se quedó en la mochila. Tras dos travesías, aquí verás lo que podrías dejar en casa."
+
+#: packing/templates/packing/_statistics_unused.html
 #, python-format
-msgid "From the %(number)s Done Treks copied from this list. A Pack List changes after Treks are copied from it, so this counts what each Trek carried, not what it removed."
-msgstr "Según las %(number)s travesías hechas copiadas de esta lista. Una lista cambia después de copiar travesías de ella, así que esto cuenta lo que se llevó en cada travesía, no lo que se quitó."
+msgid "Not used on %(number)s of %(total)s Treks"
+msgstr "No usado en %(number)s de %(total)s travesías"
 
-#: packing/templates/packing/_statistics_treks.html
-msgid "Mark 2 Treks from this list as Done to see this: which Entries rarely go along, and which Gear Items you keep adding."
-msgstr "Marca como hechas 2 travesías de esta lista para ver esto: qué entradas casi nunca van y qué artículos sueles añadir."
-
-#: packing/templates/packing/_statistics_treks.html
-#, python-format
-msgid "%(number)s so far."
-msgstr "%(number)s hasta ahora."
-
-#: packing/templates/packing/_statistics_treks.html
-msgid "Rarely carried"
-msgstr "Casi nunca llevados"
-
-#: packing/templates/packing/_statistics_treks.html
-#, python-format
-msgid "Carried on %(number)s of %(total)s Treks"
-msgstr "Llevado en %(number)s de %(total)s travesías"
-
-#: packing/templates/packing/_statistics_treks.html
+#: packing/templates/packing/_statistics_unused.html
 #, python-format
 msgid "Remove %(name)s from this list"
 msgstr "Quitar %(name)s de esta lista"
 
-#: packing/templates/packing/_statistics_treks.html
-msgid "Often added"
-msgstr "Añadidos a menudo"
+#: packing/templates/packing/_story.html
+msgid "Treks with this list"
+msgstr "Travesías con esta lista"
 
-#: packing/templates/packing/_statistics_treks.html
+#: packing/templates/packing/_story.html
+msgid "What changed"
+msgstr "Qué cambió"
+
+#: packing/templates/packing/_story.html packing/templates/packing/_summary.html packing/templates/packing/index.html packing/weights.py
+msgid "Base Weight"
+msgstr "Peso base"
+
+#: packing/templates/packing/_story.html
+msgid "Follows the list"
+msgstr "Sigue la lista"
+
+#: packing/templates/packing/_story.html
+msgid "The list now"
+msgstr "La lista hoy"
+
+#: packing/templates/packing/_story.html packing/templates/packing/_summary.html
+msgid "On target"
+msgstr "Objetivo alcanzado"
+
+#: packing/templates/packing/_story.html packing/templates/packing/_summary.html
 #, python-format
-msgid "Add %(name)s to this list"
-msgstr "Añadir %(name)s a esta lista"
+msgid "Target %(target_weight)s · %(to_go)s to go"
+msgstr "Objetivo %(target_weight)s · faltan %(to_go)s"
 
-#: packing/templates/packing/_statistics_treks.html
-msgid "Add to list"
-msgstr "Añadir a la lista"
+#: packing/templates/packing/_story.html
+msgid "Not taken out yet"
+msgstr "Aún no ha salido"
 
-#: packing/templates/packing/_statistics_treks.html
-msgid "Every Entry went on at least half of those Treks, and nothing else did."
-msgstr "Cada entrada fue en al menos la mitad de esas travesías, y nada más lo hizo."
-
-#: packing/templates/packing/_statistics_treks.html
-msgid "Every Gear Item in the list"
-msgstr "Todos los artículos de la lista"
-
-#: packing/templates/packing/_statistics_treks.html
-msgid "Carried on"
-msgstr "Llevado en"
-
-#: packing/templates/packing/_statistics_treks.html
+#: packing/templates/packing/_story.html
 #, python-format
-msgid "%(number)s of %(total)s"
-msgstr "%(number)s de %(total)s"
+msgid "%(counter)s older Trek"
+msgid_plural "%(counter)s older Treks"
+msgstr[0] "%(counter)s travesía anterior"
+msgstr[1] "%(counter)s travesías anteriores"
+msgstr[2] "%(counter)s travesías anteriores"
+
+#: packing/templates/packing/_story_version.html packing/templates/packing/_trek_row.html packing/templates/packing/edit.html packing/templates/packing/index.html packing/templates/packing/trek.html
+msgid "To mark Done"
+msgstr "Por cerrar"
+
+#: packing/templates/packing/_story_version.html
+#, python-format
+msgid "and %(counter)s Trek before it, same gear"
+msgid_plural "and %(counter)s Treks before it, same gear"
+msgstr[0] "y %(counter)s travesía antes, mismo equipo"
+msgstr[1] "y %(counter)s travesías antes, mismo equipo"
+msgstr[2] "y %(counter)s travesías antes, mismo equipo"
+
+#: packing/templates/packing/_story_version.html
+msgid "First Trek"
+msgstr "Primera travesía"
 
 #: packing/templates/packing/_summary.html
 #, python-format
 msgid "%(weight)s under target"
 msgstr "%(weight)s por debajo del objetivo"
-
-#: packing/templates/packing/_summary.html
-msgid "On target"
-msgstr "Objetivo alcanzado"
-
-#: packing/templates/packing/_summary.html
-#, python-format
-msgid "Target %(target_weight)s · %(to_go)s to go"
-msgstr "Objetivo %(target_weight)s · faltan %(to_go)s"
 
 #: packing/templates/packing/_summary.html
 msgid "Leaves out the Wishlist Gear Items in this list"
@@ -1646,7 +1639,6 @@ msgid "%(weight)s with what you own today"
 msgstr "%(weight)s con lo que tienes hoy"
 
 #: packing/templates/packing/_summary.html
-#: packing/templates/packing/trek_done.html
 msgid "Total pack weight"
 msgstr "Peso total de la mochila"
 
@@ -1668,24 +1660,45 @@ msgctxt "part of a total"
 msgid "Share"
 msgstr "Parte"
 
-#: packing/templates/packing/_trek_row.html
+#: packing/templates/packing/_trek_aside.html
 #, python-format
-msgid "from %(name)s"
-msgstr "de %(name)s"
+msgid "%(name)s since this Trek"
+msgstr "%(name)s desde esta travesía"
+
+#: packing/templates/packing/_trek_aside.html
+#, python-format
+msgid "Weights frozen on %(date)s. Later edits to your Gear Items don't change this Trek, and it counts toward their Usage."
+msgstr "Pesos fijados el %(date)s. Los cambios posteriores en tus artículos no cambian esta travesía, que cuenta para su uso."
+
+#: packing/templates/packing/_trek_aside.html
+msgid "Apply"
+msgstr "Aplicar"
+
+#: packing/templates/packing/_trek_aside.html
+msgid "Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance."
+msgstr "Quien tenga el enlace ve el nombre, las fechas, el equipo y los pesos; nunca los precios, las notas, tu lista de preparación ni la distancia."
+
+#: packing/templates/packing/_trek_aside.html
+msgid "Export or delete this Trek"
+msgstr "Exportar o eliminar esta travesía"
+
+#: packing/templates/packing/_trek_carried.html packing/templates/packing/_unused_flag.html
+msgid "Not used"
+msgstr "No usado"
 
 #: packing/templates/packing/_trek_row.html
-#: packing/templates/packing/shared_trek.html
-#: packing/templates/packing/trek.html packing/templates/packing/trek_done.html
-msgid "j M Y"
-msgstr "j b Y"
+msgid "No Pack List"
+msgstr "Sin lista de equipo"
 
-#: packing/templates/packing/edit.html
-#: packing/templates/packing/import_source.html
-#: packing/templates/packing/index.html
+#: packing/templates/packing/_unused_flag.html
+msgid "Stayed in the pack the whole time"
+msgstr "Se quedó en la mochila todo el tiempo"
+
+#: packing/templates/packing/edit.html packing/templates/packing/import_source.html packing/templates/packing/index.html packing/templates/packing/trek.html packing/templates/packing/treks.html
 msgid "Pack Lists"
 msgstr "Listas de equipo"
 
-#: packing/templates/packing/edit.html
+#: packing/templates/packing/edit.html packing/templates/packing/trek.html
 msgid "Edit"
 msgstr "Editar"
 
@@ -1693,18 +1706,13 @@ msgstr "Editar"
 msgid "Save"
 msgstr "Guardar"
 
-#: packing/templates/packing/edit.html
-#: packing/templates/packing/statistics.html
+#: packing/templates/packing/edit.html packing/templates/packing/statistics.html
 msgid "Statistics"
 msgstr "Estadísticas"
 
 #: packing/templates/packing/edit.html
 msgid "Swaps and data problems to look at"
 msgstr "Cambios y problemas de datos que revisar"
-
-#: packing/templates/packing/edit.html
-msgid "Start a Trek from this list"
-msgstr "Empezar una travesía con esta lista"
 
 #: packing/templates/packing/import_review.html
 msgid "Review import"
@@ -1714,24 +1722,19 @@ msgstr "Revisar la importación"
 msgid "Use another link or file"
 msgstr "Usar otro enlace o archivo"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
-#: packing/templates/packing/index.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgid "Import from LighterPack"
 msgstr "Importar de LighterPack"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgid "Source"
 msgstr "Origen"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgid "Review matches"
 msgstr "Revisar coincidencias"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgctxt "import step"
 msgid "Done"
 msgstr "Hecho"
@@ -1819,25 +1822,48 @@ msgid "Read the list"
 msgstr "Leer la lista"
 
 #: packing/templates/packing/index.html
-msgid "Reusable templates for a kind of outing. Start a Trek from one when you go."
-msgstr "Plantillas reutilizables para un tipo de salida. Empieza una travesía a partir de una cuando salgas."
+msgid "Pack Lists and Treks"
+msgstr "Listas de equipo y travesías"
+
+#: packing/templates/packing/index.html packing/templates/packing/treks.html
+msgid "All Treks"
+msgstr "Todas las travesías"
+
+#: packing/templates/packing/index.html packing/templates/packing/treks.html
+msgid "No Treks yet. Plan one from a Pack List."
+msgstr "Aún no hay travesías. Planifica una desde una lista de equipo."
 
 #: packing/templates/packing/index.html
+#, python-format
+msgid "%(counter)s Trek without a Pack List"
+msgid_plural "%(counter)s Treks without a Pack List"
+msgstr[0] "%(counter)s travesía sin lista de equipo"
+msgstr[1] "%(counter)s travesías sin lista de equipo"
+msgstr[2] "%(counter)s travesías sin lista de equipo"
+
+#: packing/templates/packing/index.html
+msgid "Put each one in the list it was an outing of, or make a list from what it carried."
+msgstr "Pon cada una en la lista con la que saliste, o crea una lista con lo que llevabas."
+
+#: packing/templates/packing/index.html
+msgid "A Trek that has not left yet then shows what is in that list."
+msgstr "Una travesía que aún no ha empezado mostrará entonces lo que hay en esa lista."
+
+#: packing/templates/packing/index.html packing/templates/packing/treks.html
 msgid "Pack List"
 msgstr "Lista de equipo"
 
 #: packing/templates/packing/index.html
-#: packing/templates/packing/trek_entries.html
-msgid "Entries"
-msgstr "Entradas"
+msgid "A new list, from this Trek"
+msgstr "Una lista nueva, a partir de esta travesía"
 
 #: packing/templates/packing/index.html
-msgid "Total"
-msgstr "Total"
+msgid "Put there"
+msgstr "Poner ahí"
 
 #: packing/templates/packing/index.html
-msgid "No Pack Lists yet"
-msgstr "Aún no hay listas de equipo"
+msgid "New list"
+msgstr "Lista nueva"
 
 #: packing/templates/packing/index.html
 msgid "Make one for each kind of outing, such as “Summer 3-day solo”."
@@ -1848,8 +1874,17 @@ msgid "New Pack List"
 msgstr "Lista de equipo nueva"
 
 #: packing/templates/packing/index.html
+#, python-format
+msgid "Or <a href=\"%(url)s\">import one from LighterPack</a>."
+msgstr "O <a href=\"%(url)s\">importa una de LighterPack</a>."
+
+#: packing/templates/packing/index.html
 msgid "Create Pack List"
 msgstr "Crear lista"
+
+#: packing/templates/packing/list_treks.html
+msgid "Where this list went, and how it evolved."
+msgstr "Adónde fue esta lista y cómo ha evolucionado."
 
 #: packing/templates/packing/shared.html
 msgid "shared Pack List"
@@ -1921,65 +1956,21 @@ msgid "Show them"
 msgstr "Mostrarlos"
 
 #: packing/templates/packing/trek.html
-msgid "Export to LighterPack"
-msgstr "Exportar a LighterPack"
-
-#: packing/templates/packing/trek.html
 #, python-format
-msgid "From Pack List <a href=\"%(url)s\">%(name)s</a>"
-msgstr "De la lista <a href=\"%(url)s\">%(name)s</a>"
+msgid "You left on %(date)s, so this Trek keeps what you had then. Correct it if you carried something else, then mark it Done."
+msgstr "Saliste el %(date)s: esta travesía conserva lo que llevabas entonces. Corrígela si llevabas otra cosa y márcala como hecha."
 
 #: packing/templates/packing/trek.html
-msgid "Hide packed"
-msgstr "Ocultar lo que ya está en la mochila"
+msgid "Change the list"
+msgstr "Cambiar la lista"
 
 #: packing/templates/packing/trek.html
 msgid "Edit Entries"
 msgstr "Editar entradas"
 
 #: packing/templates/packing/trek.html
-msgid "Mark Done"
-msgstr "Marcar como hecha"
-
-#: packing/templates/packing/trek.html
-msgid "Mark this Trek Done?"
-msgstr "¿Marcar esta travesía como hecha?"
-
-#: packing/templates/packing/trek.html
-msgid "Weights are frozen as they are now, and the Trek starts counting toward Usage."
-msgstr "Los pesos quedan fijados como están ahora y la travesía empieza a contar para el uso."
-
-#: packing/templates/packing/trek.html
-msgid "Resolve Wishlist items"
-msgstr "Resolver los artículos de la lista de deseos"
-
-#: packing/templates/packing/trek.html
-msgid "A Done Trek can only hold gear you own."
-msgstr "Una travesía hecha solo puede contener equipo que tienes."
-
-#: packing/templates/packing/trek.html
-msgid "on your Wishlist"
-msgstr "en tu lista de deseos"
-
-#: packing/templates/packing/trek.html
-msgid "Apply"
-msgstr "Aplicar"
-
-#: packing/templates/packing/trek.html
-msgid "Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance."
-msgstr "Quien tenga el enlace ve el nombre, las fechas, el equipo y los pesos; nunca los precios, las notas, tu lista de preparación ni la distancia."
-
-#: packing/templates/packing/trek.html
-msgid "Trek details"
-msgstr "Detalles de la travesía"
-
-#: packing/templates/packing/trek.html
-msgid "Delete Trek…"
-msgstr "Eliminar travesía…"
-
-#: packing/templates/packing/trek.html
-msgid "Delete Trek"
-msgstr "Eliminar travesía"
+msgid "Hide packed"
+msgstr "Ocultar lo que ya está en la mochila"
 
 #: packing/templates/packing/trek_confirm_delete.html
 msgid "It no longer counts toward the Usage of its Gear Items."
@@ -1993,14 +1984,9 @@ msgstr "Se eliminan sus entradas y su preparación."
 msgid "Your Gear Items and Pack Lists are not affected."
 msgstr "Tus artículos y tus listas de equipo no se ven afectados."
 
-#: packing/templates/packing/trek_done.html
-#, python-format
-msgid "Weights frozen on %(date)s. Later edits to your Gear Items don't change this Trek, and it counts toward their Usage."
-msgstr "Pesos fijados el %(date)s. Los cambios posteriores en tus artículos no cambian esta travesía, que cuenta para su uso."
-
-#: packing/templates/packing/trek_done.html
-msgid "Trek notes"
-msgstr "Notas de la travesía"
+#: packing/templates/packing/trek_entries.html
+msgid "Entries"
+msgstr "Entradas"
 
 #: packing/templates/packing/trek_entries.html
 #, python-format
@@ -2016,46 +2002,36 @@ msgid "Back to the checklist"
 msgstr "Volver a la preparación"
 
 #: packing/templates/packing/treks.html
-msgid "Outings you plan and the ones you did. Only Done Treks count toward Usage."
-msgstr "Las salidas que planeas y las que ya hiciste. Solo las travesías hechas cuentan para el uso."
+#, python-format
+msgid "%(counter)s Trek with %(name)s"
+msgid_plural "%(counter)s Treks with %(name)s"
+msgstr[0] "%(counter)s travesía con %(name)s"
+msgstr[1] "%(counter)s travesías con %(name)s"
+msgstr[2] "%(counter)s travesías con %(name)s"
 
 #: packing/templates/packing/treks.html
-msgid "Trek"
-msgstr "Travesía"
+#, python-format
+msgid "%(counter)s Trek"
+msgid_plural "%(counter)s Treks"
+msgstr[0] "%(counter)s travesía"
+msgstr[1] "%(counter)s travesías"
+msgstr[2] "%(counter)s travesías"
 
 #: packing/templates/packing/treks.html
-msgid "Dates"
-msgstr "Fechas"
+msgid "Search name or notes…"
+msgstr "Buscar por nombre o notas…"
 
 #: packing/templates/packing/treks.html
-msgctxt "Treks"
-msgid "Planned"
-msgstr "Planificadas"
+msgid "All Pack Lists"
+msgstr "Todas las listas de equipo"
 
 #: packing/templates/packing/treks.html
-msgid "No Planned Treks."
-msgstr "No hay travesías planificadas."
+msgid "Ahead"
+msgstr "Próximas"
 
 #: packing/templates/packing/treks.html
-msgctxt "Treks"
-msgid "Done"
-msgstr "Hechas"
-
-#: packing/templates/packing/treks.html
-msgid "No Done Treks yet."
-msgstr "Aún no hay travesías hechas."
-
-#: packing/templates/packing/treks.html
-msgid "New Trek"
-msgstr "Travesía nueva"
-
-#: packing/templates/packing/treks.html
-msgid "Entries are copied, so changing the Pack List later does not change this Trek. Retired gear is left out."
-msgstr "Las entradas se copian: cambiar la lista más adelante no cambia esta travesía. El equipo retirado se deja fuera."
-
-#: packing/templates/packing/treks.html
-msgid "Start Trek"
-msgstr "Empezar la travesía"
+msgid "No Treks match."
+msgstr "Ninguna travesía coincide."
 
 #: packing/views/lighterpack.py
 msgid "This file is too large for a LighterPack list."
@@ -2087,7 +2063,7 @@ msgstr "Una lista de equipo necesita un nombre."
 msgid "The Target Base Weight must be a weight of 0 or more."
 msgstr "El objetivo de peso base debe ser un peso de 0 o más."
 
-#: packing/views/lists.py packing/views/statistics.py
+#: packing/views/lists.py
 msgid "Retired Gear Items cannot be added."
 msgstr "Los artículos retirados no se pueden añadir."
 
@@ -2139,8 +2115,8 @@ msgstr "%(old)s cambiado por %(new)s."
 
 #: packing/views/treks.py
 #, python-format
-msgid "Retired gear was not copied: %(names)s."
-msgstr "El equipo retirado no se ha copiado: %(names)s."
+msgid "%(trek)s is now in %(list)s."
+msgstr "%(trek)s está ahora en %(list)s."
 
 #: packing/views/treks.py
 #, python-format
@@ -2209,6 +2185,18 @@ msgstr "Como este dispositivo"
 #: templates/_theme_switch.html
 msgid "Same theme as this device"
 msgstr "El mismo tema que este dispositivo"
+
+#: templates/base.html
+#, python-format
+msgid "tomorrow"
+msgid_plural "in %(counter)s days"
+msgstr[0] "mañana"
+msgstr[1] "en %(counter)s días"
+msgstr[2] "en %(counter)s días"
+
+#: templates/base.html
+msgid "now"
+msgstr "en curso"
 
 #: templates/base.html
 #, python-format

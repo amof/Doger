@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block title %}{{ trek.name }}{% endblock %}
-{% block content %}{# PROTOTYPE: the page of a Pack List (edit.html), for one time it was taken out. #}
+{% block content %}{# the page of a Pack List (edit.html), for one time it was taken out. #}
 <div class="page-head">
   <div class="grow">
     <a href="{% if trek.source_pack_list %}{% url 'packing:edit' trek.source_pack_list.pk %}{% else %}{% url 'packing:index' %}{% endif %}" class="muted small" style="text-decoration:none">← {% if trek.source_pack_list %}{{ trek.source_pack_list.name }}{% else %}{% translate "Pack Lists" %}{% endif %}</a>

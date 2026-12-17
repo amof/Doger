@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load doger_units i18n %}
 {% block title %}{% translate "Pack Lists and Treks" %}{% endblock %}
-{% block content %}{# PROTOTYPE: two columns of the same rows, the lists and the Treks. #}
+{% block content %}{# two columns of the same rows, the lists and the Treks. #}
 <h1 class="sr-only">{% translate "Pack Lists and Treks" %}</h1>
 <div class="home">
   <section class="home-treks" aria-labelledby="home-treks">
@@ -20,7 +20,7 @@
     {% if unfiled %}
 <details class="unfiled">
   <summary>{% blocktranslate trimmed count counter=unfiled|length %}{{ counter }} Trek without a Pack List{% plural %}{{ counter }} Treks without a Pack List{% endblocktranslate %}</summary>
-  <div class="card"><p class="muted small card-pad" style="margin:0">{% translate "Put each one in the list it was an outing of, or make a list from what it carried." %}</p>
+  <div class="card"><p class="muted small card-pad" style="margin:0">{% translate "Put each one in the list it was an outing of, or make a list from what it carried." %}{% if unfiled_ahead %} {% translate "A Trek that has not left yet then shows what is in that list." %}{% endif %}</p>
   <table class="gear"><tbody>
     {% for t in unfiled %}
     <tr><td><a class="item-name row-link" href="{% url 'packing:trek' t.pk %}">{{ t.name }}</a><div class="item-sub">{{ t.start_date|date:_("j M Y") }}</div></td>

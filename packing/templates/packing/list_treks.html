@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Treks" %} · {{ pack_list.name }}{% endblock %}
-{% block content %}{# PROTOTYPE #}
+{% block content %}
 <div class="page-head">
   <div class="grow">
     <a href="{% url 'packing:edit' pack_list.pk %}" class="muted small" style="text-decoration:none">← {{ pack_list.name }}</a>

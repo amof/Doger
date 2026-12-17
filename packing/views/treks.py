@@ -1,7 +1,8 @@
-"""Ticket 13: Planned Treks and the packing checklist."""
+"""Treks: planned from their Pack List, packed with a checklist, corrected once back, and kept in the journal."""
 
 from django.contrib import messages
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -20,7 +21,7 @@ from .lists import _editor_context, _render_editor, _with_entries, pack_list_edi
 
 @transaction.atomic
 def list_treks(request, pk):
-    """PROTOTYPE: a Pack List's Treks and how it evolved; a POST plans one more. The Trek shows the list as it is until it leaves (see outings.py)."""
+    """A Pack List's Treks and how it evolved; a POST plans one more, which shows the list until it leaves."""
     pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
     if request.method != "POST":
         entries = list(pack_list.entries.select_related("gear_item__category"))
@@ -40,7 +41,7 @@ def list_treks(request, pk):
 
 
 def trek_index(request):
-    """PROTOTYPE: the journal, every Trek by year. Other pages open it on a Pack List, a Gear Item or a year."""
+    """The journal, every Trek by year. Other pages open it on a Pack List, a Gear Item or a year."""
     user = request.user
     q = request.GET.get("q", "").strip()
     pack_list = user.pack_lists.filter(pk=int_param(request.GET.get("list")) or 0).first()
@@ -65,7 +66,7 @@ def trek_index(request):
 @require_POST
 @transaction.atomic
 def trek_file(request, pk):
-    """PROTOTYPE: put a Trek that has no Pack List in one, or make a new one from what it carried."""
+    """Put a Trek that has no Pack List in one, or make a new one from what it carried."""
     trek = get_object_or_404(Trek, pk=pk, owner=request.user, source_pack_list=None)
     if request.POST.get("list") == "new":
         pack_list = PackList.objects.create(owner=request.user, name=trek.name)
@@ -88,7 +89,7 @@ def _home(trek):
 
 
 def _trek_page(request, trek, status=200, **extra):
-    """PROTOTYPE: a Trek looks like its Pack List, in three modes: "pack" ticks what is in the pack, "edit" (once it
+    """A Trek looks like its Pack List, in three modes: "pack" ticks what is in the pack, "edit" (once it
     left) corrects what was carried with the list's own editor, "done" only shows it."""
     mode = "done" if trek.is_done else "edit" if trek.has_left else "pack"
     context = _editor_context(request, trek, "trek") if mode == "edit" else _checklist_context(request, trek)
@@ -138,6 +139,18 @@ def toggle_packed(request, pk, entry_pk):
     entry.packed = not entry.packed
     entry.save(update_fields=["packed"])
     return render(request, "packing/_checklist.html", {**_checklist_context(request, trek), "oob": True})
+
+
+@require_POST
+def toggle_unused(request, pk, entry_pk):
+    """Mark what stayed in the pack the whole time, once the Trek has left; the list's statistics count it."""
+    trek = get_object_or_404(Trek, pk=pk, owner=request.user)
+    if not trek.is_done and not trek.has_left:
+        raise Http404("This Trek has not left yet.")
+    entry = get_object_or_404(trek.entries.select_related("gear_item"), pk=entry_pk)
+    entry.unused = not entry.unused
+    entry.save(update_fields=["unused"])
+    return render(request, "packing/_unused_flag.html", {"trek": trek, "e": entry})
 
 
 def trek_entries(request, pk):

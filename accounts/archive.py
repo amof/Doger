@@ -31,6 +31,7 @@ from doger import version
 from gear.images import process_upload
 from gear.models import GearItem, Label, category_key, fallback_category_name, folded, normalise_label
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
+from packing.outings import same_contents
 
 FORMAT = "doger-archive"
 VERSION = 1
@@ -51,7 +52,7 @@ def _iso(value):
 def _entry(e, trek):
     data = {"gear_item": e.gear_item_id, "quantity": e.quantity, "worn": e.worn, "consumable": e.consumable}
     if trek:
-        data.update(packed=e.packed, frozen_weight_grams=e.frozen_weight_grams)
+        data.update(packed=e.packed, unused=e.unused, frozen_weight_grams=e.frozen_weight_grams)
     return data
 
 
@@ -354,7 +355,8 @@ def _import(user, data, photos, used):
             fields = {"quantity": _quantity(row.get("quantity", 1)), "worn": row.get("worn", False),
                       "consumable": row.get("consumable", False)}
             if model is TrekEntry:
-                fields.update(packed=row.get("packed", False), frozen_weight_grams=row.get("frozen_weight_grams"))
+                fields.update(packed=row.get("packed", False), unused=row.get("unused", False),
+                              frozen_weight_grams=row.get("frozen_weight_grams"))
             _checked(model(gear_item=item, **parent, **fields), what)
 
     for row in _list(data, "pack_lists"):
@@ -390,6 +392,11 @@ def _import(user, data, photos, used):
         trek.done_at = _moment(row.get("done_at")) if trek.status == Trek.Status.DONE else None
         trek = _checked(trek, what)
         entries(row.get("entries", []), what, TrekEntry, trek=trek)
+        if trek.follows_list and not same_contents(trek):
+            # A Planned Trek shows its Pack List as it is. This one held something else, in an older Doger or
+            # with another list of that name: without a list it keeps it, and the User can put it in one.
+            trek.source_pack_list = None
+            trek.save(update_fields=["source_pack_list"])
         treks.add((folded(name), trek.start_date))
         if created_at := _moment(row.get("created_at")):
             Trek.objects.filter(pk=trek.pk).update(created_at=created_at)

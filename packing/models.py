@@ -131,7 +131,7 @@ class Trek(Shareable):
 
     @property
     def follows_list(self):
-        """PROTOTYPE: until it leaves, a Trek has no contents of its own and shows its Pack List."""
+        """Until it leaves, a Trek has no contents of its own: it shows its Pack List (see outings.py)."""
         return not self.is_done and not self.has_left and self.source_pack_list_id is not None
 
 
@@ -140,6 +140,8 @@ class TrekEntry(EntryBase):
     packed = models.BooleanField(default=False)
     # Set when the Trek is marked Done (ticket 14).
     frozen_weight_grams = models.PositiveIntegerField(null=True, blank=True)
+    # Stayed in the pack the whole time: marked by the User once the Trek has left, if they like.
+    unused = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["id"]

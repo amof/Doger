@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load doger_units i18n %}
 {% block title %}{% translate "All Treks" %}{% endblock %}
-{% block content %}{# PROTOTYPE: the journal. Read-only: Treks are planned from their Pack List. #}
+{% block content %}{# the journal. Read-only: Treks are planned from their Pack List. #}
 <div class="page-head">
   <div class="grow">
     <a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Pack Lists" %}</a>

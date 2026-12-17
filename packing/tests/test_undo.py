@@ -29,7 +29,7 @@ def planned(hiker, filled):
     t = Trek.objects.create(owner=hiker, name="Eychauda", start_date=datetime.date(2026, 7, 12),
                             end_date=datetime.date(2026, 7, 14), source_pack_list=filled, notes="Bring cash")
     for e in filled.entries.all():
-        t.entries.create(gear_item=e.gear_item, quantity=e.quantity, worn=e.worn, packed=True)
+        t.entries.create(gear_item=e.gear_item, quantity=e.quantity, worn=e.worn, packed=True, unused=True)
     t.share()
     return t
 
@@ -76,14 +76,15 @@ def test_deleting_a_planned_trek_offers_undo_and_brings_it_back(signed_in, plann
     trek = Trek.objects.get(pk=pk)
     assert (trek.name, trek.notes, trek.share_token, trek.source_pack_list_id, trek.status) == (
         "Eychauda", "Bring cash", token, filled.pk, Trek.Status.PLANNED)
-    assert [e.packed for e in trek.entries.all()] == [True, True]
+    assert [(e.packed, e.unused) for e in trek.entries.all()] == [(True, True), (True, True)]
 
 
 def test_a_done_trek_still_asks_first_and_has_no_undo(signed_in, planned):
     planned.status = Trek.Status.DONE
     planned.save()
 
-    assert "Delete Trek…" in signed_in.get(f"/treks/{planned.pk}/").content.decode()
+    page = signed_in.get(f"/treks/{planned.pk}/").content.decode()
+    assert f'href="/treks/{planned.pk}/delete/"' in page and "Delete…" in page
     page = signed_in.post(f"/treks/{planned.pk}/delete/", follow=True).content.decode()
 
     assert "Deleted Eychauda." in page and "snackbar-undo\" method=\"post\" action=" not in page

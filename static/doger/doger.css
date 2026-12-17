@@ -317,6 +317,7 @@ table.gear td.toggles { white-space: nowrap; width: 1%; }
 .flag:hover { color: var(--text); border-style: solid; }
 .flag[data-flag="worn"][aria-pressed="true"] { border: 1px solid var(--series-2); color: var(--text); background: color-mix(in srgb, var(--series-2) 16%, transparent); }
 .flag[data-flag="cons"][aria-pressed="true"] { border: 1px solid var(--series-3); color: var(--text); background: color-mix(in srgb, var(--series-3) 16%, transparent); }
+.flag[data-flag="unused"][aria-pressed="true"] { border: 1px solid var(--warn); color: var(--text); background: var(--warn-bg); }
 [data-rm] { color: var(--text-3); }
 [data-rm]:hover { color: var(--danger); }
 input.qty { width: 54px; height: 28px; text-align: right; padding: 0 6px; }
@@ -714,7 +715,7 @@ details.more-rows[open] > summary { border-bottom: 1px solid var(--border); }
 .btn .ico { width: 16px; height: 16px; flex: none; }
 .btn-sm .ico { width: 14px; height: 14px; }
 
-/* ---------- PROTOTYPE: Treks inside their Pack List ---------- */
+/* ---------- Treks inside their Pack List ---------- */
 .story { overflow: hidden; }
 table.gear tr.story-now td { background: var(--accent-weak); }
 .changes { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
@@ -782,7 +783,8 @@ table.gear tr.story-now td { background: var(--accent-weak); }
   #editor tr[id^="entry-"] td { border: 0; padding-top: 2px; padding-bottom: 2px; width: auto; }
   #editor tr[id^="entry-"] td:nth-child(1) { grid-area: 1 / 1 / 2 / 3; }
   #editor tr[id^="entry-"] td:nth-child(4) { grid-area: 1 / 3; }
-  #editor tr[id^="entry-"] td:nth-child(2) { grid-area: 2 / 1; text-align: left; }
+  #editor tr[id^="entry-"] td:nth-child(2) { grid-area: 2 / 1; display: flex; flex-wrap: wrap; gap: 4px; text-align: left; }
+  #editor .flag + .flag { margin-left: 0; }
   #editor tr[id^="entry-"] td:nth-child(3) { grid-area: 2 / 2; }
   #editor tr[id^="entry-"] td:nth-child(5) { grid-area: 2 / 3; }
   #editor tr.add-row, #editor tr.add-row td { display: block; }

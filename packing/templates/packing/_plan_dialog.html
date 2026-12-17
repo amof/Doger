@@ -1,4 +1,4 @@
-{% load i18n %}{% comment %}PROTOTYPE{% endcomment %}
+{% load i18n %}
 <dialog id="plan-dialog" aria-labelledby="pd-title"{% if open_plan %} data-open-now{% endif %}>
   <form method="post" action="{% url 'packing:list_treks' pack_list.pk %}" novalidate>
     {% csrf_token %}
