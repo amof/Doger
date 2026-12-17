@@ -109,6 +109,18 @@
           <button type="submit" class="btn btn-primary">Import</button>
         </div>
       </form>
+      {% if not user.is_superuser %}
+      <form class="card-pad" method="post" action="{% url 'accounts:delete_account' %}" style="border-top:1px solid var(--border)">
+        {% csrf_token %}
+        <p class="item-name">Delete my account</p>
+        <p class="muted small">Deletes your Gear Items and their photos, your Pack Lists, Treks and Share Links, for good. Download all your data first to keep a copy. Type your username, <b>{{ user.username }}</b>, to confirm.</p>
+        <div class="import-row">
+          <label class="sr-only" for="delete-username">Your username</label>
+          <input id="delete-username" name="username" autocomplete="off" required>
+          <button type="submit" class="btn" style="color:var(--danger)">Delete my account</button>
+        </div>
+      </form>
+      {% endif %}
     </section>
   </div>
 </div>

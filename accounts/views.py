@@ -152,3 +152,24 @@ def import_data(request):
     else:
         messages.success(request, str(result))
     return redirect("accounts:profile")
+
+
+@require_POST
+def delete_account(request):
+    """The User deletes their account and everything in it: Gear Items and photos, Pack Lists, Treks, Labels."""
+    user = request.user
+    if user.is_superuser:
+        messages.error(request, "An admin account cannot be deleted here: another admin deletes it from the admin pages.")
+    elif request.POST.get("username") != user.username:
+        messages.error(request, f"Type your username, {user.username}, to delete your account.")
+    else:
+        logout(request)
+        user.delete()
+        return redirect("accounts:account_deleted")
+    return redirect("accounts:profile")
+
+
+@login_not_required
+@require_GET
+def account_deleted(request):
+    return render(request, "accounts/account_deleted.html")

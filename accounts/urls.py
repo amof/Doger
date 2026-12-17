@@ -13,4 +13,6 @@ urlpatterns = [
     path("me/", views.profile, name="profile"),
     path("me/export/", views.export_data, name="export_data"),
     path("me/import/", views.import_data, name="import_data"),
+    path("me/delete/", views.delete_account, name="delete_account"),
+    path("me/deleted/", views.account_deleted, name="account_deleted"),
 ]

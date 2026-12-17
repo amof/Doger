@@ -49,3 +49,52 @@ def test_a_category_that_still_holds_gear_cannot_be_deleted_on_its_own(hiker, ma
 
     with pytest.raises(RestrictedError):
         hiker.categories.get(name="Shelter").delete()
+
+
+@pytest.fixture
+def signed_in_hiker(client, hiker):
+    client.force_login(hiker)
+    return client
+
+
+def test_a_user_deletes_their_account_and_everything_in_it(signed_in_hiker, django_user_model, hiker, other,
+                                                            hikers_things, make_item, settings, tmp_path):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    settings.MEDIA_ROOT = tmp_path
+    hikers_things.image.save("image.webp", SimpleUploadedFile("t.webp", b"RIFF....WEBP"))
+    make_item("Their tent", owner=other)
+
+    response = signed_in_hiker.post("/auth/me/delete/", {"username": "hiker"}, follow=True)
+
+    assert response.redirect_chain[-1][0] == "/auth/me/deleted/"
+    assert "Your account is deleted" in response.content.decode()
+    assert not django_user_model.objects.filter(username="hiker").exists()
+    assert not [p for p in tmp_path.rglob("*") if p.is_file()]
+    assert other.gear_items.filter(name="Their tent").exists()
+    assert signed_in_hiker.get("/").status_code == 302  # signed out
+
+
+def test_the_username_must_be_typed_to_delete(signed_in_hiker, django_user_model, hiker):
+    response = signed_in_hiker.post("/auth/me/delete/", {"username": "Hiker"}, follow=True)
+
+    assert django_user_model.objects.filter(pk=hiker.pk).exists()
+    assert "Type your username" in response.content.decode()
+
+
+def test_an_admin_cannot_delete_their_account_from_the_profile(client, django_user_model):
+    admin = django_user_model.objects.create_superuser("admin", password="pw-for-the-test")
+    client.force_login(admin)
+
+    response = client.post("/auth/me/delete/", {"username": "admin"}, follow=True)
+
+    assert django_user_model.objects.filter(pk=admin.pk).exists()
+    assert "admin pages" in response.content.decode()
+
+
+def test_the_profile_offers_it_and_only_a_post_deletes(signed_in_hiker, django_user_model, hiker):
+    page = signed_in_hiker.get("/auth/me/").content.decode()
+
+    assert 'action="/auth/me/delete/"' in page and "Download all my data" in page
+    assert signed_in_hiker.get("/auth/me/delete/").status_code == 405
+    assert django_user_model.objects.filter(pk=hiker.pk).exists()
