@@ -236,3 +236,14 @@ def test_a_site_answering_byte_by_byte_is_given_up_on_in_time(raw_site, head, dr
         f.fetch(url, max_bytes=1_000_000, timeout=5, total_timeout=1)
     # Each byte comes well within the 5 s socket timeout; only the limit on the whole fetch stops it.
     assert time.monotonic() - started < 3
+
+
+def test_the_charset_a_page_declares_is_kept(site):
+    base, routes = site
+    routes["/latin"] = (200, {"Content-Type": 'text/html; charset="ISO-8859-1"'}, b"<title>l\xe9g\xe8re</title>")
+    routes["/plain"] = (200, {"Content-Type": "text/html"}, b"<title>x</title>")
+
+    latin, plain = f.fetch(base + "/latin", max_bytes=1000), f.fetch(base + "/plain", max_bytes=1000)
+
+    assert (latin.content_type, latin.charset) == ("text/html", "iso-8859-1")
+    assert plain.charset == ""

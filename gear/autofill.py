@@ -1,5 +1,6 @@
 """Read product details from a manufacturer or shop page (ticket 09)."""
 
+import codecs
 import json
 import re
 from decimal import Decimal, InvalidOperation
@@ -22,6 +23,30 @@ _WEIGHT_TEXT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|g|gr|grams?|oz|ounces?|lbs?|
 # which JSON parses fine but would exhaust Python's recursion limit here.
 _MAX_DEPTH = 20
 _MAX_TEXT_DEPTH = 5
+
+
+# A <meta charset="…"> or <meta http-equiv="Content-Type" content="…; charset=…">, near the start of the page.
+_META_CHARSET = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?\s*([A-Za-z0-9_.:-]+)""", re.I)
+# Browsers read pages labelled with these as Windows-1252, which is what such pages hold (€, curly quotes…).
+_READ_AS_WINDOWS_1252 = {"iso8859-1", "ascii"}
+
+
+def decode(body, charset=""):
+    """The text of a page, decoded as a browser would: a UTF-8 BOM, else the charset of the Content-Type header,
+    else a <meta> charset in its first 4 KB, else UTF-8."""
+    if body.startswith(codecs.BOM_UTF8):
+        return body[len(codecs.BOM_UTF8):].decode("utf-8", errors="replace")
+    meta = _META_CHARSET.search(body[:4096])
+    for label, from_meta in ((charset, False), (meta.group(1).decode("ascii") if meta else "", True)):
+        try:
+            name = codecs.lookup(label).name if label else ""
+        except LookupError:
+            continue
+        if name.startswith("utf-16") and from_meta:  # a page read as text cannot be UTF-16: browsers use UTF-8
+            name = "utf-8"
+        if name:
+            return body.decode("cp1252" if name in _READ_AS_WINDOWS_1252 else name, errors="replace")
+    return body.decode("utf-8", errors="replace")
 
 
 class _PageParser(HTMLParser):

@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleting a Gear Item forgets the Labels no Gear Item carries any more, as saving one already did, so they leave the inventory filter and the suggestions.
 - A backup that fails, on a full disk for example, deletes its unfinished file; what a killed backup leaves, its unfinished file and its copy of the database, is deleted by the next backup a day later.
 - The container no longer logs "Control server error: Permission denied: '/home/doger'" at every start: gunicorn's control socket, which Doger does not use, is off.
+- Fetch details reads a product page in the encoding it declares (its Content-Type header or a `<meta>` tag), as a browser would: names from shops in Latin-1 or Windows-1252 no longer come out garbled.
 
 ### Security
 

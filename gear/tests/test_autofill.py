@@ -11,7 +11,7 @@ from django.core.files.storage import default_storage
 from PIL import Image
 
 from gear.views import autofill as autofill_views
-from gear.autofill import extract
+from gear.autofill import decode, extract
 from doger.fetch import TOTAL_TIMEOUT, Fetched, FetchError
 from gear.images import tmp_image_name
 from gear.tests.test_images import DAMAGED_PNG
@@ -319,3 +319,30 @@ def test_deleting_a_user_deletes_their_fetched_images(hiker, other, media):
 
     assert not theirs.parent.exists()
     assert mine.exists()
+
+
+@pytest.mark.parametrize("body, charset, text", [
+    ("<title>Veste légère été</title>".encode("latin-1"), "iso-8859-1", "Veste légère été"),
+    ('<meta charset="windows-1252"><title>Réchaud 120 €</title>'.encode("cp1252"), "", "Réchaud 120 €"),
+    ('<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-15"><title>Réchaud 120 €</title>'
+     .encode("iso-8859-15"), "", "Réchaud 120 €"),
+    ("<title>Prix 120 €</title>".encode("cp1252"), "iso-8859-1", "Prix 120 €"),  # browsers read latin-1 as Windows-1252
+    ("<title>Été</title>".encode(), "", "Été"),
+    (b"\xef\xbb\xbf" + "<title>Été</title>".encode(), "iso-8859-1", "Été"),  # a BOM wins
+    ('<meta charset="utf-16"><title>Été</title>'.encode(), "", "Été"),  # as browsers: utf-16 in a meta is UTF-8
+    ("<title>Été</title>".encode(), "no-such-charset", "Été"),
+])
+def test_pages_are_read_in_the_encoding_they_declare(body, charset, text):
+    # Every page was read as UTF-8: names from Latin-1 shops came out as "l\ufffdg\ufffdre".
+    page = decode(body, charset)
+
+    assert f"<title>{text}</title>" in page and "\ufffd" not in page
+
+
+def test_fetch_details_reads_a_latin_1_page(signed_in, web):
+    web["https://x.org/p"] = Fetched("https://x.org/p", "text/html", "<title>Veste légère</title>".encode("latin-1"),
+                                     charset="iso-8859-1")
+
+    data = signed_in.post("/gear/autofill/", {"url": "https://x.org/p"}).json()
+
+    assert data["fields"]["name"] == "Veste légère"

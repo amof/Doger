@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from doger import units as u
 from doger.fetch import TOTAL_TIMEOUT, FetchError, fetch
 
-from ..autofill import extract
+from ..autofill import decode, extract
 from ..images import forget_old_tmp_images, process_upload, tmp_image_name
 
 PAGE_MAX_BYTES = 3_000_000
@@ -49,7 +49,7 @@ def autofill(request):
     if "html" not in page.content_type:
         return JsonResponse({"error": "That address is not a web page."}, status=422)
 
-    found = extract(page.body.decode("utf-8", errors="replace"), page.url)
+    found = extract(decode(page.body, page.charset), page.url)
     user = request.user
     forget_old_tmp_images()  # of every User: some never come back to their form
     token = _fetch_image(user, found["image_url"], deadline) if found["image_url"] else None

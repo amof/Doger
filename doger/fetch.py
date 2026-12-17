@@ -43,6 +43,7 @@ class Fetched:
     content_type: str
     body: bytes
     filename: str = ""  # from Content-Disposition, if any
+    charset: str = ""  # from Content-Type, if any: the encoding of a text body
 
 
 def is_public_ip(ip):
@@ -186,8 +187,10 @@ def _fetch(url, max_bytes, timeout, give_up, accept):
                 raise FetchError("The page is too large to read.")
             disposition = response.getheader("Content-Disposition") or ""
             match = re.search(r'filename="?([^";]+)"?', disposition)
-            return Fetched(url, (response.getheader("Content-Type") or "").split(";")[0].strip().lower(), body,
-                           match.group(1).strip() if match else "")
+            content_type = response.getheader("Content-Type") or ""
+            charset = re.search(r'charset\s*=\s*"?([^";\s]+)', content_type, re.I)
+            return Fetched(url, content_type.split(";")[0].strip().lower(), body,
+                           match.group(1).strip() if match else "", charset.group(1).lower() if charset else "")
         except (OSError, http.client.HTTPException) as exc:
             if conn.cut_off:
                 raise FetchError("The site took too long to answer.") from exc
