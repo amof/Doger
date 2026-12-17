@@ -72,15 +72,58 @@ def test_removing_an_entry(signed_in, pack_list, make_item):
     assert not pack_list.entries.exists()
 
 
-def test_editor_actions_answer_with_the_editor_fragment(signed_in, pack_list, make_item):
+def test_adding_answers_with_the_entries_and_the_summary_only(signed_in, pack_list, make_item):
     item = make_item(weight_grams=794)
 
     response = signed_in.post(f"/lists/{pack_list.pk}/entries/", {"gear_item": item.pk}, **HX)
 
     html = response.content.decode()
-    assert html.lstrip().startswith('<div class="list-grid" id="editor">')
-    assert "<html" not in html
-    assert "794 g" in html
+    assert '<tbody id="entry-rows">' in html and "794 g" in html
+    assert '<div id="editor-summary" style="display:grid;gap:16px" hx-swap-oob="true">' in html
+    assert "<html" not in html and 'name="gear_item"' not in html  # the forms stay as they are
+
+
+@pytest.fixture
+def forty(pack_list, make_item):
+    for n in range(40):
+        pack_list.entries.create(gear_item=make_item(f"Item {n}", "Shelter" if n < 20 else "Clothing", weight_grams=100))
+    return pack_list
+
+
+def test_changing_an_entry_answers_with_its_row_category_and_summary_only(signed_in, forty):
+    # Every click sent back the whole editor: about 90 KB for 40 Entries.
+    entry = forty.entries.first()
+
+    response = signed_in.post(f"/lists/{forty.pk}/entries/{entry.pk}/", {"quantity": "3"}, **HX)
+
+    html = response.content.decode()
+    assert html.count('id="entry-') == 1 and f'<tr id="entry-{entry.pk}"' in html and "3 × 100 g" in html
+    assert f'id="cat-{entry.gear_item.category_id}" hx-swap-oob="true"' in html and "2.20 kg" in html
+    assert 'id="editor-summary"' in html and 'name="gear_item"' not in html
+    assert len(html) < 15_000
+
+
+def test_removing_an_entry_updates_its_category_or_removes_it_once_empty(signed_in, pack_list, make_item):
+    tent, stakes = (pack_list.entries.create(gear_item=make_item(n, "Shelter", weight_grams=g))
+                    for n, g in (("Tent", 800), ("Stakes", 100)))
+    quilt = pack_list.entries.create(gear_item=make_item("Quilt", "Sleep System", weight_grams=600))
+    url = f"/lists/{pack_list.pk}/entries/"
+
+    stakes_gone = signed_in.post(f"{url}{stakes.pk}/remove/", **HX).content.decode()
+    quilt_gone = signed_in.post(f"{url}{quilt.pk}/remove/", **HX).content.decode()
+    last_gone = signed_in.post(f"{url}{tent.pk}/remove/", **HX).content.decode()
+
+    assert 'id="entry-' not in stakes_gone and f'id="cat-{tent.gear_item.category_id}" hx-swap-oob="true"' in stakes_gone
+    assert f'<tr id="cat-{quilt.gear_item.category_id}" hx-swap-oob="delete">' in quilt_gone
+    assert '<tbody id="entry-rows" hx-swap-oob="true">' in last_gone and "No Entries yet" in last_gone
+
+
+def test_without_htmx_every_action_still_answers_with_the_whole_page(signed_in, pack_list, make_item):
+    entry = pack_list.entries.create(gear_item=make_item(weight_grams=794))
+
+    html = signed_in.post(f"/lists/{pack_list.pk}/entries/{entry.pk}/", {"toggle": "worn"}).content.decode()
+
+    assert "<html" in html and 'id="editor"' in html and 'name="gear_item"' in html
 
 
 def test_totals_split_base_worn_consumable_and_base_by_category(hiker, pack_list, make_item):

@@ -1,0 +1,7 @@
+{% comment %}htmx, an Entry removed: its row goes (this answer replaces it with nothing), then its Category's weight,
+or the Category itself once empty, or the whole list once empty, and the summary.{% endcomment %}
+{% if not groups %}<template>{% include "packing/_entry_rows.html" with oob=True %}</template>
+{% elif grams is None %}<template><tr id="cat-{{ category.pk }}" hx-swap-oob="delete"></tr></template>
+{% else %}<template>{% include "packing/_category_head.html" with oob=True %}</template>
+{% endif %}{% include "packing/_editor_summary.html" with oob=True %}
+{% include "packing/_editor_notice.html" with oob=True notice="" %}

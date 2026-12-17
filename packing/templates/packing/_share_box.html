@@ -1,0 +1,14 @@
+<section class="card card-pad" id="share-box">
+  <form class="share-box" hx-post="{% url 'packing:share' pack_list.pk %}" hx-target="#share-box" hx-swap="outerHTML" hx-trigger="change">
+    <label class="switch"><input type="checkbox" name="share"{% if pack_list.share_token %} checked{% endif %}><span></span><b class="sr-only">Share Link</b></label>
+    <div style="min-width:0;flex:1">
+      <div style="font-weight:600">Share Link</div>
+      <div class="share-url">{% if pack_list.share_token %}{{ pack_list.share_url }}{% else %}Off — not shared{% endif %}</div>
+    </div>
+    {% if pack_list.share_token %}
+    <a class="btn btn-sm" href="{{ pack_list.share_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="open" %}Open</a>
+    <button class="btn btn-sm" type="button" data-copy="{{ pack_list.share_url }}">{% include "_icon.html" with name="copy" %}<span data-copy-label>Copy</span></button>
+    {% endif %}
+  </form>
+  <p class="muted small" style="margin:8px 0 0">Anyone with the link sees names, weights and photos, never prices, notes or Labels. Switching it off kills the link; switching it on again makes a new one.</p>
+</section>

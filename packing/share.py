@@ -22,7 +22,7 @@ def toggle_share(request, pk):
         pack_list.share()
     else:
         pack_list.unshare()
-    return _render_editor(request, pack_list)
+    return _render_editor(request, pack_list, part="_share_box")
 
 
 def _shared(token):

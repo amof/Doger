@@ -86,6 +86,13 @@ def test_only_the_owner_can_switch_sharing(client, other, pack_list):
     assert client.post(f"/lists/{pack_list.pk}/share/", {"share": "on"}, **HX).status_code == 404
 
 
+def test_switching_sharing_answers_with_the_share_box_only(signed_in, pack_list):
+    html = signed_in.post(f"/lists/{pack_list.pk}/share/", {"share": "on"}, **HX).content.decode()
+
+    assert html.lstrip().startswith('<section class="card card-pad" id="share-box">') and "/s/" in html
+    assert 'id="entry-rows"' not in html
+
+
 def test_editor_shows_the_link_with_open_and_copy(signed_in, shared):
     html = signed_in.get(f"/lists/{shared.pk}/").content.decode()
 

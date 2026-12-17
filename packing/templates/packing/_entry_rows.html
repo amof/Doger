@@ -1,0 +1,9 @@
+{% comment %}The Entries, grouped by Category; adding Entries swaps all of it.{% endcomment %}
+<tbody id="entry-rows"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for category, rows, grams in groups %}
+  {% include "packing/_category_head.html" with oob=False %}
+  {% for e in rows %}{% include "packing/_entry_row.html" %}{% endfor %}
+  {% empty %}
+  <tr><td colspan="5" class="muted" style="padding:28px;text-align:center">No Entries yet. Add Gear Items below.</td></tr>
+  {% endfor %}
+</tbody>

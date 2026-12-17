@@ -100,13 +100,22 @@ def _editor_context(request, container, kind="list"):
     }
 
 
-def _render_editor(request, container, kind="list"):
-    if request.headers.get("HX-Request"):
-        template = "packing/_editor.html"
-    else:
-        template = "packing/trek_entries.html" if kind == "trek" else "packing/edit.html"
+def _render_editor(request, container, kind="list", part=None, entry=None):
+    """The editor's page; to htmx, only the part an action changed: the template named part.
+
+    Sending back the whole editor after every click weighed about 90 KB for 40 Entries. With entry, the
+    Entry an action changed or removed, the context also has that Entry, its Category and the Category's
+    weight: None once the Category has no Entries left.
+    """
     context = _editor_context(request, container, kind)
-    if kind == "list" and template == "packing/edit.html":
+    if request.headers.get("HX-Request"):
+        if entry is not None:
+            category = entry.gear_item.category
+            rows, grams = next(((r, g) for c, r, g in context["groups"] if c.pk == category.pk), ([], None))
+            context.update(category=category, grams=grams, e=next((e for e in rows if e.pk == entry.pk), entry))
+        return render(request, f"packing/{part or '_editor'}.html", context)
+    template = "packing/trek_entries.html" if kind == "trek" else "packing/edit.html"
+    if kind == "list":
         context["form"] = PackListForm(instance=container, units=request.user.units)
         context["suggestions"] = suggestion_count(container)
     return render(request, template, context)
@@ -137,7 +146,7 @@ def entry_add(request, pk, kind="list"):
     if item.status == GearItem.Status.RETIRED:
         return HttpResponseBadRequest("Retired Gear Items cannot be added.")
     container.entries.create(gear_item=item, quantity=1)
-    return _render_editor(request, container, kind)
+    return _render_editor(request, container, kind, "_entries_added")
 
 
 @require_POST
@@ -155,7 +164,7 @@ def entries_add_label(request, pk, kind="list"):
         request.editor_notice = f"Added {len(to_add)} Gear Item{'s' if len(to_add) > 1 else ''} labelled #{label.name}: {names}."
     else:
         request.editor_notice = f"Every Gear Item labelled #{label.name} is already in this list."
-    return _render_editor(request, container, kind)
+    return _render_editor(request, container, kind, "_entries_added")
 
 
 @require_POST
@@ -172,7 +181,7 @@ def entry_update(request, pk, entry_pk, kind="list"):
     elif toggle == "consumable":
         entry.consumable, entry.worn = not entry.consumable, False
     entry.save()
-    return _render_editor(request, container, kind)
+    return _render_editor(request, container, kind, "_entry_changed", entry)
 
 
 @require_POST
@@ -181,7 +190,7 @@ def entry_remove(request, pk, entry_pk, kind="list"):
     token = undo.remember(request, undo.snapshot_entry(container, entry))
     name = entry.gear_item.name
     entry.delete()
-    return undo.hx_snackbar(_render_editor(request, container, kind), f"Removed {name}.", token)
+    return undo.hx_snackbar(_render_editor(request, container, kind, "_entry_removed", entry), f"Removed {name}.", token)
 
 
 @require_POST
