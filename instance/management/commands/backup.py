@@ -1,8 +1,10 @@
 """Ticket 18: a consistent backup of everything Doger stores."""
 
+import shutil
 import sqlite3
 import tarfile
 import tempfile
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -13,6 +15,10 @@ from django.db import connection
 from gear.images import forget_old_tmp_images
 
 PREFIX = "doger-"
+SNAPSHOT_PREFIX = f"{PREFIX}snapshot-"  # the folder holding the database copy while the backup is written
+# A .partial file or snapshot folder older than this belongs to a backup that was killed: one that could not
+# clean up after itself.
+LEFTOVER_MAX_AGE = 24 * 3600
 
 
 def snapshot_sqlite(source, dest_path):
@@ -49,16 +55,20 @@ class Command(BaseCommand):
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         target = backup_dir / f"{PREFIX}{stamp}.tar.gz"
         partial = target.with_suffix(".partial")
-        with tempfile.TemporaryDirectory(dir=backup_dir) as tmp:
-            snapshot = Path(tmp) / "db.sqlite3"
-            connection.ensure_connection()
-            snapshot_sqlite(connection.connection, snapshot)
-            with tarfile.open(partial, "w:gz") as tar:
-                tar.add(snapshot, arcname="db.sqlite3")
-                media = Path(settings.MEDIA_ROOT)
-                if media.is_dir():
-                    tar.add(media, arcname="media")
-        partial.replace(target)
+        try:
+            with tempfile.TemporaryDirectory(dir=backup_dir, prefix=SNAPSHOT_PREFIX) as tmp:
+                snapshot = Path(tmp) / "db.sqlite3"
+                connection.ensure_connection()
+                snapshot_sqlite(connection.connection, snapshot)
+                with tarfile.open(partial, "w:gz") as tar:
+                    tar.add(snapshot, arcname="db.sqlite3")
+                    media = Path(settings.MEDIA_ROOT)
+                    if media.is_dir():
+                        tar.add(media, arcname="media")
+            partial.replace(target)
+        except BaseException:
+            partial.unlink(missing_ok=True)  # half a backup, on what may be a full disk
+            raise
         return target
 
     def _prune(self, backup_dir, keep):
@@ -66,4 +76,10 @@ class Command(BaseCommand):
         old = backups[:-keep]
         for path in old:
             path.unlink()
+        for path in [*backup_dir.glob(f"{PREFIX}*.partial"), *backup_dir.glob(f"{SNAPSHOT_PREFIX}*")]:
+            if time.time() - path.stat().st_mtime > LEFTOVER_MAX_AGE:
+                if path.is_dir():
+                    shutil.rmtree(path, ignore_errors=True)
+                else:
+                    path.unlink(missing_ok=True)
         return old

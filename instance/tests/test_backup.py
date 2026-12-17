@@ -125,3 +125,43 @@ def test_backup_first_forgets_old_fetched_images(data_dir, tmp_path_factory):
     assert not old.exists() and fresh.exists()
     with tarfile.open(backups(data_dir)[0]) as tar:
         assert "media/tmp/7/" + old.name not in tar.getnames()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_failed_backup_leaves_no_partial_file(data_dir, monkeypatch):
+    real_add = tarfile.TarFile.add
+
+    def disk_full(tar, name, arcname=None, **kwargs):
+        if arcname == "media":
+            raise OSError(28, "No space left on device")
+        return real_add(tar, name, arcname, **kwargs)
+
+    monkeypatch.setattr(tarfile.TarFile, "add", disk_full)
+
+    with pytest.raises(CommandError, match="No space left"):
+        call_command("backup")
+
+    assert [p.name for p in (data_dir / "backups").iterdir()] == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_a_backup_killed_long_ago_left_is_pruned(data_dir):
+    import os
+    import time
+
+    backup_dir = data_dir / "backups"
+    backup_dir.mkdir()
+    killed = backup_dir / "doger-20261201-030000.tar.partial"
+    running = backup_dir / "doger-20261217-030000.tar.partial"  # another backup, still writing
+    for path in (killed, running):
+        path.write_bytes(b"half a backup")
+    killed_snapshot = backup_dir / "doger-snapshot-abc123"  # the database copy it was archiving
+    killed_snapshot.mkdir()
+    (killed_snapshot / "db.sqlite3").write_bytes(b"a copy of the database")
+    for path in (killed, killed_snapshot):
+        os.utime(path, (time.time() - 2 * 24 * 3600,) * 2)
+
+    call_command("backup")
+
+    assert not killed.exists() and not killed_snapshot.exists()
+    assert running.exists()
