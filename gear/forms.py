@@ -2,7 +2,7 @@ from django import forms
 from django.db.models import Q
 
 from . import units as u
-from .images import process_upload, tmp_image_name
+from .images import delete_photo, process_upload, tmp_image_name
 from .models import GearItem, Label, normalise_label
 
 
@@ -119,7 +119,7 @@ class GearItemForm(forms.ModelForm):
         if new_image:
             item.image.save("image.webp", new_image, save=True)
         if old_image and old_image != item.image.name:
-            item.image.storage.delete(old_image)
+            delete_photo(item.image.storage, old_image)
         if fetched_name:
             item.image.storage.delete(fetched_name)
         labels = [Label.objects.get_or_create(owner=self.owner, name=n)[0] for n in self.cleaned_data["labels_text"]]

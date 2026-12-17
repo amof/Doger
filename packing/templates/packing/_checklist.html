@@ -15,7 +15,7 @@
       {% with item=e.gear_item %}
       <label class="check-row{% if e.packed %} is-checked{% endif %}">
         <input type="checkbox" {% if e.packed %}checked{% endif %} hx-post="{% url 'packing:trek_packed' trek.pk e.pk %}" hx-target="#checklist" hx-swap="outerHTML" aria-label="Packed: {{ item.name }}">
-        {% if item.image %}<img class="thumb" src="{% url 'gear:item_image' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category.name|make_list|first }}</span>{% endif %}
+        {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category.name|make_list|first }}</span>{% endif %}
         <span class="grow"><span class="item-name">{{ item.name }}</span>{% if e.worn %} <span class="tag-worn">Worn</span>{% elif e.consumable %} <span class="tag-cons">Consumable</span>{% endif %}{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ Wishlist</span>{% endif %}<br><span class="item-sub">{{ item.brand|default:"&nbsp;" }}</span></span>
         <span class="w">{% if e.quantity > 1 %}{{ e.quantity }} × {% endif %}{{ item.weight_grams|weight:units }}</span>
       </label>

@@ -65,3 +65,23 @@ def test_only_the_owner_can_share(client, other, trek):
     client.force_login(other)
 
     assert client.post(f"/treks/{trek.pk}/share/", {"share": "on"}).status_code == 404
+
+
+def test_photo_thumbnails_are_served_for_gear_in_the_shared_trek_only(client, trek, make_item, settings, tmp_path):
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    settings.MEDIA_ROOT = tmp_path
+    buf = io.BytesIO()
+    Image.new("RGB", (300, 200)).save(buf, "WEBP")
+    tent = trek.entries.get().gear_item
+    tent.image.save("image.webp", SimpleUploadedFile("t.webp", buf.getvalue()))
+    elsewhere = make_item("Not on the Trek")
+    elsewhere.image.save("image.webp", SimpleUploadedFile("t.webp", buf.getvalue()))
+
+    assert client.get(f"/s/t/{trek.share_token}/image/{tent.pk}/thumb/").status_code == 200
+    assert client.get(f"/s/t/{trek.share_token}/image/{elsewhere.pk}/thumb/").status_code == 404
+    assert client.get(f"/s/t/not-a-real-token/image/{tent.pk}/thumb/").status_code == 404
+    assert f"/s/t/{trek.share_token}/image/{tent.pk}/thumb/" in client.get(f"/s/t/{trek.share_token}/").content.decode()

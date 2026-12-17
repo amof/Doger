@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET, require_POST
 
 from gear import units as u
+from gear.images import open_thumbnail
 
 from django.shortcuts import redirect
 
@@ -33,9 +34,13 @@ def _visitor_units(request):
     return units if units in (u.METRIC, u.IMPERIAL) else u.METRIC
 
 
-def _shared_photo(item):
+def _shared_photo(item, thumb):
+    try:
+        photo = open_thumbnail(item.image) if thumb else item.image.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404() from exc
     # Kept by the visitor's browser only: a shared cache could go on serving it after the link is turned off.
-    response = FileResponse(item.image.open("rb"), content_type="image/webp")
+    response = FileResponse(photo, content_type="image/webp")
     response["Cache-Control"] = "private, max-age=3600"
     return _no_index(response)
 
@@ -62,13 +67,13 @@ def shared_pack_list(request, token):
 
 @login_not_required
 @require_GET
-def shared_image(request, token, item_pk):
+def shared_image(request, token, item_pk, thumb=False):
     """Photos of Gear Items that are in the shared list, and only those."""
     pack_list = _shared(token)
     entry = pack_list.entries.select_related("gear_item").filter(gear_item_id=item_pk).first()
     if not entry or not entry.gear_item.image:
         raise Http404()
-    return _shared_photo(entry.gear_item)
+    return _shared_photo(entry.gear_item, thumb)
 
 
 # --- Ticket 16: Share Link for a Trek ---------------------------------------------------------
@@ -103,9 +108,9 @@ def shared_trek(request, token):
 
 @login_not_required
 @require_GET
-def shared_trek_image(request, token, item_pk):
+def shared_trek_image(request, token, item_pk, thumb=False):
     trek = _shared_trek(token)
     entry = trek.entries.select_related("gear_item").filter(gear_item_id=item_pk).first()
     if not entry or not entry.gear_item.image:
         raise Http404()
-    return _shared_photo(entry.gear_item)
+    return _shared_photo(entry.gear_item, thumb)

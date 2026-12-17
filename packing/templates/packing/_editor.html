@@ -19,7 +19,7 @@
         <tr class="{% if item.status == 'retired' %}is-retired-entry{% endif %}">
           <td>
             <div class="item-cell">
-              {% if item.image %}<img class="thumb" src="{% url 'gear:item_image' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category.name|make_list|first }}</span>{% endif %}
+              {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category.name|make_list|first }}</span>{% endif %}
               <div>
                 <div class="item-name">{{ item.name }}{% if item.status == "wishlist" %} <span class="badge badge-wish" title="Not owned yet: shows what your weight would be">✦ Wishlist</span>{% elif item.status == "retired" %} <span class="badge badge-warn">⚠ Retired</span>{% endif %}</div>
                 <div class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</div>

@@ -6,6 +6,7 @@ from django.urls import reverse
 from doger.params import int_param
 
 from .forms import GearItemForm
+from .images import open_thumbnail
 from .models import GearItem, Label
 from .usage import done_treks_summary, usage_by_gear_item, was_on_a_done_trek
 
@@ -117,13 +118,14 @@ def item_delete(request, pk):
     return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item})
 
 
-def item_image(request, pk):
-    """A Gear Item's photo, only for its owner (ticket 08)."""
+def item_image(request, pk, thumb=False):
+    """A Gear Item's photo, or its thumbnail for lists, only for its owner (ticket 08)."""
     item = get_object_or_404(GearItem, pk=pk, owner=request.user)
     if not item.image:
         raise Http404("No image")
     try:
-        response = FileResponse(item.image.open("rb"), content_type="image/webp")
+        response = FileResponse(open_thumbnail(item.image) if thumb else item.image.open("rb"),
+                                content_type="image/webp")
     except FileNotFoundError as exc:
         raise Http404("Image file missing") from exc
     # The file name changes with every new photo, so the browser may keep it.

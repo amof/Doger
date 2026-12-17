@@ -69,6 +69,7 @@ def test_replacing_a_photo_deletes_the_old_file(signed_in, hiker, media):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
     old = Path(item.image.path)
+    signed_in.get(f"/gear/{item.pk}/image/thumb/")
 
     post(signed_in, hiker, item=item, new_image=png(color=(200, 10, 10, 255)))
 
@@ -80,6 +81,8 @@ def test_replacing_a_photo_deletes_the_old_file(signed_in, hiker, media):
 def test_removing_a_photo_deletes_the_file(signed_in, hiker, media):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
+
+    signed_in.get(f"/gear/{item.pk}/image/thumb/")
 
     post(signed_in, hiker, item=item, remove_image="on")
 
@@ -102,6 +105,7 @@ def test_editing_other_fields_keeps_the_photo(signed_in, hiker):
 def test_deleting_the_gear_item_deletes_its_photo(signed_in, hiker, media):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
+    signed_in.get(f"/gear/{item.pk}/image/thumb/")
 
     signed_in.post(f"/gear/{item.pk}/delete/")
 
@@ -130,7 +134,7 @@ def test_inventory_shows_a_thumbnail_or_a_placeholder(signed_in, hiker, make_ite
 
     html = signed_in.get("/").content.decode()
 
-    assert f'src="/gear/{item.pk}/image/' in html
+    assert f'src="/gear/{item.pk}/image/thumb/?v=' in html
     assert '<span class="thumb" aria-hidden="true">S</span>' in html
 
 
@@ -181,3 +185,38 @@ def test_whatever_pillow_raises_on_a_damaged_file_is_a_validation_error(monkeypa
 
     with pytest.raises(ValidationError, match="not an image Doger can read"):
         images.process_upload(SimpleUploadedFile("photo.png", png(20, 20).read()))
+
+
+def test_lists_get_a_small_square_thumbnail_made_once(signed_in, hiker, media):
+    # Lists showed the 1000 px photo in a 36 px square: about 90 KB each instead of a few.
+    post(signed_in, hiker, new_image=png())
+    item = hiker.gear_items.get()
+
+    first = signed_in.get(f"/gear/{item.pk}/image/thumb/")
+
+    assert first.status_code == 200 and first["Content-Type"] == "image/webp"
+    assert "private" in first["Cache-Control"] and "immutable" in first["Cache-Control"]
+    with Image.open(io.BytesIO(b"".join(first.streaming_content))) as img:
+        assert img.size == (images.THUMB_SIDE, images.THUMB_SIDE)
+    thumb = Path(images.thumb_name(item.image.path))
+    assert stored_files(media) == sorted([Path(item.image.path), thumb])
+    made_at = thumb.stat().st_mtime_ns
+    assert signed_in.get(f"/gear/{item.pk}/image/thumb/").status_code == 200
+    assert thumb.stat().st_mtime_ns == made_at
+
+
+def test_only_the_owner_can_see_the_thumbnail(signed_in, hiker, other, client, make_item):
+    post(signed_in, hiker, new_image=png())
+    item = hiker.gear_items.get()
+    client.force_login(other)
+
+    assert client.get(f"/gear/{item.pk}/image/thumb/").status_code == 404
+    assert signed_in.get(f"/gear/{make_item('No photo').pk}/image/thumb/").status_code == 404
+
+
+def test_a_thumbnail_of_a_missing_photo_file_is_not_found(signed_in, hiker):
+    post(signed_in, hiker, new_image=png())
+    item = hiker.gear_items.get()
+    Path(item.image.path).unlink()
+
+    assert signed_in.get(f"/gear/{item.pk}/image/thumb/").status_code == 404

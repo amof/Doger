@@ -26,6 +26,38 @@ def image_path(item, filename):
     return f"gear/{item.owner_id}/{uuid.uuid4().hex}.webp"
 
 
+# Lists show photos in a 36 px square: this many pixels keep it sharp on screens of 3 pixels per point.
+THUMB_SIDE = 112
+
+
+def thumb_name(name):
+    """Where the thumbnail of the photo stored as name is kept: next to it."""
+    return f"{name.removesuffix('.webp')}.thumb.webp"
+
+
+def open_thumbnail(image):
+    """The small square version of a Gear Item's photo (its FieldFile), made from the photo on first use.
+
+    Raises FileNotFoundError when the photo's file is missing.
+    """
+    storage, name = image.storage, thumb_name(image.name)
+    if not storage.exists(name):
+        with storage.open(image.name, "rb") as f, Image.open(f) as img:
+            small = ImageOps.fit(img, (THUMB_SIDE, THUMB_SIDE))  # cropped to the middle, as the page shows it
+            out = io.BytesIO()
+            small.save(out, "WEBP", quality=80)
+        saved = storage.save(name, ContentFile(out.getvalue()))
+        if saved != name:  # another request made it meanwhile, and the storage kept both
+            storage.delete(saved)
+    return storage.open(name, "rb")
+
+
+def delete_photo(storage, name):
+    """Delete a stored photo and its thumbnail, if it has one."""
+    storage.delete(name)
+    storage.delete(thumb_name(name))
+
+
 def tmp_image_name(user, token):
     return f"{TMP_DIR}/{user.pk}/{token}.webp"
 

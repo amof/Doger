@@ -67,7 +67,7 @@
       <tr class="row{% if item.status == 'retired' %} is-retired{% endif %}" id="item-{{ item.pk }}">
         <td>
           <div class="item-cell">
-            {% if item.image %}<img class="thumb" src="{% url 'gear:item_image' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ item.category.name|make_list|first }}</span>{% endif %}
+            {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ item.category.name|make_list|first }}</span>{% endif %}
             <div>
               <a class="item-name row-link" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}
               <div class="item-sub">{% if item.brand %}{{ item.brand }}{% endif %}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}{% with item_labels=item.labels.all %}{% if item_labels %}<span class="chips">{% for lb in item_labels %}<a class="chip" href="?status={{ status }}&amp;label={{ lb.name|urlencode }}">{{ lb.name }}</a>{% endfor %}</span>{% endif %}{% endwith %}</div>
