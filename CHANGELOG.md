@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Release workflow creates the version tag when it does not exist, on the commit it releases and once its tests pass, and checks that the image it publishes shows that tag as its version.
 - Dependabot proposes updates to the Python packages, GitHub Actions and Docker base images every week, and a weekly Audit workflow fails when a locked Python package has a known vulnerability.
 - Users can delete their account, with all their Gear Items, photos, Pack Lists and Treks, from their Profile, after typing their username. An admin account is deleted from the admin pages instead.
 - When a new version changes the database, Doger backs it up before migrating it, to `/data/backups/before-migrating-*.tar.gz` (the 3 newest are kept, apart from the other backups), and does not start if that backup fails. The install guide explains how to upgrade and how to go back.

@@ -1,14 +1,15 @@
-# Release a version tag, by hand: Actions → Release → Run workflow, then type the tag (for example v0.1.0).
-# It checks the tag, runs the tests on it, publishes ghcr.io/amof/doger:<version>, <major>.<minor>
-# (and latest, if ticked), whose footer shows just the version, then creates the GitHub Release
-# with the notes in docs/releases/<tag>.md.
+# Release a version, by hand: Actions → Release → Run workflow, pick the branch, then type the tag (for example
+# v0.2.0). When the tag exists, it releases the commit the tag points to; otherwise the commit the run started
+# from, and it creates the tag on it once the tests pass, before publishing anything. It then publishes
+# ghcr.io/amof/doger:<version>, <major>.<minor> (and latest, if ticked), after checking that the image shows
+# the tag as its version, and creates the GitHub Release with the notes in docs/releases/<tag>.md.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The version tag to release, for example v0.1.0
+        description: The version tag to release, for example v0.2.0; created if it does not exist
         required: true
         type: string
       latest:
@@ -30,6 +31,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
       commit: ${{ steps.check.outputs.commit }}
       revision: ${{ steps.check.outputs.revision }}
+      tagged: ${{ steps.find.outputs.tagged }}
     steps:
       - name: Check the tag looks like a version
         env:
@@ -40,9 +42,22 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v7
-        with:
-          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/checkout@v7  # the commit the run started from
+
+      - name: Find the commit to release
+        id: find
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            git fetch --quiet --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+            git checkout --quiet --detach "refs/tags/$TAG"
+            echo "tagged=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$TAG exists: releasing the commit it points to, $(git rev-parse --short HEAD)"
+          else
+            echo "tagged=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$TAG does not exist: it will be created on $(git rev-parse --short HEAD) ($GITHUB_REF_NAME) once its tests pass"
+          fi
 
       - name: Check the tag is the version in pyproject.toml and has release notes
         id: check
@@ -66,10 +81,37 @@ jobs:
     needs: check
     uses: ./.github/workflows/ci.yml
     with:
-      ref: refs/tags/${{ inputs.tag }}
+      ref: ${{ needs.check.outputs.revision }}
+
+  # Only once the commit passed its tests, and before anything is published.
+  tag:
+    needs: [check, test]
+    if: needs.check.outputs.tagged == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.revision }}
+      - name: Create the tag
+        env:
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          REVISION: ${{ needs.check.outputs.revision }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Doger $VERSION" "$REVISION"
+          if ! git push origin "refs/tags/$TAG"; then
+            echo "::error::Could not push $TAG: was it created meanwhile? Run the workflow again to release it."
+            exit 1
+          fi
 
   image:
-    needs: [check, test]
+    needs: [check, test, tag]
+    # The tag job is skipped when the tag existed already.
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.test.result == 'success' && needs.tag.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -77,7 +119,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ needs.check.outputs.revision }}
 
       - name: Image tags
         id: tags
@@ -102,6 +144,34 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Built once to check it, then again from the cache to publish it.
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: doger:release-check
+          build-args: |
+            GIT_COMMIT=${{ needs.check.outputs.commit }}
+            GIT_TAG=${{ inputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check the image shows the tag as its version
+        env:
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          shown=$(docker run --rm -e DOGER_SECRET_KEY=release-check -e DJANGO_SETTINGS_MODULE=doger.settings \
+            --entrypoint python doger:release-check -c \
+            "import django; django.setup(); from doger import version; print(version.label(), version.url())")
+          expected="$VERSION https://github.com/amof/Doger/tree/$TAG"
+          if [ "$shown" != "$expected" ]; then
+            echo "::error::The image shows \"$shown\" as its version, not \"$expected\""
+            exit 1
+          fi
+          echo "The footer shows $VERSION, linking to $TAG."
+
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -122,14 +192,15 @@ jobs:
           cache-to: type=gha,mode=max
 
   release:
-    needs: image
+    needs: [check, image]
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ needs.check.outputs.revision }}
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.tag }}

@@ -34,20 +34,17 @@ Keep `transaction.atomic()` blocks short: no image processing, password hashing 
 
 GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs the tests on every push to `main` and every pull request. Every week, [Dependabot](../.github/dependabot.yml) opens a pull request for each ecosystem with updates (Python packages, GitHub Actions, the Docker base images), which CI tests, and the [Audit workflow](../.github/workflows/audit.yml) looks the locked Python packages up in the vulnerability databases: it fails as soon as one has a known vulnerability, also on pull requests that change `uv.lock`. Nothing is published automatically: the image `ghcr.io/amof/doger` is published only when you release a version tag by hand.
 
-To release, set the new version in `pyproject.toml`, move the changes under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md) to a new version heading, write the release notes in `docs/releases/v<version>.md` (see [v0.1.0](releases/v0.1.0.md)), commit, then tag that commit and push the tag:
+To release, set the new version in `pyproject.toml`, move the changes under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md) to a new version heading, write the release notes in `docs/releases/v<version>.md` (see [v0.1.0](releases/v0.1.0.md)), commit and push. When you decide to release it, open **Actions → Release → Run workflow** on GitHub, keep the branch (`main`) and type the tag (`v0.2.0`). The [Release workflow](../.github/workflows/release.yml):
 
-```sh
-git tag -a v0.2.0 -m "Doger 0.2.0" && git push origin v0.2.0
-```
+1. releases the commit the tag points to if it exists, otherwise the latest commit of the branch you picked;
+2. refuses a tag that is not `v` followed by that commit's version in `pyproject.toml`, or that has no release notes;
+3. runs the tests on that commit;
+4. creates the tag if it did not exist, as "Doger 0.2.0", only now that the tests passed;
+5. builds the image with the tag and checks that it shows the tag's version, "0.2.0" linking to the tag, as a release rather than a development build;
+6. publishes `0.2.0`, `0.2` and, unless you untick **latest** (for a fix to an older version), `latest`;
+7. creates the GitHub Release with the notes in `docs/releases/v0.2.0.md`.
 
-Pushing the tag publishes nothing. When you decide to release it, open **Actions → Release → Run workflow** on GitHub and type the tag (`v0.2.0`). The [Release workflow](../.github/workflows/release.yml):
-
-1. refuses a tag that is not `v` followed by the version in `pyproject.toml`, or that has no release notes;
-2. runs the tests on the tag;
-3. publishes `0.2.0`, `0.2` and, unless you untick **latest** (for a fix to an older version), `latest`, whose footer shows just "0.2.0";
-4. creates the GitHub Release with the notes in `docs/releases/v0.2.0.md`.
-
-Running it again for the same tag publishes the image again and updates the GitHub Release.
+You can still tag a commit yourself first (`git tag -a v0.2.0 -m "Doger 0.2.0" && git push origin v0.2.0`), for example to release an older commit; pushing a tag publishes nothing. Running the workflow again for the same tag publishes the image again and updates the GitHub Release.
 
 From the command line, once `gh` is signed in: `gh workflow run release.yml -f tag=v0.2.0`.
 
