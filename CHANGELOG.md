@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A Planned Trek shows its Pack List as it is, instead of a copy made when it started: what you change in the list is in the checklist, and what you ticked stays ticked. From the day after it starts, the Trek keeps what it had, and you can correct it until you mark it Done. [The reasons](docs/adr/0001-a-planned-trek-shows-its-pack-list.md). When upgrading, or importing an older Archive, a Planned Trek whose contents you had changed keeps them, without a Pack List.
 - Pack Lists and Treks are on one page, side by side, under one entry of the menu, “Lists & Treks”. Treks are planned from their Pack List.
+- Doger opens on Lists & Treks once you have a Pack List; until then, on Gear, which now has its own address, `/gear/`.
 - A Trek's page is laid out as its Pack List's, with the weights beside the Entries: boxes to tick before it leaves, the editor once back, read-only when Done.
 - "Import from LighterPack" is in the New Pack List window.
 - The theme is now chosen on the Profile, with the other preferences: light, dark or same as the device. Shared pages, which have no Profile, get a switch with three icons that shows which one is in use.

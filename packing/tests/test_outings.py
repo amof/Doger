@@ -153,7 +153,7 @@ def test_a_gear_item_says_where_it_goes(signed_in, pack_list, gear, make_trek):
     page = signed_in.get(f"/gear/{gear['Tarp'].pk}/").content.decode()
     assert f'<a href="/lists/{pack_list.pk}/">Summer 3-day solo</a>' in page
     assert "Trek 2" in page and "Trek 3" not in page and "All 4 Treks" in page and url in page
-    assert url in signed_in.get("/").content.decode()  # from its Usage in the inventory
+    assert url in signed_in.get("/gear/").content.decode()  # from its Usage in the inventory
     assert "In no Pack List" in signed_in.get(f"/gear/{gear['Old tent'].pk}/").content.decode()
 
 

@@ -14,7 +14,7 @@
 <body{% if user.is_authenticated %} class="has-tabbar"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <div class="loading-bar" data-loading-bar aria-hidden="true"></div>
 <header class="topbar">
-  <a class="brand" href="{% url 'gear:inventory' %}">
+  <a class="brand" href="{% url 'gear:home' %}">
     {% include "_logo.html" with width=18 height=24 %}
     Doger
   </a>

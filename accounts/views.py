@@ -28,7 +28,7 @@ NEXT_KEY = "doger_next"
 def _safe_next(request, url):
     if url and url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return url
-    return reverse("gear:inventory")
+    return reverse("gear:home")
 
 
 def _failed(request, reason):

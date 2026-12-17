@@ -153,7 +153,7 @@ def test_every_page_renders(signed_in, hiker, make_item, language):
         container.entries.create(gear_item=pin)
     TrekEntry.objects.filter(trek__in=(done, older)).update(unused=True)
 
-    pages = ["/", "/?status=retired", "/gear/new/", f"/gear/{tent.pk}/", f"/gear/{tent.pk}/delete/", "/categories/",
+    pages = ["/gear/", "/gear/?status=retired", "/gear/new/", f"/gear/{tent.pk}/", f"/gear/{tent.pk}/delete/", "/categories/",
              f"/categories/{tent.category_id}/delete/", "/lists/", f"/lists/{pack_list.pk}/",
              f"/lists/{pack_list.pk}/stats/", f"/lists/{pack_list.pk}/treks/", "/lists/import/", "/treks/",
              f"/treks/?gear={tent.pk}", "/treks/?q=nowhere", f"/treks/{ahead.pk}/", f"/treks/{back.pk}/",

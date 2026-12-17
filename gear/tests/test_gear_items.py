@@ -23,7 +23,7 @@ def test_adding_a_gear_item(signed_in, hiker):
 
     item = GearItem.objects.get()
     assert response.status_code == 302
-    assert response.url == f"/?status=owned#item-{item.pk}"
+    assert response.url == f"/gear/?status=owned#item-{item.pk}"
     assert (item.owner, item.category.name, item.weight_grams, item.price) == (hiker, "Clothing", 390, Decimal("260"))
 
 

@@ -30,7 +30,7 @@ def setup(request):
             # up since. Check again now that this transaction is the only one writing.
             current = InstanceSettings.objects.select_for_update().get(pk=instance.pk)
             if current.is_set_up or not current.check_setup_code(form.cleaned_data["setup_code"]):
-                return redirect("gear:inventory")
+                return redirect("gear:home")
             admin = User.objects.create(
                 username=User.normalize_username(form.cleaned_data["username"]), password=password,
                 display_name="Admin", is_staff=True, is_superuser=True,
@@ -40,5 +40,5 @@ def setup(request):
             current.setup_code_hash = ""
             current.save()
         login(request, admin, backend="django.contrib.auth.backends.ModelBackend")
-        return redirect("gear:inventory")
+        return redirect("gear:home")
     return render(request, "instance/setup.html", {"form": form})

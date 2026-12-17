@@ -13,6 +13,16 @@ from ..images import open_thumbnail
 from ..models import GearItem, Label
 
 
+def home(request):
+    """Where Doger opens: Lists & Treks once the User has a Pack List, their gear until then.
+
+    The inventory used to be here: a link to it with a filter (/?status=wishlist) still shows it.
+    """
+    if not request.GET and request.user.pack_lists.exists():
+        return redirect("packing:index")
+    return inventory(request)
+
+
 def inventory(request):
     """The Gear inventory: the User's Gear Items grouped by Category."""
     user = request.user
