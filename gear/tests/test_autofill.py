@@ -229,6 +229,40 @@ def test_json_ld_nested_too_deep_is_ignored(depth):
     assert extract(html, "https://x.org/")["name"] == "Microlight Alpine Jacket"
 
 
+def nested(value, depth, kind):
+    for _ in range(depth):
+        value = [value] if kind == "list" else {"name": value}
+    return value
+
+
+@pytest.mark.parametrize("kind", ["list", "object"])
+@pytest.mark.parametrize("field", ["name", "brand", "image", "offers"])
+def test_a_product_field_nested_too_deep_is_left_empty(field, kind):
+    # Parsed fine, then read with no depth limit: a hostile page made Fetch details answer 500.
+    ld = {**PRODUCT, field: nested("x", 2000, kind)}
+
+    found = extract(page(ld), "https://x.org/")
+
+    assert found["weight_grams"] == 390
+    assert found["name"] == ("Microlight Alpine Jacket" if field != "name" else "Shop · page")
+
+
+def test_a_graph_nested_too_deep_is_ignored():
+    ld = {"@graph": nested({"@graph": []}, 2000, "list")}
+    html = (f'<html><head><title>T</title><script type="application/ld+json">{json.dumps(ld)}</script>'
+            f'<script type="application/ld+json">{json.dumps(PRODUCT)}</script></head></html>')
+
+    assert extract(html, "https://x.org/")["name"] == "Microlight Alpine Jacket"
+
+
+def test_fetch_details_on_a_hostile_page_answers(signed_in, web):
+    web["https://x.org/p"] = Fetched("https://x.org/p", "text/html", page({**PRODUCT, "name": nested("x", 2000, "list")}).encode())
+
+    response = signed_in.post("/gear/autofill/", {"url": "https://x.org/p"})
+
+    assert response.status_code == 200
+
+
 def test_an_uploaded_photo_wins_and_the_fetched_one_is_still_cleaned_up(signed_in, hiker, rab, media):
     from django.core.files.uploadedfile import SimpleUploadedFile
 

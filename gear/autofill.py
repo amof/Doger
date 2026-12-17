@@ -18,6 +18,10 @@ _UNIT_GRAMS = {
 # Above this a weight or price is a page error; it would not fit the Gear Item form either.
 _MAX_AMOUNT = Decimal("9999999.99")
 _WEIGHT_TEXT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|g|gr|grams?|oz|ounces?|lbs?|pounds?)\b", re.I)
+# How deep the page's data is read. Real product pages nest a few levels; a hostile one can nest thousands,
+# which JSON parses fine but would exhaust Python's recursion limit here.
+_MAX_DEPTH = 20
+_MAX_TEXT_DEPTH = 5
 
 
 class _PageParser(HTMLParser):
@@ -52,15 +56,17 @@ class _PageParser(HTMLParser):
             self._in_title = False
 
 
-def _walk(node):
+def _walk(node, depth=0):
+    if depth > _MAX_DEPTH:
+        return
     if isinstance(node, list):
         for x in node:
-            yield from _walk(x)
+            yield from _walk(x, depth + 1)
     elif isinstance(node, dict):
         yield node
         for key in ("@graph", "mainEntity", "itemListElement"):
             if key in node:
-                yield from _walk(node[key])
+                yield from _walk(node[key], depth + 1)
 
 
 def _is_product(node):
@@ -69,11 +75,13 @@ def _is_product(node):
     return any(str(t).lower() in ("product", "productgroup") for t in types)
 
 
-def _text(value):
+def _text(value, depth=0):
+    if depth > _MAX_TEXT_DEPTH:
+        return ""
     if isinstance(value, dict):
-        return _text(value.get("name") or value.get("url") or value.get("@id"))
+        return _text(value.get("name") or value.get("url") or value.get("@id"), depth + 1)
     if isinstance(value, list):
-        return _text(value[0]) if value else ""
+        return _text(value[0], depth + 1) if value else ""
     return str(value).strip() if value is not None else ""
 
 
