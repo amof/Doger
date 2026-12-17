@@ -21,6 +21,10 @@ uv run pytest
 
 The tests use their own settings (`doger/test_settings.py`) and need no environment variables; authentik is mocked.
 
+## Keep transactions short
+
+Keep `transaction.atomic()` blocks short: no image processing, password hashing or network calls inside them. With SQLite every transaction holds the single write lock from its first line (`transaction_mode` is `IMMEDIATE`), so any other User's write waits for it, and fails with "database is locked" after 5 seconds; Doger then answers 503, "Doger is busy". Do the slow work first, then write the rows. A test can check it with `pytest.mark.django_db(transaction=True)` and `assert not connection.in_atomic_block` in the slow function, as in `accounts/tests/test_archive.py`.
+
 ## Continuous integration and releases
 
 GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs the tests on every push to `main` and every pull request. Nothing is published automatically: the image `ghcr.io/amof/doger` is published only when you release a version tag by hand.

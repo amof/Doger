@@ -9,12 +9,14 @@ from decimal import Decimal
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import RequestFactory
 from django.utils import timezone
 from PIL import Image
 
 from accounts import archive
 from doger.middleware import RequestSizeLimitMiddleware
+from gear.images import process_upload
 from gear.models import GearItem, Label
 from gear.tests.conftest import hiker, make_item, other, signed_in  # noqa: F401
 from packing.models import PackList, Trek
@@ -211,6 +213,38 @@ def test_photos_saved_before_an_error_are_removed(hiker, media):
         archive.import_(hiker, as_file(zip_with(data, [("images/1.webp", webp())])))
 
     assert not [p for p in media.rglob("*") if p.is_file()]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_photos_are_processed_before_the_transaction(hiker, media, monkeypatch):
+    # With SQLite a transaction holds the only write lock from its first line: decoding photos inside it
+    # made other Users' writes wait, then fail with "database is locked".
+    def outside_a_transaction(uploaded):
+        assert not connection.in_atomic_block, "a photo was processed inside the import's transaction"
+        return process_upload(uploaded)
+
+    monkeypatch.setattr(archive, "process_upload", outside_a_transaction)
+    data = {**GOOD, "gear_items": [{"id": 1, "name": "Tent", "image": "images/1.webp"}]}
+
+    archive.import_(hiker, as_file(zip_with(data, [("images/1.webp", webp())])))
+
+    assert hiker.gear_items.get(name="Tent").image
+
+
+def test_photos_of_gear_items_left_as_they_were_are_not_kept(hiker, media, make_item):
+    make_item("Tent", "Shelter")
+    data = {**GOOD, "gear_items": [
+        {"id": 1, "name": "Tent", "image": "images/1.webp"},  # the User has it already
+        {"id": 2, "name": "Quilt", "image": "images/2.webp"},
+        {"id": 3, "name": "quilt", "image": "images/3.webp"},  # the same Gear Item twice in the archive
+    ]}
+    photos = [(f"images/{i}.webp", webp(colour)) for i, colour in ((1, "red"), (2, "green"), (3, "blue"))]
+
+    result = archive.import_(hiker, as_file(zip_with(data, photos)))
+
+    assert (result.gear_items, result.kept) == (1, 2)
+    on_disk = sorted(str(p.relative_to(media)) for p in media.rglob("*") if p.is_file())
+    assert on_disk == [hiker.gear_items.get(name="Quilt").image.name]
 
 
 def test_data_larger_than_allowed_is_refused_before_it_is_parsed(hiker, monkeypatch):

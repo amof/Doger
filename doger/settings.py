@@ -112,6 +112,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "doger.middleware.DatabaseBusyMiddleware",
 ]
 
 # Scripts come only from Doger's own static files: no inline scripts or event handlers. Inline styles

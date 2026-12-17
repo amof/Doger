@@ -208,17 +208,47 @@ def _image(zf, name, what):
 
 
 def import_(user, upload):
-    """Add what the archive has and the User does not; returns the counts. Nothing changes on an error."""
+    """Add what the archive has and the User does not; returns the counts. Nothing changes on an error.
+
+    Photos are checked, resized and saved before the transaction, which then only writes rows: with SQLite
+    a transaction holds the only write lock from its first line, and other Users' writes wait for it.
+    """
     zf, data = _read(upload)
-    saved_images = []
+    storage = GearItem.image.field.storage
+    photos, used = {}, set()  # the position of a Gear Item in the archive → its photo, saved already
     try:
-        with zf, transaction.atomic():
-            result = _import(user, zf, data, saved_images)
+        with zf:
+            _save_photos(user, zf, data, photos)
+        with transaction.atomic():
+            result = _import(user, data, photos, used)
     except BaseException:
-        for name in saved_images:  # the database rolled back; the photo files must go too
-            GearItem.image.field.storage.delete(name)
+        used.clear()  # the database rolled back: every photo file must go
         raise
+    finally:
+        for name in set(photos.values()) - used:  # and those of Gear Items left as they were
+            storage.delete(name)
     return result
+
+
+def _gear_rows(data):
+    for row in _list(data, "gear_items"):
+        name, brand = _text(row, "name"), _text(row, "brand")
+        yield row, name, brand, f"Gear Item “{name[:60]}”"
+
+
+def _already_there(user, name, brand):
+    return user.gear_items.filter(name__iexact=name, brand__iexact=brand).first() if name else None
+
+
+def _save_photos(user, zf, data, photos):
+    """Store the photos of the Gear Items the import will likely add; _import uses those it adds."""
+    field = GearItem.image.field
+    for position, (row, name, brand, what) in enumerate(_gear_rows(data)):
+        if _already_there(user, name, brand):
+            continue
+        if image := _image(zf, row.get("image"), what):
+            path = field.generate_filename(GearItem(owner=user), image.name)
+            photos[position] = field.storage.save(path, image, max_length=field.max_length)
 
 
 def _category(user, name, cache):
@@ -232,7 +262,7 @@ def _category(user, name, cache):
     return cache[key]
 
 
-def _import(user, zf, data, saved_images):
+def _import(user, data, photos, used):
     result = Imported()
     categories = {}
     for row in _list(data, "categories"):
@@ -242,12 +272,10 @@ def _import(user, zf, data, saved_images):
 
     gear = {}  # the archive's Gear Item ids → this User's Gear Items
     replaces = {}  # Gear Items added here → the archive id of the Gear Item they replace
-    for row in _list(data, "gear_items"):
-        name, brand = _text(row, "name"), _text(row, "brand")
-        what = f"Gear Item “{name[:60]}”"
+    for position, (row, name, brand, what) in enumerate(_gear_rows(data)):
         if not isinstance(row.get("id"), int) or isinstance(row.get("id"), bool):
             raise ArchiveError(f"{what}: the archive's data is damaged (id).")
-        existing = user.gear_items.filter(name__iexact=name, brand__iexact=brand).first() if name else None
+        existing = _already_there(user, name, brand)
         if existing:
             gear[row["id"]] = existing
             result.kept += 1
@@ -260,11 +288,10 @@ def _import(user, zf, data, saved_images):
             price=row.get("price"), purchase_date=row.get("purchase_date"),
             product_url=_text(row, "product_url"), notes=_text(row, "notes"),
         )
-        image = _image(zf, row.get("image"), what)
+        if photo := photos.get(position):
+            item.image = photo
+            used.add(photo)
         item = _checked(item, what, exclude=["image"])
-        if image:
-            item.image.save("image.webp", image, save=True)
-            saved_images.append(item.image.name)
         labels = row.get("labels", [])
         if not isinstance(labels, list) or not all(isinstance(n, str) for n in labels):
             raise ArchiveError(f"{what}: the archive's data is damaged (labels).")
