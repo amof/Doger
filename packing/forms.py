@@ -69,6 +69,13 @@ class NewTrekForm(TrekForm):
         self.fields["source"].queryset = owner.pack_lists.all()
 
 
+class PlanTrekForm(TrekForm):
+    """PROTOTYPE: a Trek planned from its Pack List's page, so there is no list to choose."""
+
+    class Meta(TrekForm.Meta):
+        fields = ["name", "start_date", "end_date", "distance_km"]
+
+
 class MarkDoneForm(forms.Form):
     """Ticket 14: confirm end date and distance; resolve every Wishlist Gear Item first."""
 

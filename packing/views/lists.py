@@ -1,6 +1,7 @@
 """Ticket 10: Pack Lists and their editor."""
 
 import contextlib
+import datetime
 
 from django.contrib import messages
 from django.db import transaction
@@ -9,6 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -18,8 +20,9 @@ from doger.params import int_param
 from gear.models import GearItem
 
 from .. import undo
-from ..forms import PackListForm
-from ..models import MAX_QUANTITY, PackList, PackListEntry, Trek
+from ..forms import PackListForm, PlanTrekForm
+from ..models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
+from ..outings import Step, follow, story
 from ..statistics import suggestion_count
 from ..weights import group_by_category, summarize, target_gap
 
@@ -31,10 +34,49 @@ def pack_list_index(request):
         pack_list.owner = request.user
         pack_list.save()
         return redirect("packing:edit", pk=pack_list.pk)
-    # Every Entry of every Pack List in one query, not two queries per list.
+    # Every Entry of every Pack List in one query, not two queries per list. Same for the Treks.
     entries = Prefetch("entries", queryset=PackListEntry.objects.select_related("gear_item__category"))
-    lists = [(pl, summarize(pl.entries.all())) for pl in request.user.pack_lists.prefetch_related(entries)]
-    return render(request, "packing/index.html", {"nav": "lists", "lists": lists, "form": form})
+    by_list = {}
+    for trek in _with_entries(request.user.treks):
+        by_list.setdefault(trek.source_pack_list_id, []).append(trek)
+    lists = []
+    for pl in request.user.pack_lists.prefetch_related(entries):
+        tale = story(list(pl.entries.all()), by_list.get(pl.pk, []))
+        lists.append({"pack_list": pl, "story": tale})
+    unfiled = by_list.get(None, [])
+    steps = [(s, row["pack_list"]) for row in lists for s in (*row["story"].planned, *row["story"].gone)]
+    steps += [(Step(trek=t, base=summarize(t.entries.all()).base), None) for t in unfiled]
+    steps.sort(key=lambda pair: (pair[0].trek.start_date, pair[0].trek.pk), reverse=True)
+    # Every Trek not Done yet, then the latest ones: about as many rows as there are lists, so both columns match.
+    room = min(max(len(lists), 4), 8) - sum(1 for s, _list in steps if not s.trek.is_done)
+    shown = []
+    for step, pack_list in steps:
+        if step.trek.is_done:
+            room -= 1
+        if not step.trek.is_done or room >= 0:
+            shown.append((step, pack_list))
+    return render(request, "packing/index.html", {
+        "nav": "lists", "lists": lists, "form": form, "units": request.user.units, "treks": shown,
+        "next": True,  # no Trek at hand in the top bar: this page shows it
+        "trek_count": len(steps), "unfiled": unfiled, "this_year": timezone.localdate().year,
+    })
+
+
+def _with_entries(treks):
+    return treks.prefetch_related(Prefetch("entries", queryset=TrekEntry.objects.select_related("gear_item__category")))
+
+
+def treks_button(pack_list):
+    """PROTOTYPE: the Treks button of the list's page; none for a list never taken out."""
+    treks = list(pack_list.treks.all())
+    return {"shown": bool(treks), "to_close": any(t.has_left and not t.is_done for t in treks),
+            "count": sum(1 for t in treks if t.is_done or t.has_left)}
+
+
+def plan_form(data=None):
+    today = timezone.localdate()
+    return PlanTrekForm(data, initial={"start_date": today + datetime.timedelta(days=7),
+                                       "end_date": today + datetime.timedelta(days=9)})
 
 
 def _container(request, kind, pk):
@@ -43,6 +85,8 @@ def _container(request, kind, pk):
         trek = get_object_or_404(Trek, pk=pk, owner=request.user)
         if trek.is_done:
             raise PermissionDenied("A Done Trek can no longer be edited.")
+        if trek.follows_list:
+            raise PermissionDenied("This Trek follows its Pack List: change the list.")
         return trek
     return get_object_or_404(PackList, pk=pk, owner=request.user)
 
@@ -59,7 +103,7 @@ def _editor_context(request, container, kind="list"):
     addable = (user.gear_items.exclude(status=GearItem.Status.RETIRED)
                .select_related("category").order_by("category__position", "name"))
     return {
-        "nav": "treks" if kind == "trek" else "lists",
+        "nav": "lists",
         "kind": kind,
         "container": container,
         "pack_list": container if kind == "list" else None,
@@ -93,14 +137,16 @@ def _render_editor(request, container, kind="list", part=None, entry=None):
     template = "packing/trek_entries.html" if kind == "trek" else "packing/edit.html"
     if kind == "list":
         context["form"] = PackListForm(instance=container, units=request.user.units)
+        context.update(plan_form=plan_form(), treks_button=treks_button(container))
         context["suggestions"] = suggestion_count(container)
     return render(request, template, context)
 
 
-def pack_list_edit(request, pk):
+def pack_list_edit(request, pk, planning=None):
+    """planning is the form of a Trek that could not be planned, to show again with its errors."""
     pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
     form = PackListForm(request.POST or None, instance=pack_list, units=request.user.units)
-    if request.method == "POST":
+    if request.method == "POST" and planning is None:
         if form.is_valid():
             form.save()
             messages.success(request, _("Saved."))
@@ -109,8 +155,12 @@ def pack_list_edit(request, pk):
         else:
             messages.error(request, _("The Target Base Weight must be a weight of 0 or more."))
         return redirect("packing:edit", pk=pk)
+    for trek in pack_list.treks.all():
+        if trek.follows_list:
+            follow(trek)
     context = _editor_context(request, pack_list)
-    context["form"] = form
+    context["form"] = PackListForm(instance=pack_list, units=request.user.units) if planning else form
+    context.update(plan_form=planning or plan_form(), open_plan=planning is not None or "plan" in request.GET, treks_button=treks_button(pack_list))
     context["suggestions"] = suggestion_count(pack_list)
     return render(request, "packing/edit.html", context)
 

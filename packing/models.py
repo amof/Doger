@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import pgettext_lazy
 
 
@@ -122,6 +123,16 @@ class Trek(Shareable):
     @property
     def is_done(self):
         return self.status == self.Status.DONE
+
+    @property
+    def has_left(self):
+        """From the day after it starts: on the first morning the User may still be packing."""
+        return timezone.localdate() > self.start_date
+
+    @property
+    def follows_list(self):
+        """PROTOTYPE: until it leaves, a Trek has no contents of its own and shows its Pack List."""
+        return not self.is_done and not self.has_left and self.source_pack_list_id is not None
 
 
 class TrekEntry(EntryBase):

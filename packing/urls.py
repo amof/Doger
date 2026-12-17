@@ -26,7 +26,9 @@ urlpatterns = [
     path("lists/<int:pk>/export.csv", lighterpack.export_pack_list, name="export"),
     path("treks/<int:pk>/export.csv", lighterpack.export_trek, name="trek_export"),
     # Treks, their checklist and their Entries
+    path("lists/<int:pk>/treks/", treks.list_treks, name="list_treks"),
     path("treks/", treks.trek_index, name="treks"),
+    path("treks/<int:pk>/list/", treks.trek_file, name="trek_file"),
     path("treks/<int:pk>/", treks.trek_detail, name="trek"),
     path("treks/<int:pk>/delete/", treks.trek_delete, name="trek_delete"),
     path("treks/<int:pk>/done/", treks.trek_mark_done, name="trek_done"),

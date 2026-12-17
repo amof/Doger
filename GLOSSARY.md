@@ -51,15 +51,15 @@ How much a Gear Item has been used, counted only from Done Treks: number of Trek
 ### Packing
 
 **Pack List**:
-A reusable template listing the Gear Items to bring for a kind of outing, such as "Summer 3-day solo".
-_Avoid_: Gear list, checklist, loadout
+The reference list of what a User brings for one kind of outing, such as "Summer 3-day solo"; they keep improving it, and take it out on any number of Treks.
+_Avoid_: Gear list, checklist, loadout, template
 
 **Trek**:
-A dated outing with its own Entries, either started empty or copied from a Pack List, after which the two are independent.
+One time a User took a Pack List out, with its dates. Until it leaves it shows the list as it is; from then on it keeps what was carried, whatever becomes of the list.
 _Avoid_: Trip, hike, list
 
 **Planned**:
-The status of a Trek not done yet; its Entries serve as a packing checklist.
+The status of a Trek not done yet; until it leaves, its Pack List serves as the packing checklist.
 
 **Done**:
 The status of a Trek that happened; only Done Treks count toward Usage.

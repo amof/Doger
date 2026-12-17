@@ -1,0 +1,29 @@
+{% load i18n %}{% comment %}PROTOTYPE: beside a Trek, under its weights, what a Pack List has there too.{% endcomment %}
+{% if trek.is_done %}
+<section class="card card-pad">
+  {% if trek.source_pack_list %}<p class="section-title" style="margin-bottom:6px">{% blocktranslate trimmed with name=trek.source_pack_list.name %}{{ name }} since this Trek{% endblocktranslate %}</p>
+  <div style="margin-bottom:10px">{% include "packing/_changes.html" with changes=since %}</div>{% endif %}
+  <p class="muted small" style="margin:0">{% blocktranslate trimmed with date=trek.done_at|date:_("j M Y") %}Weights frozen on {{ date }}. Later edits to your Gear Items don't change this Trek, and it counts toward their Usage.{% endblocktranslate %}</p>
+</section>
+{% endif %}
+<section class="card card-pad">
+  <form class="share-box" method="post" action="{% url 'packing:trek_share' trek.pk %}">
+    {% csrf_token %}
+    <label class="switch"><input type="checkbox" name="share" data-autosubmit{% if trek.share_token %} checked{% endif %}><span></span><b class="sr-only">{% translate "Share Link" %}</b></label>
+    <div style="min-width:0;flex:1">
+      <div style="font-weight:600">{% translate "Share Link" %}</div>
+      <div class="share-url">{% if trek.share_token %}{{ trek.share_url }}{% else %}{% translate "Off — not shared" %}{% endif %}</div>
+    </div>
+    {% if trek.share_token %}
+    <a class="btn btn-sm" href="{{ trek.share_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="open" %}{% translate "Open" %}</a>
+    <button class="btn btn-sm" type="button" data-copy="{{ trek.share_url }}">{% include "_icon.html" with name="copy" %}<span data-copy-label>{% translate "Copy" %}</span></button>
+    {% endif %}
+    <noscript><button class="btn btn-sm" type="submit">{% translate "Apply" %}</button></noscript>
+  </form>
+  <p class="muted small" style="margin:8px 0 0">{% translate "Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance." %}</p>
+</section>
+<section class="card card-pad list-actions" aria-label="{% translate "Export or delete this Trek" %}">
+  <div class="list-actions-row is-single"><a class="btn btn-sm" href="{% url 'packing:trek_export' trek.pk %}" download title="{% translate "A CSV file LighterPack can import" %}">{% include "_icon.html" with name="export" %}{% translate "Export" %}</a></div>
+  {% if trek.is_done %}<div class="list-actions-delete"><a class="btn btn-ghost btn-sm" href="{% url 'packing:trek_delete' trek.pk %}" style="color:var(--danger)">{% include "_icon.html" with name="trash" %}{% translate "Delete…" %}</a></div>
+  {% else %}<form method="post" action="{% url 'packing:trek_delete' trek.pk %}" class="list-actions-delete">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger)">{% include "_icon.html" with name="trash" %}{% translate "Delete" %}</button></form>{% endif %}
+</section>

@@ -1,0 +1,28 @@
+{% load doger_units i18n %}{% comment %}PROTOTYPE: a Pack List's Treks around the list as it is now.{% endcomment %}
+<section class="card story" id="story">
+  <table class="gear">
+    <thead><tr><th>{% translate "Treks with this list" %}</th><th class="hide-sm">{% translate "What changed" %}</th><th class="r">{% translate "Base Weight" %}</th></tr></thead>
+    <tbody>
+      {% for s in story.planned %}
+      <tr class="row">
+        <td><a class="item-name row-link" href="{% url 'packing:trek' s.trek.pk %}">{{ s.trek.name }}</a> <span class="badge pill-planned">{% translate "Planned" context "Trek" %}</span>
+          <div class="item-sub">{{ s.trek.start_date|date:_("j M Y") }} · {% blocktranslate trimmed count counter=s.trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}</div></td>
+        <td class="hide-sm muted small">{% translate "Follows the list" %}</td>
+        <td class="r"><span class="num">{% blocktranslate trimmed with packed=s.packed total=s.total %}{{ packed }} of {{ total }} packed{% endblocktranslate %}</span></td>
+      </tr>
+      {% endfor %}
+      <tr class="story-now">
+        <td><b>{% translate "The list now" %}</b>{% if target %}<div class="item-sub">{% if target.reached %}✓ {% translate "On target" %}{% else %}{% blocktranslate trimmed with target_weight=target.target|weight:units to_go=target.to_go|weight:units %}Target {{ target_weight }} · {{ to_go }} to go{% endblocktranslate %}{% endif %}</div>{% endif %}{% if story.now.changes %}<div class="only-sm">{% include "packing/_changes.html" with changes=story.now.changes %}</div>{% endif %}</td>
+        <td class="hide-sm">{% if story.now.since %}{% include "packing/_changes.html" with changes=story.now.changes %}{% else %}<span class="muted small">{% translate "Not taken out yet" %}</span>{% endif %}</td>
+        <td class="r"><b class="num">{{ story.now.base|weight:units }}</b><div class="item-sub num">{% include "packing/_difference.html" with step=story.now %}</div></td>
+      </tr>
+      {% for v in story.recent %}{% include "packing/_story_version.html" %}{% endfor %}
+    </tbody>
+  </table>
+  {% if story.older %}
+  <details class="more-rows">
+    <summary>{% blocktranslate trimmed count counter=story.older_treks %}{{ counter }} older Trek{% plural %}{{ counter }} older Treks{% endblocktranslate %}</summary>
+    <table class="gear"><tbody>{% for v in story.older %}{% include "packing/_story_version.html" %}{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+</section>

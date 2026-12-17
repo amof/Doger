@@ -90,6 +90,9 @@ def _edit(request, item, title):
     return render(request, "gear/item_form.html", {
         "nav": "gear", "form": form, "title": title, "item": item, "brands": _brands(request.user),
         "known_labels": request.user.labels.all(),
+        # PROTOTYPE
+        "in_lists": request.user.pack_lists.filter(entries__gear_item=item).distinct() if item else [],
+        "on_treks": list(request.user.treks.filter(entries__gear_item=item).distinct()) if item else [],
     })
 
 

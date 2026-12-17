@@ -1,39 +1,40 @@
 {% extends "base.html" %}
 {% load doger_units i18n %}
-{% block title %}{% translate "Treks" %}{% endblock %}
-{% block content %}
+{% block title %}{% translate "All Treks" %}{% endblock %}
+{% block content %}{# PROTOTYPE: the journal. Read-only: Treks are planned from their Pack List. #}
 <div class="page-head">
   <div class="grow">
-    <h1>{% translate "Treks" %}</h1>
-    <p class="muted">{% translate "Outings you plan and the ones you did. Only Done Treks count toward Usage." %}</p>
+    <a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Pack Lists" %}</a>
+    <h1 style="margin-top:4px">{% translate "All Treks" %}</h1>
+    <p class="muted">{% if item %}{% blocktranslate trimmed count counter=count with name=item.name %}{{ counter }} Trek with {{ name }}{% plural %}{{ counter }} Treks with {{ name }}{% endblocktranslate %}{% else %}{% blocktranslate trimmed count counter=count %}{{ counter }} Trek{% plural %}{{ counter }} Treks{% endblocktranslate %}{% endif %}</p>
   </div>
 </div>
 
-<section class="card" style="margin-bottom:16px">
-  <table class="gear">
-    <thead><tr><th>{% translate "Trek" %}</th><th class="hide-sm">{% translate "Dates" %}</th><th class="r">{% translate "Nights" %}</th><th class="r hide-sm">{% translate "Distance" %}</th></tr></thead>
-    <tbody>
-      <tr class="cat-head"><td colspan="4">{% translate "Planned" context "Treks" %} · {{ planned|length }}</td></tr>
-      {% for t in planned %}{% include "packing/_trek_row.html" %}{% empty %}<tr><td colspan="4" class="muted">{% translate "No Planned Treks." %}</td></tr>{% endfor %}
-      <tr class="cat-head"><td colspan="4">{% translate "Done" context "Treks" %} · {{ done|length }}</td></tr>
-      {% for t in done %}{% include "packing/_trek_row.html" %}{% empty %}<tr><td colspan="4" class="muted">{% translate "No Done Treks yet." %}</td></tr>{% endfor %}
-    </tbody>
-  </table>
-</section>
-
-<details class="card card-pad" style="max-width:640px"{% if open_form or not planned and not done %} open{% endif %}>
-  <summary style="cursor:pointer;font-weight:600">{% translate "New Trek" %}</summary>
-  <form method="post" style="display:grid;gap:12px;margin-top:12px">
-    {% csrf_token %}
-    <div class="fields">
-      {% include "gear/_field.html" with field=form.name span=6 %}
-      {% include "gear/_field.html" with field=form.start_date span=2 %}
-      {% include "gear/_field.html" with field=form.end_date span=2 %}
-      {% include "gear/_field.html" with field=form.distance_km span=2 suffix="km" %}
-      {% include "gear/_field.html" with field=form.source span=6 %}
-    </div>
-    <p class="muted small" style="margin:0">{% translate "Entries are copied, so changing the Pack List later does not change this Trek. Retired gear is left out." %}</p>
-    <div><button class="btn btn-primary" type="submit">{% translate "Start Trek" %}</button></div>
+<section class="card">
+  <form class="toolbar" method="get" role="search">
+    {% if item %}<input type="hidden" name="gear" value="{{ item.pk }}">{% endif %}
+    {% if year %}<input type="hidden" name="year" value="{{ year }}">{% endif %}
+    <input class="search" type="search" name="q" value="{{ q }}" placeholder="{% translate "Search name or notes…" %}" aria-label="{% translate "Search" %}">
+    <select name="list" aria-label="{% translate "Pack List" %}" data-autosubmit>
+      <option value="">{% translate "All Pack Lists" %}</option>
+      {% for pl in pack_lists %}<option value="{{ pl.pk }}"{% if pl.pk == pack_list.pk %} selected{% endif %}>{{ pl.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">{% translate "Search" %}</button>
+    {% if item %}<span class="badge badge-retired">{{ item.name }}</span>{% endif %}{% if year %}<span class="badge badge-retired">{{ year }}</span>{% endif %}
+    {% if filtered %}<a class="btn btn-ghost btn-sm" href="{% url 'packing:treks' %}">{% translate "Clear" %}</a>{% endif %}
   </form>
-</details>
+  {% if ahead %}
+  <details class="year" open>
+    <summary><b>{% translate "Ahead" %}</b></summary>
+    <table class="gear"><tbody>{% for s in ahead %}{% include "packing/_trek_row.html" with t=s.trek %}{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+  {% for y in years %}
+  <details class="year"{% if y.unfolded %} open{% endif %}>
+    <summary><b>{{ y.year }}</b><span class="muted small">{% blocktranslate trimmed count counter=y.steps|length %}{{ counter }} Trek{% plural %}{{ counter }} Treks{% endblocktranslate %} · {% blocktranslate trimmed count counter=y.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if y.km %} · {{ y.km|floatformat:"-1" }} km{% endif %}</span></summary>
+    <table class="gear"><tbody>{% for s in y.steps %}{% include "packing/_trek_row.html" with t=s.trek %}{% endfor %}</tbody></table>
+  </details>
+  {% endfor %}
+  {% if not count %}<p class="muted" style="padding:32px;text-align:center;margin:0">{% if filtered %}{% translate "No Treks match." %}{% else %}{% translate "No Treks yet. Plan one from a Pack List." %}{% endif %}</p>{% endif %}
+</section>
 {% endblock %}

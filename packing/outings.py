@@ -1,0 +1,219 @@
+"""PROTOTYPE: a Pack List is the reference a User keeps improving; a Trek is one time they took it out.
+
+The question it answers: does Doger feel more coherent when Treks live inside their Pack List, and a Planned
+Trek has no contents of its own? Until the day after it starts, a Trek shows its Pack List as it is (its
+Entries are kept equal to the list's, so no migration is needed); from then on it keeps what it had.
+"""
+
+import datetime
+from dataclasses import dataclass, field
+from decimal import Decimal
+
+from django.db import transaction
+from django.utils import timezone
+
+from gear.models import GearItem, folded
+
+from .models import PackListEntry, Trek, TrekEntry
+from .weights import summarize
+
+
+def _take(entries, wanted):
+    """Remove and return the first of these Entries that matches."""
+    found = next((e for e in entries if wanted(e)), None)
+    if found:
+        entries.remove(found)
+    return found
+
+
+@transaction.atomic
+def follow(trek):
+    """Make a Trek's Entries those of its Pack List, keeping what is ticked as packed. Retired gear stays home."""
+    left = list(trek.entries.all())
+    listed = list(PackListEntry.objects.filter(pack_list_id=trek.source_pack_list_id)
+                  .exclude(gear_item__status=GearItem.Status.RETIRED))
+    unmatched = []
+    for e in listed:  # the same line first, so that socks worn and socks packed keep their own tick
+        same = _take(left, lambda t, e=e: (t.gear_item_id, t.worn, t.consumable) == (e.gear_item_id, e.worn, e.consumable))
+        if same is None:
+            unmatched.append(e)
+        elif same.quantity != e.quantity:
+            same.quantity = e.quantity
+            same.save(update_fields=["quantity"])
+    for e in unmatched:
+        same = _take(left, lambda t, e=e: t.gear_item_id == e.gear_item_id) or TrekEntry(trek=trek, gear_item_id=e.gear_item_id)
+        same.quantity, same.worn, same.consumable = e.quantity, e.worn, e.consumable
+        same.save()
+    for gone in left:
+        gone.delete()
+
+
+def follow_all(pack_list_id, treks):
+    for trek in treks.filter(source_pack_list_id=pack_list_id):
+        if trek.follows_list:
+            follow(trek)
+
+
+@dataclass
+class Changes:
+    """What differs between the gear of two outings, or of the last outing and the list now."""
+
+    added: list = field(default_factory=list)  # Gear Items
+    removed: list = field(default_factory=list)
+
+    def __bool__(self):
+        return bool(self.added or self.removed)
+
+
+def changes(before, after):
+    old, new = ({e.gear_item_id: e.gear_item for e in entries} for entries in (before, after))
+    return Changes(added=[i for pk, i in new.items() if pk not in old],
+                   removed=[i for pk, i in old.items() if pk not in new])
+
+
+@dataclass
+class Step:
+    """One line of a Pack List's story: a Trek, or the list as it is now (no Trek)."""
+
+    trek: object
+    base: int
+    changes: Changes | None = None  # since the Trek before; None for the first one
+    difference: int = 0  # grams of Base Weight since the Trek before
+    since: object = None  # the Trek before
+    packed: int = 0
+    total: int = 0
+
+    @property
+    def lighter(self):
+        return max(-self.difference, 0)
+
+    @property
+    def heavier(self):
+        return max(self.difference, 0)
+
+
+@dataclass
+class Version:
+    """Treks in a row that carried the same gear: the history grows when the list changes, not with every Trek."""
+
+    steps: list  # the latest first
+    opening: Step  # the earliest, which says what changed since the Version before
+
+    @property
+    def latest(self):
+        return self.steps[0]
+
+    @property
+    def others(self):
+        return self.steps[1:]
+
+
+RECENT = 3  # Versions shown on the list's page; the older ones are folded
+
+
+@dataclass
+class Story:
+    planned: list  # Steps that still follow the list, the next one first
+    now: Step
+    gone: list  # Steps that kept their own contents, the latest first
+
+    @property
+    def versions(self):
+        """The latest first. A Trek still to mark Done stands alone, so that it is not overlooked."""
+        found = []
+        for s in reversed(self.gone):
+            last = found[-1].latest if found else None
+            if last and not s.changes and not s.difference and s.trek.is_done and last.trek.is_done:
+                found[-1].steps.insert(0, s)
+            else:
+                found.append(Version(steps=[s], opening=s))
+        return found[::-1]
+
+    @property
+    def recent(self):
+        return self.versions[:RECENT]
+
+    @property
+    def older(self):
+        return self.versions[RECENT:]
+
+    @property
+    def older_treks(self):
+        return sum(len(v.steps) for v in self.older)
+
+
+def story(entries, treks):
+    """A Pack List's Treks around the list as it is now. treks come with their Entries prefetched."""
+    planned, gone, before, before_entries = [], [], None, None
+
+    def step(trek, rows):
+        s = Step(trek=trek, base=summarize(rows).base, packed=sum(1 for e in rows if getattr(e, "packed", False)),
+                 total=len(rows))
+        if before is not None:
+            s.since, s.changes, s.difference = before.trek, changes(before_entries, rows), s.base - before.base
+        return s
+
+    for trek in sorted(treks, key=lambda t: (t.start_date, t.pk)):
+        rows = list(trek.entries.all())
+        if trek.follows_list:
+            planned.append(Step(trek=trek, base=summarize(rows).base, total=len(rows),
+                                packed=sum(1 for e in rows if e.packed)))
+        else:
+            s = step(trek, rows)
+            gone.append(s)
+            before, before_entries = s, rows
+    return Story(planned=planned, now=step(None, entries), gone=gone[::-1])
+
+
+# ---------- the journal: every Trek, by year ----------
+
+@dataclass
+class Year:
+    year: int
+    steps: list = field(default_factory=list)  # the latest first
+    unfolded: bool = False
+
+    @property
+    def nights(self):
+        return sum(s.trek.nights for s in self.steps)
+
+    @property
+    def km(self):
+        return sum((s.trek.distance_km for s in self.steps if s.trek.distance_km is not None), Decimal(0))
+
+
+def journal(treks, q="", year=None):
+    """(Treks still ahead, Years), keeping those whose name, Pack List or notes hold q."""
+    wanted = folded(q)
+    ahead, years = [], {}
+    for trek in treks:
+        source = trek.source_pack_list.name if trek.source_pack_list else ""
+        if wanted and wanted not in folded(f"{trek.name} {source} {trek.notes}"):
+            continue
+        if year and trek.start_date.year != year:
+            continue
+        step = Step(trek=trek, base=summarize(trek.entries.all()).base)
+        if trek.is_done or trek.has_left:
+            years.setdefault(trek.start_date.year, Year(trek.start_date.year)).steps.append(step)
+        else:
+            ahead.insert(0, step)
+    return ahead, [years[y] for y in sorted(years, reverse=True)]
+
+
+# ---------- the Trek to keep at hand ----------
+
+SOON = datetime.timedelta(days=30)
+
+
+@dataclass
+class AtHand:
+    trek: object
+    days: int  # until it starts; 0 or less once it is under way
+
+
+def trek_at_hand(user):
+    """The Trek under way, else the next one when it starts within 30 days."""
+    today = timezone.localdate()
+    trek = (user.treks.filter(status=Trek.Status.PLANNED, end_date__gte=today, start_date__lte=today + SOON)
+            .order_by("start_date", "pk").first())
+    return AtHand(trek, (trek.start_date - today).days) if trek else None

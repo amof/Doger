@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Treks" %} · {{ pack_list.name }}{% endblock %}
+{% block content %}{# PROTOTYPE #}
+<div class="page-head">
+  <div class="grow">
+    <a href="{% url 'packing:edit' pack_list.pk %}" class="muted small" style="text-decoration:none">← {{ pack_list.name }}</a>
+    <h1 style="margin-top:4px">{% translate "Treks" %}</h1>
+    <p class="muted">{% translate "Where this list went, and how it evolved." %}</p>
+  </div>
+  <button class="btn btn-primary" type="button" data-open-dialog="plan-dialog">{% include "_icon.html" with name="plus" %}{% translate "Plan a Trek" %}</button>
+</div>
+{% include "packing/_story.html" %}
+{% include "packing/_plan_dialog.html" %}
+{% endblock %}
