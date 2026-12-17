@@ -3,6 +3,7 @@
 from django import forms
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Prefetch
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -47,10 +48,6 @@ class PackListForm(forms.ModelForm):
         return super().save(commit)
 
 
-def _entries(pack_list):
-    return list(pack_list.entries.select_related("gear_item__category"))
-
-
 def pack_list_index(request):
     form = PackListForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -58,7 +55,9 @@ def pack_list_index(request):
         pack_list.owner = request.user
         pack_list.save()
         return redirect("packing:edit", pk=pack_list.pk)
-    lists = [(pl, summarize(_entries(pl))) for pl in request.user.pack_lists.all()]
+    # Every Entry of every Pack List in one query, not two queries per list.
+    entries = Prefetch("entries", queryset=PackListEntry.objects.select_related("gear_item__category"))
+    lists = [(pl, summarize(pl.entries.all())) for pl in request.user.pack_lists.prefetch_related(entries)]
     return render(request, "packing/index.html", {"nav": "lists", "lists": lists, "form": form})
 
 

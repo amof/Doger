@@ -83,7 +83,7 @@ def trek_index(request):
         if left_out:
             messages.warning(request, "Retired gear was not copied: " + ", ".join(left_out) + ".")
         return redirect("packing:trek", pk=trek.pk)
-    treks = list(user.treks.all())
+    treks = list(user.treks.select_related("source_pack_list"))
     return render(request, "packing/treks.html", {
         "nav": "treks", "form": form,
         "planned": [t for t in treks if not t.is_done], "done": [t for t in treks if t.is_done],

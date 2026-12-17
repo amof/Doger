@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Pack Lists and Treks pages make the same few database queries however many lists and Treks there are.
 - Lists show each photo from a 112 px thumbnail, made on first use and kept next to the photo, instead of the 1000 px photo: about 1 to 5 KB instead of about 90 KB each, so a first visit to an inventory of 60 photos loads a few hundred KB instead of 5 MB. Shared pages too.
 - Each server thread keeps its database connection between requests, for up to 10 minutes, instead of opening one for every page and photo.
 

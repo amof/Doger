@@ -1,0 +1,62 @@
+"""Pages whose length grows with the account must not make more queries as it grows."""
+
+import datetime
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+from packing.models import Trek
+
+pytestmark = pytest.mark.django_db
+
+
+def queries(client, url):
+    with CaptureQueriesContext(connection) as captured:
+        assert client.get(url).status_code == 200
+    return len(captured)
+
+
+def add_pack_lists(hiker, make_item, count):
+    tent = make_item(f"Tent {count}")
+    for n in range(count):
+        pack_list = hiker.pack_lists.create(name=f"List {count}-{n}")
+        pack_list.entries.create(gear_item=tent)
+        pack_list.entries.create(gear_item=tent, worn=True)
+
+
+def test_the_pack_lists_page_makes_as_many_queries_for_2_lists_as_for_7(signed_in, hiker, make_item):
+    # It made two per Pack List: one for its summary, one to count its Entries.
+    add_pack_lists(hiker, make_item, 2)
+    few = queries(signed_in, "/lists/")
+    add_pack_lists(hiker, make_item, 5)
+
+    assert queries(signed_in, "/lists/") == few
+
+
+def add_treks(hiker, count):
+    source = hiker.pack_lists.create(name=f"Source {count}")
+    day = datetime.date(2026, 7, 1)
+    for n in range(count):
+        Trek.objects.create(owner=hiker, name=f"Trek {count}-{n}", start_date=day, end_date=day, source_pack_list=source,
+                            status=Trek.Status.DONE if n % 2 else Trek.Status.PLANNED)
+
+
+def test_the_treks_page_makes_as_many_queries_for_2_treks_as_for_7(signed_in, hiker):
+    # It made one per Trek, to name the Pack List it came from.
+    add_treks(hiker, 2)
+    few = queries(signed_in, "/treks/")
+    add_treks(hiker, 5)
+
+    assert queries(signed_in, "/treks/") == few
+
+
+def test_the_pack_lists_page_still_shows_entry_counts_and_weights(signed_in, hiker, make_item):
+    tent = make_item("X-Mid 1", weight_grams=794)
+    pack_list = hiker.pack_lists.create(name="Summer")
+    pack_list.entries.create(gear_item=tent)
+    pack_list.entries.create(gear_item=tent, worn=True)
+
+    html = signed_in.get("/lists/").content.decode()
+
+    assert '<td class="r num">2</td>' in html and "794 g" in html

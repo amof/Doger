@@ -18,7 +18,7 @@
       {% for pl, s in lists %}
       <tr class="row">
         <td><a class="item-name row-link" href="{% url 'packing:edit' pl.pk %}">{{ pl.name }}</a>{% if pl.description %}<div class="item-sub">{{ pl.description|truncatechars:90 }}</div>{% endif %}</td>
-        <td class="r num">{{ pl.entries.count }}</td>
+        <td class="r num">{{ pl.entries.all|length }}</td>
         <td class="r num"><b>{{ s.base|weight:user.units }}</b></td>
         <td class="r num hide-sm">{{ s.total|weight:user.units }}</td>
       </tr>
