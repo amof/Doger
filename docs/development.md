@@ -23,10 +23,7 @@ The tests use their own settings (`doger/test_settings.py`) and need no environm
 
 ## Continuous integration and releases
 
-GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs the tests on every push and pull request, then publishes the image to `ghcr.io/amof/doger`:
-
-- every push to `main` publishes `main` and `sha-<commit>`, a development build whose footer shows "v0.1.0 · <commit>";
-- a version tag publishes a release: `v0.1.0` gives `0.1.0`, `0.1` and `latest`, whose footer shows just "v0.1.0", then creates the GitHub Release with the notes in `docs/releases/v0.1.0.md`.
+GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs the tests on every push to `main` and every pull request. Nothing is published automatically: the image `ghcr.io/amof/doger` is published only when you release a version tag by hand.
 
 To release, set the new version in `pyproject.toml`, move the changes under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md) to a new version heading, write the release notes in `docs/releases/v<version>.md` (see [v0.1.0](releases/v0.1.0.md)), commit, then tag that commit and push the tag:
 
@@ -34,6 +31,15 @@ To release, set the new version in `pyproject.toml`, move the changes under `[Un
 git tag -a v0.2.0 -m "Doger 0.2.0" && git push origin v0.2.0
 ```
 
-The workflow refuses a tag that is not `v` followed by the version in `pyproject.toml`, or that has no release notes.
+Pushing the tag publishes nothing. When you decide to release it, open **Actions → Release → Run workflow** on GitHub and type the tag (`v0.2.0`). The [Release workflow](../.github/workflows/release.yml):
+
+1. refuses a tag that is not `v` followed by the version in `pyproject.toml`, or that has no release notes;
+2. runs the tests on the tag;
+3. publishes `0.2.0`, `0.2` and, unless you untick **latest** (for a fix to an older version), `latest`, whose footer shows just "0.2.0";
+4. creates the GitHub Release with the notes in `docs/releases/v0.2.0.md`.
+
+Running it again for the same tag publishes the image again and updates the GitHub Release.
+
+From the command line, once `gh` is signed in: `gh workflow run release.yml -f tag=v0.2.0`.
 
 The words used in the code and the interface are defined in [GLOSSARY.md](../GLOSSARY.md); decisions that are hard to reverse are recorded in [docs/adr/](adr/).
