@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Import from LighterPack" %}{% endblock %}
 {% block content %}
-<a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Pack Lists" %}</a>
+<a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Lists & Treks" context "navigation" %}</a>
 <h1 style="margin:4px 0 8px">{% translate "Import from LighterPack" %}</h1>
 <div class="steps"><span class="on">1 · {% translate "Source" %}</span><span>›</span><span>2 · {% translate "Review matches" %}</span><span>›</span><span>3 · {% translate "Done" context "import step" %}</span></div>
 <form class="card card-pad" method="post" enctype="multipart/form-data" novalidate style="max-width:640px;display:grid;gap:12px">

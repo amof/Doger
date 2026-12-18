@@ -1,0 +1,1 @@
+{% load doger_units i18n %}{% comment %}Base Weight compared with the Trek before.{% endcomment %}{% if step.since %}{% if step.lighter %}<span class="lighter">↓ {{ step.lighter|weight:units }}</span>{% elif step.heavier %}<span class="heavier">↑ {{ step.heavier|weight:units }}</span>{% else %}<span class="muted">=</span>{% endif %}{% endif %}

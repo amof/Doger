@@ -51,12 +51,27 @@ def test_the_treks_page_makes_as_many_queries_for_2_treks_as_for_7(signed_in, hi
     assert queries(signed_in, "/treks/") == few
 
 
-def test_the_pack_lists_page_still_shows_entry_counts_and_weights(signed_in, hiker, make_item):
+def test_the_treks_page_of_a_list_makes_as_many_queries_for_2_treks_as_for_7(signed_in, hiker):
+    add_treks(hiker, 2)
+    add_treks(hiker, 7)
+
+    counts = [queries(signed_in, f"/lists/{p.pk}/treks/") for p in hiker.pack_lists.order_by("pk")]
+
+    assert counts[0] == counts[1]
+
+
+def test_the_pack_lists_page_makes_as_many_queries_for_2_treks_as_for_7(signed_in, hiker):
+    add_treks(hiker, 2)
+    few = queries(signed_in, "/lists/")
+    add_treks(hiker, 5)
+
+    assert queries(signed_in, "/lists/") == few
+
+
+def test_the_pack_lists_page_shows_base_weights(signed_in, hiker, make_item):
     tent = make_item("X-Mid 1", weight_grams=794)
     pack_list = hiker.pack_lists.create(name="Summer")
     pack_list.entries.create(gear_item=tent)
     pack_list.entries.create(gear_item=tent, worn=True)
 
-    html = signed_in.get("/lists/").content.decode()
-
-    assert '<td class="r num">2</td>' in html and "794 g" in html
+    assert "794 g" in signed_in.get("/lists/").content.decode()

@@ -1,0 +1,17 @@
+{% load i18n %}
+<dialog id="plan-dialog" aria-labelledby="pd-title"{% if open_plan %} data-open-now{% endif %}>
+  <form method="post" action="{% url 'packing:list_treks' pack_list.pk %}" novalidate>
+    {% csrf_token %}
+    <header><h2 id="pd-title">{% translate "Plan a Trek" %}</h2><p class="muted small" style="margin:4px 0 0">{% blocktranslate trimmed with name=pack_list.name %}It shows {{ name }} as it is, changes included, until you leave. Then it keeps what you carried.{% endblocktranslate %}</p></header>
+    <div class="body"><div class="fields">
+      {% include "gear/_field.html" with field=plan_form.name span=6 %}
+      {% include "gear/_field.html" with field=plan_form.start_date span=3 %}
+      {% include "gear/_field.html" with field=plan_form.end_date span=3 %}
+      {% include "gear/_field.html" with field=plan_form.distance_km span=3 suffix="km" %}
+    </div></div>
+    <footer>
+      <button class="btn btn-ghost" type="button" data-close-dialog>{% translate "Cancel" %}</button>
+      <button class="btn btn-primary" type="submit">{% translate "Plan Trek" %}</button>
+    </footer>
+  </form>
+</dialog>

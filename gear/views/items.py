@@ -13,6 +13,16 @@ from ..images import open_thumbnail
 from ..models import GearItem, Label
 
 
+def home(request):
+    """Where Doger opens: Lists & Treks once the User has a Pack List, their gear until then.
+
+    The inventory used to be here: a link to it with a filter (/?status=wishlist) still shows it.
+    """
+    if not request.GET and request.user.pack_lists.exists():
+        return redirect("packing:index")
+    return inventory(request)
+
+
 def inventory(request):
     """The Gear inventory: the User's Gear Items grouped by Category."""
     user = request.user
@@ -90,6 +100,8 @@ def _edit(request, item, title):
     return render(request, "gear/item_form.html", {
         "nav": "gear", "form": form, "title": title, "item": item, "brands": _brands(request.user),
         "known_labels": request.user.labels.all(),
+        "in_lists": request.user.pack_lists.filter(entries__gear_item=item).distinct() if item else [],
+        "on_treks": list(request.user.treks.filter(entries__gear_item=item).distinct()) if item else [],
     })
 
 

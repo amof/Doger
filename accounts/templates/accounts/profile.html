@@ -28,7 +28,7 @@
 <section class="card" style="margin-bottom:16px">
   <table class="gear years">
     <thead><tr><th>{% translate "Year" %}</th><th class="r">{% translate "Treks" %}</th><th class="r">{% translate "Nights" %}</th><th class="r">km</th></tr></thead>
-    <tbody>{% for y in act.years %}<tr><td>{{ y.year }}</td><td class="r">{{ y.treks }}</td><td class="r">{{ y.nights }}</td><td class="r">{{ y.km|floatformat:"-1" }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for y in act.years %}<tr class="row"><td><a class="row-link" href="{% url 'packing:treks' %}?year={{ y.year }}">{{ y.year }}</a></td><td class="r">{{ y.treks }}</td><td class="r">{{ y.nights }}</td><td class="r">{{ y.km|floatformat:"-1" }}</td></tr>{% endfor %}</tbody>
   </table>
 </section>
 {% endif %}

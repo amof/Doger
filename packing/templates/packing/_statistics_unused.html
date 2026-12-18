@@ -1,0 +1,14 @@
+{% load doger_units i18n %}{% if stats.came_back %}
+<section class="card stats-section" aria-labelledby="unused-title">
+  <div class="card-pad stats-head">
+    <h2 id="unused-title">{% translate "Carried but not used" %}</h2>
+    <p class="muted small">{% if stats.unused %}{% translate "From the Treks where you marked what you did not use. Keep what you hope never to need, such as a first aid kit." %}{% else %}{% translate "Once back from a Trek, press “Not used” on what stayed in your pack. After two Treks, this shows what you could leave at home." %}{% endif %}</p>
+  </div>
+  {% if stats.unused %}
+  <ul class="findings">
+    {% for u in stats.unused %}{% with e=u.entry %}<li class="finding-row"><span class="grow">{{ e.gear_item.name }}<div class="item-sub">{% blocktranslate trimmed with number=u.times total=u.treks %}Not used on {{ number }} of {{ total }} Treks{% endblocktranslate %} · {{ e.weight_grams|weight:units }}</div></span>
+      <form method="post" action="{% url 'packing:statistics_remove' pack_list.pk e.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit" aria-label="{% blocktranslate trimmed with name=e.gear_item.name %}Remove {{ name }} from this list{% endblocktranslate %}">{% include "_icon.html" with name="minus" %}{% translate "Remove" %}</button></form></li>{% endwith %}{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}

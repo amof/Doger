@@ -1,0 +1,12 @@
+{% load doger_units i18n %}{% comment %}Treks in a row with the same gear (v, a Version): the latest, the others folded.{% endcomment %}
+{% with s=v.latest first=v.opening %}
+<tr>
+  <td><a class="item-name row-link" href="{% url 'packing:trek' s.trek.pk %}">{{ s.trek.name }}</a> {% if s.trek.is_done %}<span class="badge pill-done">{% translate "Done" context "Trek" %}</span>{% else %}<span class="badge badge-warn">{% translate "To mark Done" %}</span>{% endif %}
+    <div class="item-sub">{{ s.trek.start_date|date:_("j M Y") }} · {% blocktranslate trimmed count counter=s.trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if s.trek.distance_km is not None %} · {{ s.trek.distance_km }} km{% endif %}</div>
+    {% if v.others %}<details class="same-gear"><summary>{% blocktranslate trimmed count counter=v.others|length %}and {{ counter }} Trek before it, same gear{% plural %}and {{ counter }} Treks before it, same gear{% endblocktranslate %}</summary>
+      <ul>{% for o in v.others %}<li><a class="row-link" href="{% url 'packing:trek' o.trek.pk %}">{{ o.trek.name }}</a> <span class="muted">{{ o.trek.start_date|date:_("j M Y") }}</span></li>{% endfor %}</ul></details>{% endif %}
+    {% if first.changes %}<div class="only-sm">{% include "packing/_changes.html" with changes=first.changes %}</div>{% endif %}</td>
+  <td class="hide-sm">{% if first.since %}{% include "packing/_changes.html" with changes=first.changes %}{% else %}<span class="muted small">{% translate "First Trek" %}</span>{% endif %}</td>
+  <td class="r"><span class="num">{{ s.base|weight:units }}</span><div class="item-sub num">{% include "packing/_difference.html" with step=first %}</div></td>
+</tr>
+{% endwith %}

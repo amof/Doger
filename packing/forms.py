@@ -57,16 +57,11 @@ class TrekForm(forms.ModelForm):
         return data
 
 
-class NewTrekForm(TrekForm):
-    source = forms.ModelChoiceField(queryset=PackList.objects.none(), required=False, label=_("Copy Entries from"),
-                                    empty_label=_("Nothing — start empty"))
+class PlanTrekForm(TrekForm):
+    """A Trek is planned from its Pack List's page, so there is no list to choose."""
 
     class Meta(TrekForm.Meta):
         fields = ["name", "start_date", "end_date", "distance_km"]
-
-    def __init__(self, *args, owner, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["source"].queryset = owner.pack_lists.all()
 
 
 class MarkDoneForm(forms.Form):

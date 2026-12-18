@@ -10,11 +10,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Doger speaks French, Spanish, German, Italian, Dutch and Portuguese besides English. Pages follow the browser's language, shared pages too, unless the User chooses one on their Profile. Weights, prices and dates are written as the language does, and so are the names of the Categories Doger starts with, until the User renames them. [docs/translations.md](docs/translations.md) explains how to correct a translation or add a language.
+- A Pack List has a Treks page: where it went, and how its gear and its Base Weight evolved. Treks in a row with the same gear share one line, so that it stays short however many there are.
+- "All Treks", a journal of every Trek by year, with a search in names and notes. It opens from the Pack Lists page, from a Gear Item ("38 Treks"), from a year on the Profile.
+- The next Trek is at the top of every page during the 30 days before it starts: one tap to its checklist.
+- A Gear Item's page says which Pack Lists it is in and which Treks it went on.
+- Once back from a Trek, "Not used" marks what stayed in the pack the whole time, if you like. The statistics of the Pack List then show what was carried but not used, on at least two Treks and half of the times.
+- A Trek without a Pack List can be put in one, or make a new one from what it carried.
 
 ### Changed
 
+- A Planned Trek shows its Pack List as it is, instead of a copy made when it started: what you change in the list is in the checklist, and what you ticked stays ticked. From the day after it starts, the Trek keeps what it had, and you can correct it until you mark it Done. [The reasons](docs/adr/0001-a-planned-trek-shows-its-pack-list.md). When upgrading, or importing an older Archive, a Planned Trek whose contents you had changed keeps them, without a Pack List.
+- Pack Lists and Treks are on one page, side by side, under one entry of the menu, “Lists & Treks”. Treks are planned from their Pack List.
+- Doger opens on Lists & Treks once you have a Pack List; until then, on Gear, which now has its own address, `/gear/`.
+- A Trek's page is laid out as its Pack List's, with the weights beside the Entries: boxes to tick before it leaves, the editor once back, read-only when Done.
+- "Import from LighterPack" is in the New Pack List window.
 - The theme is now chosen on the Profile, with the other preferences: light, dark or same as the device. Shared pages, which have no Profile, get a switch with three icons that shows which one is in use.
 - The top bar shows your name next to your initial, with more contrast, and Sign out looks like a button.
+
+### Removed
+
+- "What Treks did" on the statistics page: it counted every Trek since the beginning, so it advised removing whatever was new in the list. "Carried but not used" takes its place.
 
 ### Fixed
 

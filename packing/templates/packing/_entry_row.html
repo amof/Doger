@@ -16,6 +16,7 @@
             hx-post="{{ entries_url }}{{ e.pk }}/" hx-vals='{"toggle": "worn"}' hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML">{% translate "Worn" %}</button>
     <button class="flag" data-flag="cons" aria-pressed="{{ e.consumable|yesno:'true,false' }}" title="{% translate "Used up during the outing" %}"
             hx-post="{{ entries_url }}{{ e.pk }}/" hx-vals='{"toggle": "consumable"}' hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML">{% translate "Consumable" %}</button>
+    {% if trek.has_left %}{% include "packing/_unused_flag.html" %}{% endif %}
   </td>
   <td class="r"><input class="qty" type="number" min="1" max="9999" name="quantity" value="{{ e.quantity }}" aria-label="{% blocktranslate trimmed with name=item.name %}Quantity of {{ name }} taken{% endblocktranslate %}"
             hx-post="{{ entries_url }}{{ e.pk }}/" hx-trigger="change" hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML"></td>

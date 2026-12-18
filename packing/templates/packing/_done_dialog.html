@@ -1,0 +1,32 @@
+{% load i18n %}
+<dialog id="done-dialog" aria-labelledby="dd-title"{% if open_done %} data-open-now{% endif %}>
+  <form method="post" action="{% url 'packing:trek_done' trek.pk %}" novalidate>
+    {% csrf_token %}
+    <header><h2 id="dd-title">{% translate "Mark this Trek Done?" %}</h2><p class="muted small" style="margin:4px 0 0">{% translate "Weights are frozen as they are now, and the Trek starts counting toward Usage." %}</p></header>
+    <div class="body">
+      <div class="fields" style="grid-template-columns:1fr 1fr">
+        {% include "gear/_field.html" with field=done_form.end_date span=1 %}
+        {% include "gear/_field.html" with field=done_form.distance_km span=1 suffix="km" %}
+      </div>
+      {% if done_form.wishlist %}
+      <div>
+        <p class="section-title" style="margin-bottom:6px">{% translate "Resolve Wishlist items" %}</p>
+        <p class="muted small" style="margin:0 0 8px">{% translate "A Done Trek can only hold gear you own." %}</p>
+        <div style="display:grid;gap:8px">
+          {% for item, field in done_form.wishlist_fields %}
+          <div class="resolve">
+            <div class="grow"><b>{{ item.name }}</b><div class="item-sub">{{ item.brand }}{% if item.brand %} · {% endif %}{% translate "on your Wishlist" %}</div>
+              {% for e in field.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>
+            <div class="segmented radio-segmented">{% for radio in field %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    <footer>
+      <button class="btn btn-ghost" type="button" data-close-dialog>{% translate "Cancel" %}</button>
+      <button class="btn btn-primary" type="submit">{% translate "Mark Done" %}</button>
+    </footer>
+  </form>
+</dialog>

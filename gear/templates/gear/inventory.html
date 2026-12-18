@@ -77,7 +77,7 @@
         </td>
         <td class="r"><span class="num">{{ item.weight_grams|weight:user.units }}</span>{% if item.quantity_owned > 1 %}<div class="item-sub">{% translate "each" %}</div>{% endif %}</td>
         <td class="r hide-sm num">× {{ item.quantity_owned }}</td>
-        <td class="hide-sm">{% if item.usage %}<span class="usage"><span>{% blocktranslate trimmed count counter=item.usage.treks %}<b>{{ counter }}</b> Trek{% plural %}<b>{{ counter }}</b> Treks{% endblocktranslate %}</span><span>{% blocktranslate trimmed count counter=item.usage.nights %}<b>{{ counter }}</b> night{% plural %}<b>{{ counter }}</b> nights{% endblocktranslate %}</span>{% if item.usage.km %}<span><b>{{ item.usage.km|floatformat:"-1" }}</b> km</span>{% endif %}</span>{% else %}<span class="usage"><span class="zero">{% translate "Never used" %}</span></span>{% endif %}</td>
+        <td class="hide-sm">{% if item.usage %}<span class="usage"><a class="row-link" href="{% url 'packing:treks' %}?gear={{ item.pk }}">{% blocktranslate trimmed count counter=item.usage.treks %}<b>{{ counter }}</b> Trek{% plural %}<b>{{ counter }}</b> Treks{% endblocktranslate %}</a><span>{% blocktranslate trimmed count counter=item.usage.nights %}<b>{{ counter }}</b> night{% plural %}<b>{{ counter }}</b> nights{% endblocktranslate %}</span>{% if item.usage.km %}<span><b>{{ item.usage.km|floatformat:"-1" }}</b> km</span>{% endif %}</span>{% else %}<span class="usage"><span class="zero">{% translate "Never used" %}</span></span>{% endif %}</td>
         <td class="r hide-sm num">{{ item.price|money:user.currency }}</td>
       </tr>
       {% endfor %}

@@ -1,13 +1,11 @@
 """Tickets 30–32: the statistics page of a Pack List, and the one-click changes it offers."""
 
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from doger.params import int_param
-
-from gear.models import GearItem
 
 from .. import undo
 from ..models import PackList
@@ -46,23 +44,10 @@ def swap(request, pk, entry_pk):
 
 @require_POST
 def remove(request, pk, entry_pk):
-    """Ticket 32: take a rarely carried Entry out of the list."""
+    """Take an Entry that is carried but not used out of the list."""
     pack_list = _pack_list(request, pk)
     entry = get_object_or_404(pack_list.entries.select_related("gear_item"), pk=entry_pk)
     token = undo.remember(request, undo.snapshot_entry(pack_list, entry))
     entry.delete()
     undo.snackbar(request, _("Removed %(name)s.") % {"name": entry.gear_item.name}, token)
-    return redirect("packing:statistics", pk=pack_list.pk)
-
-
-@require_POST
-def add(request, pk):
-    """Ticket 32: put an often added Gear Item in the list."""
-    pack_list = _pack_list(request, pk)
-    item = get_object_or_404(request.user.gear_items, pk=int_param(request.POST.get("gear_item")))
-    if item.status == GearItem.Status.RETIRED:
-        return HttpResponseBadRequest(_("Retired Gear Items cannot be added."))
-    entry = pack_list.entries.create(gear_item=item)
-    token = undo.remember(request, undo.snapshot_added(pack_list, entry))
-    undo.snackbar(request, _("Added %(name)s.") % {"name": item.name}, token)
     return redirect("packing:statistics", pk=pack_list.pk)

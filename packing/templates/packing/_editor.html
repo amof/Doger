@@ -50,6 +50,6 @@
       <p class="muted small" style="margin:8px 0 0">{% translate "Export saves a CSV file LighterPack can import. Duplicate starts a copy you can change freely." %}</p>
       <form method="post" action="{% url 'packing:delete' pack_list.pk %}" class="list-actions-delete">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger)">{% include "_icon.html" with name="trash" %}{% translate "Delete" %}</button></form>
     </section>
-    {% endif %}
+    {% else %}{% include "packing/_trek_aside.html" %}{% endif %}
   </aside>
 </div>

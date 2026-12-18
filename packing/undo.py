@@ -38,7 +38,7 @@ def _datetime(value):
 def _entry_fields(e, trek):
     fields = {"pk": e.pk, "gear_item": e.gear_item_id, "quantity": e.quantity, "worn": e.worn, "consumable": e.consumable}
     if trek:
-        fields.update(packed=e.packed, frozen_weight_grams=e.frozen_weight_grams)
+        fields.update(packed=e.packed, unused=e.unused, frozen_weight_grams=e.frozen_weight_grams)
     return fields
 
 
@@ -128,11 +128,6 @@ def snapshot_swap(pack_list, entry):
     return {"kind": "swap_entry", "container": pack_list.pk, "pk": entry.pk, "gear_item": entry.gear_item_id}
 
 
-def snapshot_added(pack_list, entry):
-    """Ticket 32: after an Entry is added from the statistics page."""
-    return {"kind": "added_entry", "container": pack_list.pk, "pk": entry.pk}
-
-
 def _list_entry(user, data):
     return PackListEntry.objects.filter(pk=data["pk"], pack_list_id=data["container"], pack_list__owner=user).first()
 
@@ -146,16 +141,8 @@ def restore_swap(user, data):
     return entry.pack_list
 
 
-def remove_added(user, data):
-    entry = _list_entry(user, data)
-    if entry is None:
-        return None
-    entry.delete()
-    return entry.pack_list
-
-
 RESTORE = {"pack_list": restore_pack_list, "trek": restore_trek, "list_entry": restore_entry, "trek_entry": restore_entry,
-           "swap_entry": restore_swap, "added_entry": remove_added}
+           "swap_entry": restore_swap}
 
 
 # ---------- the session ----------

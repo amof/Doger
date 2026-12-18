@@ -53,6 +53,7 @@ def everything(hiker, make_item, media):
                                distance_km=Decimal("31.5"), notes="Bring cash", status=Trek.Status.DONE,
                                done_at=timezone.now(), source_pack_list=summer)
     done.entries.create(gear_item=tent, packed=True, frozen_weight_grams=800)
+    done.entries.create(gear_item=jacket, unused=True, frozen_weight_grams=102)
     planned = Trek.objects.create(owner=hiker, name="Ecrins", start_date=D(2027, 7, 1), end_date=D(2027, 7, 3))
     planned.entries.create(gear_item=harness)
     return hiker
@@ -88,7 +89,7 @@ def snapshot(user):
         "treks": sorted(
             (t.name, t.start_date, t.end_date, t.distance_km, t.notes, t.status, t.done_at is not None,
              t.source_pack_list.name if t.source_pack_list else None,
-             tuple((e.gear_item.name, e.quantity, e.packed, e.frozen_weight_grams) for e in t.entries.all()))
+             tuple((e.gear_item.name, e.quantity, e.packed, e.unused, e.frozen_weight_grams) for e in t.entries.all()))
             for t in user.treks.all()
         ),
     }
@@ -297,3 +298,86 @@ def test_names_differing_in_the_case_of_accented_letters_are_the_same(hiker, med
     assert hiker.categories.filter(name__in=["équipement", "ÉQUIPEMENT"]).count() == 0
     assert hiker.gear_items.get(name="Tarp").category.name == "Équipement"
     assert hiker.treks.get(name="Queyras").source_pack_list.name == "Été"
+
+
+# ---------- Planned Treks, which show their Pack List as it is ----------
+
+@pytest.fixture
+def ahead(everything):
+    """A Trek of "Summer" that has not left yet, half packed."""
+    start = timezone.localdate() + datetime.timedelta(days=30)
+    trek = Trek.objects.create(owner=everything, name="Queyras", start_date=start, end_date=start,
+                               source_pack_list=everything.pack_lists.get(name="Summer"))
+    trek.entries.create(gear_item=everything.gear_items.get(name="X-Mid 1"), packed=True)
+    trek.entries.create(gear_item=everything.gear_items.get(name="Houdini"), worn=True, quantity=2)
+    return trek
+
+
+def held(trek):
+    return sorted((e.gear_item.name, e.quantity, e.worn, e.packed) for e in trek.entries.all())
+
+
+def test_a_planned_trek_still_follows_its_list_after_a_move(everything, ahead, other):
+    archive.import_(other, as_file(archive.export(everything)))
+
+    trek = other.treks.get(name="Queyras")
+    summer = other.pack_lists.get(name="Summer")
+    assert trek.source_pack_list == summer
+    assert held(trek) == held(ahead) == [("Houdini", 2, True, False), ("X-Mid 1", 1, False, True)]
+    summer.entries.filter(gear_item__name="Houdini").delete()
+    assert held(trek) == [("X-Mid 1", 1, False, True)]
+
+
+def test_a_planned_trek_changed_apart_in_an_older_doger_keeps_its_contents(everything, ahead, other):
+    """Those were copies of their Pack List, free to change: following it would throw the changes away."""
+    ahead.entries.filter(gear_item__name="Houdini").update(quantity=1)
+
+    archive.import_(other, as_file(archive.export(everything)))
+
+    trek = other.treks.get(name="Queyras")
+    assert trek.source_pack_list is None
+    assert held(trek) == [("Houdini", 1, True, False), ("X-Mid 1", 1, False, True)]
+
+
+def test_a_planned_trek_keeps_its_contents_when_the_user_has_another_list_of_that_name(everything, ahead, other):
+    theirs = other.pack_lists.create(name="summer")
+
+    archive.import_(other, as_file(archive.export(everything)))
+
+    trek = other.treks.get(name="Queyras")
+    assert trek.source_pack_list is None and held(trek) == held(ahead)
+    assert not theirs.entries.exists()
+    assert other.treks.get(name="Eychauda").source_pack_list == theirs  # a Done Trek holds its own anyway
+
+
+def test_gear_retired_since_does_not_take_a_planned_trek_out_of_its_list(everything, ahead, other):
+    houdini = everything.gear_items.get(name="Houdini")
+    houdini.status = GearItem.Status.RETIRED
+    houdini.save()
+
+    archive.import_(other, as_file(archive.export(everything)))
+
+    trek = other.treks.get(name="Queyras")
+    assert trek.source_pack_list is not None and held(trek) == [("X-Mid 1", 1, False, True)]
+
+
+def test_an_archive_made_before_not_used_existed_is_imported(everything, other):
+    data = json.loads(zipfile.ZipFile(io.BytesIO(archive.export(everything))).read(archive.DATA))
+    data["gear_items"] = [{**g, "image": None} for g in data["gear_items"]]
+    for trek in data["treks"]:
+        for entry in trek["entries"]:
+            del entry["unused"]
+
+    archive.import_(other, as_file(zip_with(data)))
+
+    assert [e.unused for e in other.treks.get(name="Eychauda").entries.all()] == [False, False]
+
+
+def test_a_not_used_mark_of_the_wrong_type_is_refused(everything, other):
+    data = json.loads(zipfile.ZipFile(io.BytesIO(archive.export(everything))).read(archive.DATA))
+    data["gear_items"] = [{**g, "image": None} for g in data["gear_items"]]
+    data["treks"][0]["entries"][0]["unused"] = "perhaps"
+
+    with pytest.raises(archive.ArchiveError, match="Eychauda"):
+        archive.import_(other, as_file(zip_with(data)))
+    assert not other.treks.exists()

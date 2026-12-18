@@ -22,9 +22,9 @@
 Doger keeps track of what you own, what you pack for an outing, and how much each piece gets used. It is a self-hosted alternative to LighterPack and the successor of the original Doger desktop app.
 
 - **Gear**: every Gear Item with its weight, price, photo and Labels, and how many Treks and nights it has done.
-- **Pack Lists**: what you bring for a kind of outing, split into Base Weight, Worn and Consumable, with a Target Base Weight.
-- **Statistics**: lighter Swaps with their cost, what your Treks really carried, the heaviest Entries.
-- **Treks**: a packing checklist before you leave, then a frozen record of what was carried.
+- **Pack Lists**: your reference for each kind of outing, split into Base Weight, Worn and Consumable, with a Target Base Weight. You keep improving it and take it out again.
+- **Statistics**: lighter Swaps with their cost, what you carried but did not use, the heaviest Entries.
+- **Treks**: each time you took a list out: a packing checklist before you leave, then a record of what was carried, and how the list evolved from one to the next.
 - **In your language**: English, French, Spanish, German, Italian, Dutch and Portuguese.
 - **Your data stays yours**: LighterPack import and export, read-only Share Links, and one Archive with everything you have.
 - **Sign-in through authentik**, with a Local Admin for when it is down.

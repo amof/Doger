@@ -1,0 +1,4 @@
+{% load i18n %}<div id="checklist-progress"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <b>{% blocktranslate trimmed %}{{ packed }} of {{ total }} packed{% endblocktranslate %}</b>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ packed }}" aria-label="{% translate "Packed" %}"><div style="width:{{ progress }}%"></div></div>
+</div>

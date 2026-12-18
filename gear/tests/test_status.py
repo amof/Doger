@@ -25,7 +25,7 @@ def test_a_new_gear_item_can_go_on_the_wishlist(signed_in, hiker):
     response = post_new(signed_in, hiker, status="wishlist")
 
     assert hiker.gear_items.get().status == "wishlist"
-    assert response.url.startswith("/?status=wishlist")
+    assert response.url.startswith("/gear/?status=wishlist")
 
 
 def test_a_new_gear_item_cannot_start_retired(signed_in, hiker):
@@ -109,7 +109,7 @@ def test_deleting_a_gear_item(signed_in, make_item):
 
     response = signed_in.post(f"/gear/{item.pk}/delete/")
 
-    assert response.url == "/"
+    assert response.url == "/gear/"
     assert not GearItem.objects.filter(pk=item.pk).exists()
 
 

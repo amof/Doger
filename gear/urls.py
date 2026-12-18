@@ -5,7 +5,8 @@ from .views import autofill, categories, items
 app_name = "gear"
 
 urlpatterns = [
-    path("", items.inventory, name="inventory"),
+    path("", items.home, name="home"),
+    path("gear/", items.inventory, name="inventory"),
     path("gear/new/", items.item_create, name="item_create"),
     path("gear/<int:pk>/", items.item_edit, name="item_edit"),
     path("gear/<int:pk>/delete/", items.item_delete, name="item_delete"),
