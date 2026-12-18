@@ -1,0 +1,1 @@
+{% load doger_units %}{% comment %}Grams from the left list to the right one (gap, a comparison.Gap).{% endcomment %}{% if gap.lighter %}<span class="lighter">↓ {{ gap.lighter|weight:units }}</span>{% elif gap.heavier %}<span class="heavier">↑ {{ gap.heavier|weight:units }}</span>{% else %}<span class="muted">=</span>{% endif %}

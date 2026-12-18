@@ -163,6 +163,7 @@ def pack_list_edit(request, pk, planning=None):
     context["form"] = PackListForm(instance=pack_list, units=request.user.units) if planning else form
     context.update(plan_form=planning or plan_form(), open_plan=planning is not None or "plan" in request.GET, treks_button=treks_button(pack_list))
     context["suggestions"] = suggestion_count(pack_list)
+    context["can_compare"] = request.user.pack_lists.exclude(pk=pack_list.pk).exists()
     return render(request, "packing/edit.html", context)
 
 
