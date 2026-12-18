@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 
 - Doger speaks French, Spanish, German, Italian, Dutch and Portuguese besides English. Pages follow the browser's language, shared pages too, unless the User chooses one on their Profile. Weights, prices and dates are written as the language does, and so are the names of the Categories Doger starts with, until the User renames them. [docs/translations.md](docs/translations.md) explains how to correct a translation or add a language.
@@ -113,6 +115,7 @@ The first release of Doger as a self-hosted web app, the successor of the Doger 
 - CSV exports neutralise cells that spreadsheets would run as formulas.
 - `compose.yaml` publishes port 8000 on `127.0.0.1` only by default.
 
-[Unreleased]: https://github.com/amof/Doger/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/amof/Doger/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/amof/Doger/releases/tag/v0.3.0
 [0.2.0]: https://github.com/amof/Doger/releases/tag/v0.2.0
 [0.1.0]: https://github.com/amof/Doger/releases/tag/v0.1.0
