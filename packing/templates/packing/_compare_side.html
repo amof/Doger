@@ -1,0 +1,7 @@
+{% load doger_units i18n %}{% comment %}The Gear Items of a Category that only this list takes.{% endcomment %}
+<h3 class="hero-label">{% blocktranslate trimmed with name=pack_list.name %}Only in {{ name }}{% endblocktranslate %}</h3>
+{% if lines %}<ul class="compare-lines">{% for line in lines %}
+  <li><span class="grow">{% include "packing/_compare_item.html" with item=line.item %}
+    {% with taken=line.left|default:line.right %}{% if line.counted or not taken.packed %}<span class="item-sub">{% include "packing/_compare_ways.html" %}</span>{% endif %}</span>
+    <span class="num">{{ taken.grams|weight:units }}</span>{% endwith %}</li>
+{% endfor %}</ul>{% else %}<p class="muted" style="margin:0">–</p>{% endif %}

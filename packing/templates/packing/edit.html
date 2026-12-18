@@ -19,6 +19,7 @@
   </div>
   <a class="btn" href="{% url 'packing:statistics' pack_list.pk %}">{% include "_icon.html" with name="chart" %}{% translate "Statistics" %}{% if suggestions %} <span class="stat-count" title="{% translate "Swaps and data problems to look at" %}">{{ suggestions }}</span>{% endif %}</a>
   {% if treks_button.shown %}<a class="btn" href="{% url 'packing:list_treks' pack_list.pk %}">{% include "_icon.html" with name="trek" %}{% translate "Treks" %}{% if treks_button.to_close %} <span class="stat-count">{% translate "To mark Done" %}</span>{% elif treks_button.count %} <span class="trek-count">{{ treks_button.count }}</span>{% endif %}</a>{% endif %}
+  {% if can_compare %}<a class="btn" href="{% url 'packing:compare' %}?from={{ pack_list.pk }}">{% include "_icon.html" with name="compare" %}{% translate "Compare" %}</a>{% endif %}
   <button class="btn btn-primary" type="button" data-open-dialog="plan-dialog">{% include "_icon.html" with name="plus" %}{% translate "Plan a Trek" %}</button>
 </div>
 {% include "packing/_plan_dialog.html" %}

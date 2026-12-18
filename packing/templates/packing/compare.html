@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load doger_units i18n %}
+{% block title %}{% translate "Compare" %} · {{ left.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow">
+    <a href="{% url 'packing:edit' left.pk %}" class="muted small" style="text-decoration:none">← {{ left.name }}</a>
+    <h1 style="margin-top:4px">{% translate "Compare Pack Lists" %}</h1>
+    <p class="muted">{% translate "What makes one lighter than the other." %}</p>
+  </div>
+</div>
+
+<form class="card card-pad compare-pick" method="get">
+  <label class="field"><span>{% translate "From" context "compare" %}</span>
+    <select name="from" data-autosubmit>{% for p in left_choices %}<option value="{{ p.pk }}"{% if p == left %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+  {% if right %}<a class="btn" href="?from={{ right.pk }}&amp;to={{ left.pk }}">{% include "_icon.html" with name="swap" %}{% translate "Switch sides" %}</a>{% endif %}
+  <label class="field"><span>{% translate "To" context "compare" %}</span>
+    <select name="to" data-autosubmit>{% if not right %}<option value="">{% translate "Choose a Pack List" %}</option>{% endif %}{% for p in right_choices %}<option value="{{ p.pk }}"{% if p == right %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+</form>
+
+{% if not comparison %}
+<section class="card empty-state">
+  <h2>{% if right_choices %}{% translate "Which list to compare it with?" %}{% else %}{% translate "No other Pack List yet" %}{% endif %}</h2>
+  <p class="muted">{% translate "This page then shows the gear that differs and what it weighs." %}</p>
+</section>
+{% else %}
+<section class="card stats-section compare-totals" aria-labelledby="compare-base">
+  <div class="card-pad">
+    <div class="hero-label" id="compare-base">{% translate "Base Weight" %}</div>
+    <div class="hero">{% include "packing/_gap.html" with gap=comparison.gap %}</div>
+    <div class="target-line">{% blocktranslate trimmed with left=left.name right=right.name %}from {{ left }} to {{ right }}{% endblocktranslate %}</div>
+  </div>
+  <div class="table-scroll"><table class="gear">
+    <thead><tr><th><span class="sr-only">{% translate "Weight" %}</span></th>
+      <th class="r"><a href="{% url 'packing:edit' left.pk %}">{{ left.name }}</a></th>
+      <th class="r"><a href="{% url 'packing:edit' right.pk %}">{{ right.name }}</a></th>
+      <th class="r">{% translate "Difference" %}</th></tr></thead>
+    <tbody>{% for t in comparison.totals %}
+      <tr{% if t.key == "total" %} class="is-total"{% endif %}><td>{{ t.label }}</td><td class="r num">{{ t.left|weight:units }}</td><td class="r num">{{ t.right|weight:units }}</td><td class="r num">{% include "packing/_gap.html" with gap=t.gap %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+
+{% for g in comparison.groups %}
+<section class="card stats-section compare-group" aria-labelledby="compare-{{ g.category.pk }}">
+  <header><h2 id="compare-{{ g.category.pk }}">{{ g.category }}</h2>
+    <span class="muted num" title="{% translate "Base Weight" %}">{{ g.left|weight:units }} → {{ g.right|weight:units }}</span>
+    <span class="num compare-gap" title="{% translate "Base Weight" %}">{% include "packing/_gap.html" with gap=g.gap %}</span></header>
+  {% if g.only_left or g.only_right %}
+  <div class="compare-sides">
+    <div{% if not g.only_left %} class="is-empty"{% endif %}>{% include "packing/_compare_side.html" with pack_list=left lines=g.only_left %}</div>
+    <div{% if not g.only_right %} class="is-empty"{% endif %}>{% include "packing/_compare_side.html" with pack_list=right lines=g.only_right %}</div>
+  </div>
+  {% endif %}
+  {% if g.both %}
+  <div class="compare-both">
+    <h3 class="hero-label">{% translate "In both, but not the same way" %}</h3>
+    <ul class="compare-lines">{% for line in g.both %}
+      <li><span class="grow">{% include "packing/_compare_item.html" with item=line.item %}
+        <span class="item-sub">{% include "packing/_compare_ways.html" with taken=line.left %} → {% include "packing/_compare_ways.html" with taken=line.right %}</span></span>
+        <span class="num">{% include "packing/_gap.html" with gap=line.gap %}</span></li>
+    {% endfor %}</ul>
+  </div>
+  {% endif %}
+</section>
+{% empty %}
+<section class="card empty-state stats-section"><h2>{% translate "Same gear" %}</h2><p class="muted">{% translate "Both lists take the same Gear Items, the same way." %}</p></section>
+{% endfor %}
+
+{% if comparison.same %}
+<details class="card more-rows compare-same">
+  <summary>{% blocktranslate trimmed count counter=comparison.same_count %}{{ counter }} Gear Item the same in both{% plural %}{{ counter }} Gear Items the same in both{% endblocktranslate %}</summary>
+  <table class="gear"><tbody>
+    {% for category, lines in comparison.same %}
+    <tr class="cat-head"><td colspan="2">{{ category }}</td></tr>
+    {% for line in lines %}<tr><td>{% include "packing/_compare_item.html" with item=line.item %} <span class="item-sub">{% include "packing/_compare_ways.html" with taken=line.left %}</span></td><td class="r num">{{ line.left.grams|weight:units }}</td></tr>{% endfor %}
+    {% endfor %}
+  </tbody></table>
+</details>
+{% endif %}
+{% endif %}
+{% endblock %}

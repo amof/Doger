@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Doger\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 09:26+0000\n"
+"POT-Creation-Date: 2026-12-18 10:08+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -182,7 +182,7 @@ msgstr "Wert der Ausrüstung"
 msgid "Purchase prices"
 msgstr "Kaufpreise"
 
-#: accounts/templates/accounts/profile.html gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_checklist.html packing/templates/packing/_editor.html packing/templates/packing/_entry_row.html
+#: accounts/templates/accounts/profile.html gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_checklist.html packing/templates/packing/_compare_item.html packing/templates/packing/_editor.html packing/templates/packing/_entry_row.html
 msgid "Wishlist"
 msgstr "Wunschliste"
 
@@ -260,7 +260,7 @@ msgstr "Höhepunkte"
 msgid "Heaviest"
 msgstr "Am schwersten"
 
-#: accounts/templates/accounts/profile.html gear/templates/gear/inventory.html packing/templates/packing/_editor.html packing/templates/packing/_shared_entries.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/templates/packing/statistics.html
+#: accounts/templates/accounts/profile.html gear/templates/gear/inventory.html packing/templates/packing/_editor.html packing/templates/packing/_shared_entries.html packing/templates/packing/_trek_carried.html packing/templates/packing/compare.html packing/templates/packing/import_review.html packing/templates/packing/statistics.html
 msgid "Weight"
 msgstr "Gewicht"
 
@@ -272,7 +272,7 @@ msgstr "Noch keine Ausrüstungsteile im Besitz."
 msgid "Most used"
 msgstr "Am meisten genutzt"
 
-#: accounts/templates/accounts/profile.html gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_entry_row.html packing/templates/packing/_statistics_problems.html
+#: accounts/templates/accounts/profile.html gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_compare_item.html packing/templates/packing/_entry_row.html packing/templates/packing/_statistics_problems.html
 msgid "Retired"
 msgstr "Ausgemustert"
 
@@ -1171,6 +1171,10 @@ msgstr "Mindestens 12 Zeichen."
 msgid "Finish setup"
 msgstr "Einrichtung abschließen"
 
+#: packing/comparison.py packing/templates/packing/_summary.html
+msgid "Total pack weight"
+msgstr "Gesamtes Packgewicht"
+
 #: packing/forms.py
 msgid "Description"
 msgstr "Beschreibung"
@@ -1274,7 +1278,7 @@ msgstr "Weggelassen"
 msgid "Added"
 msgstr "Hinzugefügt"
 
-#: packing/templates/packing/_changes.html
+#: packing/templates/packing/_changes.html packing/templates/packing/compare.html
 msgid "Same gear"
 msgstr "Gleiche Ausrüstung"
 
@@ -1283,11 +1287,11 @@ msgstr "Gleiche Ausrüstung"
 msgid "Packed: %(name)s"
 msgstr "Eingepackt: %(name)s"
 
-#: packing/templates/packing/_checklist.html packing/templates/packing/_entry_row.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/weights.py
+#: packing/templates/packing/_checklist.html packing/templates/packing/_compare_ways.html packing/templates/packing/_entry_row.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/weights.py
 msgid "Worn"
 msgstr "Am Körper"
 
-#: packing/templates/packing/_checklist.html packing/templates/packing/_entry_row.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/weights.py
+#: packing/templates/packing/_checklist.html packing/templates/packing/_compare_ways.html packing/templates/packing/_entry_row.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_trek_carried.html packing/templates/packing/import_review.html packing/weights.py
 msgid "Consumable"
 msgstr "Verbrauch"
 
@@ -1307,6 +1311,20 @@ msgstr "%(packed)s von %(total)s eingepackt"
 #: packing/templates/packing/_checklist_progress.html
 msgid "Packed"
 msgstr "Eingepackt"
+
+#: packing/templates/packing/_compare_item.html packing/templates/packing/_entry_row.html
+msgid "Not owned yet: shows what your weight would be"
+msgstr "Noch nicht im Besitz: zeigt, wie hoch dein Gewicht wäre"
+
+#: packing/templates/packing/_compare_side.html
+#, python-format
+msgid "Only in %(name)s"
+msgstr "Nur in %(name)s"
+
+#: packing/templates/packing/_compare_ways.html
+msgctxt "in the pack"
+msgid "packed"
+msgstr "im Rucksack"
 
 #: packing/templates/packing/_done_dialog.html
 msgid "Mark this Trek Done?"
@@ -1379,10 +1397,6 @@ msgstr "Duplizieren"
 #: packing/templates/packing/_editor.html
 msgid "Export saves a CSV file LighterPack can import. Duplicate starts a copy you can change freely."
 msgstr "Exportieren speichert eine CSV-Datei, die LighterPack importieren kann. Duplizieren legt eine Kopie an, die du frei ändern kannst."
-
-#: packing/templates/packing/_entry_row.html
-msgid "Not owned yet: shows what your weight would be"
-msgstr "Noch nicht im Besitz: zeigt, wie hoch dein Gewicht wäre"
 
 #: packing/templates/packing/_entry_row.html
 msgid "You retired this Gear Item. It still counts in the totals until you remove it or add a replacement."
@@ -1567,7 +1581,7 @@ msgstr "Touren mit dieser Liste"
 msgid "What changed"
 msgstr "Was sich geändert hat"
 
-#: packing/templates/packing/_story.html packing/templates/packing/_summary.html packing/templates/packing/index.html packing/weights.py
+#: packing/templates/packing/_story.html packing/templates/packing/_summary.html packing/templates/packing/compare.html packing/templates/packing/index.html packing/weights.py
 msgid "Base Weight"
 msgstr "Basisgewicht"
 
@@ -1629,10 +1643,6 @@ msgid "%(weight)s with what you own today"
 msgstr "%(weight)s mit dem, was du heute besitzt"
 
 #: packing/templates/packing/_summary.html
-msgid "Total pack weight"
-msgstr "Gesamtes Packgewicht"
-
-#: packing/templates/packing/_summary.html
 msgid "Base Weight by Category"
 msgstr "Basisgewicht nach Kategorie"
 
@@ -1683,6 +1693,72 @@ msgstr "Ohne Packliste"
 #: packing/templates/packing/_unused_flag.html
 msgid "Stayed in the pack the whole time"
 msgstr "Blieb die ganze Zeit im Rucksack"
+
+#: packing/templates/packing/compare.html packing/templates/packing/edit.html
+msgid "Compare"
+msgstr "Vergleichen"
+
+#: packing/templates/packing/compare.html
+msgid "Compare Pack Lists"
+msgstr "Packlisten vergleichen"
+
+#: packing/templates/packing/compare.html
+msgid "What makes one lighter than the other."
+msgstr "Was die eine leichter macht als die andere."
+
+#: packing/templates/packing/compare.html
+msgctxt "compare"
+msgid "From"
+msgstr "Von"
+
+#: packing/templates/packing/compare.html
+msgid "Switch sides"
+msgstr "Seiten tauschen"
+
+#: packing/templates/packing/compare.html
+msgctxt "compare"
+msgid "To"
+msgstr "Nach"
+
+#: packing/templates/packing/compare.html
+msgid "Choose a Pack List"
+msgstr "Packliste wählen"
+
+#: packing/templates/packing/compare.html
+msgid "Which list to compare it with?"
+msgstr "Mit welcher Liste vergleichen?"
+
+#: packing/templates/packing/compare.html
+msgid "No other Pack List yet"
+msgstr "Noch keine andere Packliste"
+
+#: packing/templates/packing/compare.html
+msgid "This page then shows the gear that differs and what it weighs."
+msgstr "Diese Seite zeigt dann, welche Ausrüstung sich unterscheidet und was sie wiegt."
+
+#: packing/templates/packing/compare.html
+#, python-format
+msgid "from %(left)s to %(right)s"
+msgstr "von %(left)s nach %(right)s"
+
+#: packing/templates/packing/compare.html
+msgid "Difference"
+msgstr "Unterschied"
+
+#: packing/templates/packing/compare.html
+msgid "In both, but not the same way"
+msgstr "In beiden, aber nicht gleich"
+
+#: packing/templates/packing/compare.html
+msgid "Both lists take the same Gear Items, the same way."
+msgstr "Beide Listen enthalten dieselben Ausrüstungsteile, auf dieselbe Weise."
+
+#: packing/templates/packing/compare.html
+#, python-format
+msgid "%(counter)s Gear Item the same in both"
+msgid_plural "%(counter)s Gear Items the same in both"
+msgstr[0] "%(counter)s Ausrüstungsteil in beiden gleich"
+msgstr[1] "%(counter)s Ausrüstungsteile in beiden gleich"
 
 #: packing/templates/packing/edit.html packing/templates/packing/import_source.html packing/templates/packing/trek.html packing/templates/packing/treks.html templates/_tabbar.html templates/base.html
 msgctxt "navigation"

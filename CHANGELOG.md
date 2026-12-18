@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Pack List has a Treks page: where it went, and how its gear and its Base Weight evolved. Treks in a row with the same gear share one line, so that it stays short however many there are.
 - "All Treks", a journal of every Trek by year, with a search in names and notes. It opens from the Pack Lists page, from a Gear Item ("38 Treks"), from a year on the Profile.
 - The next Trek is at the top of every page during the 30 days before it starts: one tap to its checklist.
+- "Compare", on a Pack List's page, puts it beside another one: the difference in Base Weight, then the gear that makes it, Category by Category. Gear is also different when it is not taken in the same number, or is Worn in one list and packed in the other.
 - A Gear Item's page says which Pack Lists it is in and which Treks it went on.
 - Once back from a Trek, "Not used" marks what stayed in the pack the whole time, if you like. The statistics of the Pack List then show what was carried but not used, on at least two Treks and half of the times.
 - A Trek without a Pack List can be put in one, or make a new one from what it carried.

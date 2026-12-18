@@ -1,12 +1,13 @@
 from django.urls import path
 
-from .views import lighterpack, lists, share, statistics, treks
+from .views import compare, lighterpack, lists, share, statistics, treks
 
 app_name = "packing"
 
 urlpatterns = [
     # Pack Lists and their editor
     path("lists/", lists.pack_list_index, name="index"),
+    path("lists/compare/", compare.compare_lists, name="compare"),
     path("lists/<int:pk>/", lists.pack_list_edit, name="edit"),
     path("lists/<int:pk>/entries/", lists.entry_add, name="entry_add"),
     path("lists/<int:pk>/entries/label/", lists.entries_add_label, name="entries_add_label"),
