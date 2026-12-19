@@ -284,13 +284,13 @@ def test_another_users_treks_are_off_limits(client, hiker, other, summer, plan, 
 def test_a_trek_without_a_list_is_put_in_one(signed_in, summer, make_trek, make_item):
     trek = make_trek("GR 20", gear=[make_item("Old tent")])
 
-    assert "1 Trek without a Pack List" in signed_in.get("/lists/").content.decode()
+    assert "1 Trek without a Pack List" in signed_in.get("/treks/").content.decode()
     signed_in.post(f"/treks/{trek.pk}/list/", {"list": summer.pk})
 
     trek.refresh_from_db()
     assert trek.source_pack_list == summer
     assert [e.gear_item.name for e in trek.entries.all()] == ["Old tent"]  # history does not change
-    assert "without a Pack List" not in signed_in.get("/lists/").content.decode()
+    assert "without a Pack List" not in signed_in.get("/treks/").content.decode()
 
 
 def test_a_trek_without_a_list_makes_a_new_one(signed_in, hiker, make_trek, make_item):
@@ -309,10 +309,10 @@ def test_a_trek_without_a_list_makes_a_new_one(signed_in, hiker, make_trek, make
 def test_the_page_warns_that_a_trek_ahead_takes_the_contents_of_the_list(signed_in, summer, make_trek):
     warning = "A Trek that has not left yet then shows what is in that list."
     make_trek("Past")
-    assert warning not in signed_in.get("/lists/").content.decode()
+    assert warning not in signed_in.get("/treks/").content.decode()
 
     make_trek("Ahead", start=10)
-    assert warning in signed_in.get("/lists/").content.decode()
+    assert warning in signed_in.get("/treks/").content.decode()
 
 
 @pytest.mark.parametrize("target", ["", "abc", "²", "9" * 30])

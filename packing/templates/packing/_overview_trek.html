@@ -1,0 +1,12 @@
+{% load doger_units i18n %}{% with trek=panel.trek s=panel.step %}{% url 'packing:trek' trek.pk as url %}
+<header><div class="grow"><h1>{{ trek.name }}</h1><p class="browse-sub">{% include "packing/_dates.html" with t=trek %}</p>{% if trek.notes %}<p class="muted" style="white-space:pre-line">{{ trek.notes }}</p>{% endif %}</div>
+  <div class="browse-do"><a class="btn{% if s.state == "done" %} btn-primary{% endif %}" href="{{ url }}">{% if s.state == "done" %}{% translate "See what you carried" %}{% else %}{% translate "Open the Trek" %}{% endif %}</a></div></header>
+{% include "packing/_overview_photos.html" with photos=panel.photos %}
+{% include "packing/_overview_waiting.html" with ahead=panel.ahead back=panel.back named=False %}
+<dl class="facts" hx-boost="true">
+  <div><dt>{% translate "Pack List" %}</dt><dd>{% if trek.source_pack_list %}<a href="{% url 'packing:index' %}?list={{ trek.source_pack_list.pk }}">{{ trek.source_pack_list.name }}</a>{% else %}{% translate "No Pack List" %}{% endif %}</dd></div>
+  <div><dt>{% translate "Base Weight" %}</dt><dd class="num">{{ panel.summary.base|weight:units }}</dd></div>
+  <div><dt>{% translate "Total pack weight" %}</dt><dd class="num">{{ panel.summary.total|weight:units }}</dd></div>
+  {% if panel.before %}<div><dt>{% url 'packing:treks' as treks %}{% blocktranslate trimmed with name=panel.before.trek.name pk=panel.before.trek.pk %}Since <a href="{{ treks }}?trek={{ pk }}">{{ name }}</a>{% endblocktranslate %}</dt><dd>{% include "packing/_changes.html" with changes=panel.changes %}</dd></div>{% endif %}
+</dl>
+{% endwith %}

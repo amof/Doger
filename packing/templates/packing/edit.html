@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-head list-head">
   <div class="grow">
-    <a href="{% url 'packing:index' %}" class="back-link">← {% translate "Lists & Treks" context "navigation" %}</a>
+    <a href="{% url 'packing:index' %}?list={{ pack_list.pk }}" class="back-link">← {% translate "Lists & Treks" context "navigation" %}</a>
     <h1>{{ pack_list.name }}</h1>
     {% if pack_list.description %}<p class="muted">{{ pack_list.description }}</p>{% endif %}
   </div>

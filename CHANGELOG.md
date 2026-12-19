@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each Gear Item has a page to read: its photo, what Doger knows about it, the lighter ones set to replace it, the Pack Lists that take it, where it can be added or removed, and the Treks it went on, with those where it was not used.
 - A click on a Gear Item, on any page, shows it beside that page (over it on phones). From a Pack List, or a Trek to mark Done, it is changed there: in the pack, Worn or Consumable, how many, removed, or swapped for a lighter one. Next and Previous, or J and K, go through the gear of the page.
 - The rows of a Pack List say which Swap would save the most, and what often stays in the pack.
+- A Trek can be looked at without opening it: its gear, what it waits for, its weights, and what changed since the Trek before with the same Pack List.
+- "Mark Done" is on the page of Pack Lists and Treks, beside the Trek it is for.
 
 ### Changed
 
@@ -24,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The panel beside the gear shows what it weighs by Category, and jumps to a Category. It takes the place of the four tiles; the number of Done Treks, their nights and distance are on the Profile.
 - Searching the Gear page shows results as you type, ignores accents, and looks at models and Labels too.
 - The pages of Pack Lists and Treks are calmer: a row says what is taken and what it weighs, and opens its Gear Item. "Add gear" opens your gear, with photos and a search, in place of a long menu. Edit, Compare, Share Link, Export, Duplicate and Delete are under "⋯".
+- Pack Lists and Treks, "All Treks" included, are one place. At the left stand the Pack Lists, each by a photo of gear the others do not take, then the Treks, each by its date: those ahead or to mark Done, then the latest ones. At the right, the chosen one: what it waits for, then its Treks by year. It opens on the list of the next Trek.
+- The search of "All Treks" shows results as you type and ignores accents.
 - Gear without a photo shows the icon of its Category everywhere, shared pages included, rather than a letter.
 - The form of a Gear Item has its own address, `/gear/<id>/edit/`, and leads back to its page once saved.
 

@@ -10,9 +10,9 @@ Everything you own and wish for, by Category: what it weighs, its age and how ma
 
 ## Pack Lists and Treks
 
-Your lists, and the Treks you took them on: what is ahead, what is to mark Done, the latest ones.
+Your lists and your Treks at the left, the chosen one beside them: what is left to pack, and where it has been.
 
-![Pack Lists with their Base Weight, beside the Treks with their date and progress](screenshots/pack-lists-and-treks.png)
+![Pack Lists and Treks, with a list open beside them: its gear, the next Trek and the ones before, by year](screenshots/pack-lists-and-treks.png)
 
 ## A Pack List
 

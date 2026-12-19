@@ -571,3 +571,18 @@ document.addEventListener("click", (e) => {
     if (!menu.contains(e.target) || e.target.closest(".menu > div")) menu.open = false;
   });
 });
+
+// Pack Lists and Treks: htmx changes what is chosen in place (hx-boost). The page then starts from its top, and on
+// phones, where the left side is a row, the chosen one is brought into sight.
+(function () {
+  const inSight = () => {
+    const chosen = document.querySelector(".browse-items > [aria-current]");
+    if (chosen) chosen.parentElement.scrollLeft += chosen.getBoundingClientRect().left - 24;
+  };
+  document.addEventListener("DOMContentLoaded", inSight);
+  document.addEventListener("htmx:afterSettle", (e) => {
+    if (e.detail.elt.id !== "browse") return;
+    inSight();
+    if (scrollY > 0) scrollTo({ top: 0 });
+  });
+})();

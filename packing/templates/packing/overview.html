@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if panel %}{{ panel.trek.name }}{% elif line %}{{ line.pack_list.name }}{% elif item %}{{ item.name }} · {% translate "Treks" %}{% elif year %}{% translate "Treks" %} · {{ year|stringformat:"d" }}{% elif outings %}{% translate "All Treks" %}{% else %}{% translate "Pack Lists" %}{% endif %}{% endblock %}
+{% block content %}
+{# Where hx-boost is on, only what is in #browse changes: the page stays, and so does the list one looks from. #}
+<div class="browse" id="browse" hx-target="#browse" hx-select="#browse" hx-swap="outerHTML">
+  {% include "packing/_overview_side.html" %}
+  <article class="card browse-panel">{% if panel %}{% include "packing/_overview_trek.html" %}{% elif line %}{% include "packing/_overview_list.html" %}{% elif outings is not None %}{% include "packing/_overview_treks.html" %}{% else %}
+    <div class="empty-state"><h1>{% translate "No Pack List yet" %}</h1><p class="muted">{% translate "Make one for each kind of outing, such as “Summer 3-day solo”." %}</p><p style="margin-top:16px"><button type="button" class="btn btn-primary" data-open-dialog="new-list">{% include "_icon.html" with name="plus" %}{% translate "New list" %}</button></p></div>{% endif %}</article>
+</div>
+<dialog id="new-list" aria-labelledby="nl-title"{% if form.errors %} data-open-now{% endif %}>
+  <form method="post" action="{% url 'packing:index' %}" novalidate>
+    {% csrf_token %}
+    <header><h2 id="nl-title">{% translate "New Pack List" %}</h2><p class="muted small" style="margin:4px 0 0">{% url 'packing:import' as url %}{% blocktranslate trimmed %}Or <a href="{{ url }}">import one from LighterPack</a>.{% endblocktranslate %}</p></header>
+    <div class="body">
+      {% include "gear/_field.html" with field=form.name span=6 %}
+      {% include "gear/_field.html" with field=form.description span=6 %}
+    </div>
+    <footer>
+      <button class="btn btn-ghost" type="button" data-close-dialog>{% translate "Cancel" %}</button>
+      <button class="btn btn-primary" type="submit">{% translate "Create Pack List" %}</button>
+    </footer>
+  </form>
+</dialog>
+{% endblock %}

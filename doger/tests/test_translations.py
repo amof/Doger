@@ -157,7 +157,8 @@ def test_every_page_renders(signed_in, hiker, make_item, language):
              "/categories/",
              f"/categories/{tent.category_id}/delete/", "/lists/", f"/lists/{pack_list.pk}/",
              f"/lists/{pack_list.pk}/stats/", f"/lists/{pack_list.pk}/treks/", "/lists/import/", "/treks/",
-             f"/treks/?gear={tent.pk}", "/treks/?q=nowhere", f"/treks/{ahead.pk}/", f"/treks/{back.pk}/",
+             f"/treks/?gear={tent.pk}", "/treks/?year=1999", *(f"/treks/?trek={t.pk}" for t in (ahead, back, done, unfiled)),
+             f"/treks/{ahead.pk}/", f"/treks/{back.pk}/",
              f"/treks/{unfiled.pk}/entries/", f"/treks/{done.pk}/", f"/treks/{done.pk}/delete/", "/auth/me/"]
     for url in pages:
         response = signed_in.get(url)

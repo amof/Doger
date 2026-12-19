@@ -2,7 +2,7 @@
 
 Until the day after it starts, a Trek shows its Pack List as it is: its Entries are kept equal to the list's
 (follow), by signals.py when the list changes. From then on it keeps what it had, whatever becomes of the list.
-From both come the story of a list (how it evolved) and the journal (every Trek by year)."""
+From both come the story of a list (how it evolved) and its outings: what is ahead, what to close, the past by year."""
 
 import datetime
 from collections import Counter
@@ -12,7 +12,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from gear.models import GearItem, folded
+from gear.models import GearItem
 
 from .models import PackListEntry, Trek, TrekEntry
 from .weights import summarize
@@ -101,6 +101,22 @@ class Step:
     packed: int = 0
     total: int = 0
 
+    @classmethod
+    def of(cls, trek):
+        """A Trek on its own, with its Entries prefetched."""
+        rows = trek.entries.all()
+        return cls(trek=trek, base=summarize(rows).base, packed=sum(1 for e in rows if e.packed), total=len(rows))
+
+    @property
+    def state(self):
+        """"ahead", "back" (it left, and is to mark Done) or "done"."""
+        return "done" if self.trek.is_done else "back" if self.trek.has_left else "ahead"
+
+    @property
+    def days(self):
+        """Until it starts."""
+        return (self.trek.start_date - timezone.localdate()).days
+
     @property
     def lighter(self):
         return max(-self.difference, 0)
@@ -183,13 +199,12 @@ def story(entries, treks):
     return Story(planned=planned, now=step(None, entries), gone=gone[::-1])
 
 
-# ---------- the journal: every Trek, by year ----------
+# ---------- the outings of a list, or all of them ----------
 
 @dataclass
 class Year:
     year: int
     steps: list = field(default_factory=list)  # the latest first
-    unfolded: bool = False
 
     @property
     def nights(self):
@@ -200,22 +215,48 @@ class Year:
         return sum((s.trek.distance_km for s in self.steps if s.trek.distance_km is not None), Decimal(0))
 
 
-def journal(treks, q="", year=None):
-    """(Treks still ahead, Years), keeping those whose name, Pack List or notes hold q."""
-    wanted = folded(q)
-    ahead, years = [], {}
-    for trek in treks:
-        source = trek.source_pack_list.name if trek.source_pack_list else ""
-        if wanted and wanted not in folded(f"{trek.name} {source} {trek.notes}"):
-            continue
-        if year and trek.start_date.year != year:
-            continue
-        step = Step(trek=trek, base=summarize(trek.entries.all()).base)
-        if trek.is_done or trek.has_left:
-            years.setdefault(trek.start_date.year, Year(trek.start_date.year)).steps.append(step)
-        else:
-            ahead.insert(0, step)
-    return ahead, [years[y] for y in sorted(years, reverse=True)]
+@dataclass
+class Outings:
+    """Treks to go through: those that ask for something first, then the past."""
+
+    steps: list  # the latest first
+
+    @property
+    def ahead(self):
+        """The next one to leave first."""
+        return [s for s in reversed(self.steps) if s.state == "ahead"]
+
+    @property
+    def back(self):
+        return [s for s in self.steps if s.state == "back"]
+
+    @property
+    def done(self):
+        return [s for s in self.steps if s.state == "done"]
+
+    @property
+    def years(self):
+        years = {}
+        for s in self.done:
+            years.setdefault(s.trek.start_date.year, Year(s.trek.start_date.year)).steps.append(s)
+        return list(years.values())
+
+    @property
+    def nights(self):
+        return sum(y.nights for y in self.years)
+
+    @property
+    def km(self):
+        return sum((y.km for y in self.years), Decimal(0))
+
+    @property
+    def latest(self):
+        """The few to have at hand: all that ask for something, then the latest ones."""
+        waiting = self.ahead + self.back
+        return waiting + self.done[:max(LATEST - len(waiting), 1)]
+
+
+LATEST = 4
 
 
 # ---------- the Trek to keep at hand ----------

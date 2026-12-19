@@ -4,9 +4,9 @@
 {% block content %}{# the page of a Pack List (edit.html), for one time it was taken out. #}
 <div class="page-head list-head">
   <div class="grow">
-    <a href="{% if trek.source_pack_list %}{% url 'packing:edit' trek.source_pack_list.pk %}{% else %}{% url 'packing:index' %}{% endif %}" class="back-link">← {% if trek.source_pack_list %}{{ trek.source_pack_list.name }}{% else %}{% translate "Lists & Treks" context "navigation" %}{% endif %}</a>
+    <a href="{% url 'packing:treks' %}?trek={{ trek.pk }}" class="back-link">← {% translate "Lists & Treks" context "navigation" %}</a>
     <h1>{{ trek.name }} {% if mode == "edit" %}<span class="badge badge-warn">{% translate "To mark Done" %}</span>{% else %}<span class="badge {% if trek.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ trek.get_status_display }}</span>{% endif %}</h1>
-    <p class="muted">{{ trek.start_date|date:_("j M Y") }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:_("j M Y") }}{% endif %} · {% blocktranslate trimmed count counter=trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if trek.distance_km is not None %} · {{ trek.distance_km }} km{% endif %}</p>
+    <p class="muted">{{ trek.start_date|date:_("j M Y") }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:_("j M Y") }}{% endif %} · {% blocktranslate trimmed count counter=trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if trek.distance_km is not None %} · {{ trek.distance_km }} km{% endif %}{% if trek.source_pack_list %} · <a href="{% url 'packing:edit' trek.source_pack_list.pk %}">{{ trek.source_pack_list.name }}</a>{% endif %}</p>
     {% if trek.notes %}<p class="muted" style="white-space:pre-line">{{ trek.notes }}</p>{% endif %}
     {% if mode == "edit" %}<p>{% blocktranslate trimmed with date=trek.start_date|date:_("j M") %}You left on {{ date }}, so this Trek keeps what you had then. Correct it if you carried something else, then mark it Done.{% endblocktranslate %}</p>{% endif %}
   </div>

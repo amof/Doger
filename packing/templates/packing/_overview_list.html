@@ -1,0 +1,8 @@
+{% load doger_units i18n %}{% with pack_list=line.pack_list target=line.target %}{% url 'packing:edit' pack_list.pk as url %}
+<header><div class="grow"><h1>{{ pack_list.name }}</h1><p class="browse-sub"><b class="num">{{ line.base|weight:units }}</b> {% translate "Base Weight" %}{% if target %} · {% if target.reached %}<span class="lighter">✓ {% translate "On target" %}</span>{% else %}{% blocktranslate trimmed with target_weight=target.target|weight:units to_go=target.to_go|weight:units %}Target {{ target_weight }} · {{ to_go }} to go{% endblocktranslate %}{% endif %}{% endif %}</p>{% if pack_list.description %}<p class="muted">{{ pack_list.description }}</p>{% endif %}</div>
+  <div class="browse-do"><a class="btn" href="{{ url }}?plan">{% include "_icon.html" with name="trek" %}{% translate "Plan a Trek" %}</a><a class="btn btn-primary" href="{{ url }}">{% translate "Open the list" %}</a></div></header>
+{% include "packing/_overview_photos.html" with photos=line.photos %}
+{% include "packing/_overview_waiting.html" with ahead=outings.ahead back=outings.back named=True %}
+<div hx-boost="true">{% include "packing/_overview_past.html" %}</div>
+{% if not outings.steps %}<p class="muted">{% translate "Not taken out yet" %}</p>{% elif outings.done|length > 1 %}<p><a class="browse-more" href="{% url 'packing:list_treks' pack_list.pk %}">{% translate "What changed from one Trek to the next" %}</a></p>{% endif %}
+{% endwith %}
