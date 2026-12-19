@@ -3,7 +3,7 @@
 {% block title %}{% translate "Profile" %}{% endblock %}
 {% block content %}
 <div class="page-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">{% translate "Your gear and Treks in numbers, and how Doger shows you weights and prices." %}</p></div>
-  {# Phones hide the one of the top bar. #}
+  {# Phones have no top bar, where the other one is. #}
   <form class="show-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">{% include "_icon.html" with name="sign-out" %}{% translate "Sign out" %}</button></form>
 </div>
 

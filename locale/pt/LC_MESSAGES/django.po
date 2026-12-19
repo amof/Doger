@@ -2143,7 +2143,7 @@ msgstr "Pesos fixados a %(date)s. As alterações posteriores aos seus artigos n
 msgid "Stayed in the pack the whole time"
 msgstr "Ficou sempre na mochila"
 
-#: packing/templates/packing/_when.html templates/base.html
+#: packing/templates/packing/_when.html templates/_at_hand_when.html
 #, python-format
 msgid "tomorrow"
 msgid_plural "in %(counter)s days"
@@ -2154,7 +2154,7 @@ msgstr[1] "dentro de %(counter)s dias"
 msgid "today"
 msgstr "hoje"
 
-#: packing/templates/packing/_when.html templates/base.html
+#: packing/templates/packing/_when.html templates/_at_hand_when.html
 msgid "now"
 msgstr "em curso"
 

@@ -1,0 +1,1 @@
+{% load i18n %}{# How far the Trek at hand is: the top bar and the phones' navigation bar say it. #}{% if hand.days > 0 %}{% blocktranslate trimmed count counter=hand.days %}tomorrow{% plural %}in {{ counter }} days{% endblocktranslate %}{% else %}{% translate "now" %}{% endif %}

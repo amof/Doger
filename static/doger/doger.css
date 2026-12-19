@@ -126,10 +126,10 @@ h2 { font-size: 15px; font-weight: 600; }
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; text-decoration: none; }
 .brand svg { color: var(--accent); }
-.nav { display: flex; gap: 4px; }
+.nav { display: flex; flex: none; gap: 4px; }
 .nav a {
   padding: 6px 12px; border-radius: var(--radius-sm);
-  text-decoration: none; color: var(--text-2); font-weight: 500;
+  text-decoration: none; color: var(--text-2); font-weight: 500; white-space: nowrap;
 }
 .nav a:hover { background: var(--surface-2); color: var(--text); }
 .nav a[aria-current="page"] { background: var(--accent-weak); color: var(--accent); }
@@ -147,8 +147,11 @@ h2 { font-size: 15px; font-weight: 600; }
 .user-link[aria-current="page"] { background: var(--accent-weak); color: var(--accent); }
 .user-name { max-width: 160px; padding-left: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Narrow windows: the picture alone, the name is its tooltip. */
+/* Narrow windows: the picture and the icon alone, their texts are tooltips. */
 @media (max-width: 860px) {
+  .topbar { gap: 12px; }
+  .topbar-right { flex: none; }
+  .sign-out span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .user-link { padding: 3px; }
   .user-name { display: none; }
 }
@@ -385,8 +388,7 @@ details.tableview td.r, details.tableview th.r { text-align: right; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .topbar { padding: 0 12px; gap: 12px; }
-  .nav a { padding: 6px 8px; }
+  .topbar { padding: 0 12px; }
   .page { padding: 16px 12px; }
   .site-footer-inner { padding: 14px 12px; }
   .hide-sm { display: none; }
@@ -555,13 +557,14 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
   .site-footer-links a { padding: 10px 0; }
 }
 
-/* ---------- phones: navigation bar at the bottom (ticket 25) ---------- */
+/* ---------- phones: navigation bar at the bottom (ticket 25), in place of the top bar ---------- */
 .tabbar { display: none; }
 @media (max-width: 640px) {
   :root { --tabbar-h: 65px; }
+  .has-tabbar .topbar { display: none; }
   .has-tabbar { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
   .tabbar {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     background: var(--surface); border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
@@ -571,9 +574,18 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
     min-height: 64px; text-decoration: none; color: var(--text-2); font-size: 12px; font-weight: 500;
   }
   .tabbar svg { width: 24px; height: 24px; padding: 4px 18px; box-sizing: content-box; border-radius: 999px; transition: background .15s; }
+  .tabbar span { max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the Trek at hand: when it starts takes the place of the icon */
+  .tabbar b { max-width: calc(100% - 4px); padding: 0 8px; overflow: hidden; border-radius: 999px; background: var(--wish-bg); color: var(--wish); font-size: 11px; font-weight: 600; line-height: 32px; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar a[aria-current="page"] b { background: var(--accent-weak); color: var(--accent); }
   .tabbar a[aria-current="page"] { color: var(--text); font-weight: 650; }
   .tabbar a[aria-current="page"] svg { background: var(--accent-weak); color: var(--accent); }
   .has-tabbar .bottom-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .tabbar a { font-size: 11px; letter-spacing: -.01em; }
+  .tabbar span { padding: 0 2px; }
+  .tabbar b { padding: 0 4px; font-size: 10.5px; }
 }
 
 /* ---------- snackbars (ticket 26) ---------- */
@@ -1013,6 +1025,8 @@ dialog.got footer { padding: 4px 0 0; border: 0; }
   .quiet-select select { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; opacity: 0; }
 }
 @media (max-width: 640px) {
+  .gear-bar { top: 0; }  /* no top bar above it */
+  .shelf, .gear-card, .gear-table .cat-head { scroll-margin-top: 94px; }
   .gear-head { flex-wrap: wrap; gap: 12px; margin-top: 0; }
   .gear-head h1 { flex: 1; font-size: 28px; }
   .gear-add { order: 1; }
@@ -1063,8 +1077,8 @@ tr.entry td:last-child b { font-weight: 600; }
 :is(tr.entry, .check-row).is-open > td, .check-row.is-open { background: var(--accent-weak); }
 tr.entry.is-open td:first-child { box-shadow: inset 3px 0 var(--accent); }
 .gear-card.is-open { border: 1px solid var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.hint, .entry-warn { display: block; width: fit-content; }
-.hint { margin-top: 2px; color: var(--accent); font-size: 12px; font-weight: 600; }
+:not(.tile) > .hint, .entry-warn { display: block; width: fit-content; }
+:not(.tile) > .hint { margin-top: 2px; color: var(--accent); font-size: 12px; font-weight: 600; }
 .hint.is-warn { color: var(--warn); }
 .check-more { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: 0 -10px 0 -6px; border-radius: 10px; color: var(--text-3); font-size: 20px; text-decoration: none; }
 .check-more:hover { background: var(--accent-weak); color: var(--accent); }
@@ -1270,7 +1284,7 @@ input.past-find { display: block; height: 40px; max-width: 320px; margin-top: 24
   .browse-panel { padding: 18px; border-radius: 16px; }
   .browse-panel > header { flex-direction: column; gap: 14px; margin-bottom: 18px; }
   .browse-panel h1 { font-size: 23px; }
-  .browse-do { width: 100%; }
+  .browse-do { flex-wrap: wrap; width: 100%; }
   .browse-do > * { flex: 1; justify-content: center; }
   .browse-do .menu .btn { width: 100%; justify-content: center; }
   .browse-do .menu > div { width: 100%; }
@@ -1286,4 +1300,8 @@ input.past-find { display: block; height: 40px; max-width: 320px; margin-top: 24
   .browse-items > button .browse-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .browse-side { column-gap: 18px; }
   .browse-side h2 { font-size: 20px; }
+}
+@media (max-width: 380px) {
+  .browse-side { column-gap: 12px; }  /* the longest headings, in Portuguese, beside the button */
+  .browse-side h2 { font-size: 17px; }
 }

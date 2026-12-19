@@ -15,22 +15,23 @@
 </head>
 <body{% if user.is_authenticated %} class="has-tabbar"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <div class="loading-bar" data-loading-bar aria-hidden="true"></div>
+{# Phones have the navigation bar at the bottom instead, once signed in. #}
 <header class="topbar">
   <a class="brand" href="{% url 'gear:home' %}">
     {% include "_logo.html" with width=18 height=24 %}
     Doger
   </a>
-  <nav class="nav hide-sm" aria-label="{% translate "Main" %}">
+  <nav class="nav" aria-label="{% translate "Main" %}">
     {% if user.is_authenticated %}{% block nav %}<a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>{% translate "Gear" %}</a><a href="{% url 'packing:index' %}"{% if nav == "lists" %} aria-current="page"{% endif %}>{% translate "Lists & Treks" context "navigation" %}</a>{% endblock %}{% endif %}
   </nav>
   {% if user.is_authenticated %}
   {# The Trek at hand, one tap from every page; the Pack Lists page shows it larger. #}
   {% trek_at_hand user as hand %}{% if hand and not next and hand.trek.pk != trek.pk %}
-  <a class="trek-at-hand" href="{% url 'packing:trek' hand.trek.pk %}">{% include "_icon.html" with name="trek" %}<b>{{ hand.trek.name }}</b><span>{% if hand.days > 0 %}{% blocktranslate trimmed count counter=hand.days %}tomorrow{% plural %}in {{ counter }} days{% endblocktranslate %}{% else %}{% translate "now" %}{% endif %}</span></a>
+  <a class="trek-at-hand" href="{% url 'packing:trek' hand.trek.pk %}">{% include "_icon.html" with name="trek" %}<b>{{ hand.trek.name }}</b><span>{% include "_at_hand_when.html" %}</span></a>
   {% endif %}
-  <div class="topbar-right hide-sm">
+  <div class="topbar-right">
     <a class="user-link" href="{% url 'accounts:profile' %}" title="{{ user }} · {% translate "Profile" %}" aria-label="{% blocktranslate trimmed %}Signed in as {{ user }}, Profile{% endblocktranslate %}"{% if nav == "profile" %} aria-current="page"{% endif %}><span class="avatar" aria-hidden="true">{{ user|stringformat:"s"|make_list|first|upper }}</span><span class="user-name">{{ user }}</span></a>
-    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% include "_icon.html" with name="sign-out" %}{% translate "Sign out" %}</button></form>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-sm sign-out" type="submit" title="{% translate "Sign out" %}">{% include "_icon.html" with name="sign-out" %}<span>{% translate "Sign out" %}</span></button></form>
   </div>
   {% endif %}
 </header>

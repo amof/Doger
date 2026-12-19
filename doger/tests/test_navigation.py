@@ -1,9 +1,10 @@
-"""Ticket 25: the navigation bar at the bottom of the screen on phones."""
+"""Ticket 25: the navigation bar at the bottom of the screen on phones, where there is no top bar."""
 
 import datetime
 import re
 
 import pytest
+from django.utils import timezone
 
 from packing.models import Trek
 
@@ -38,8 +39,26 @@ def test_a_trek_page_highlights_lists_and_treks_and_a_gear_item_highlights_gear(
     assert current_tab(signed_in.get(f"/gear/{make_item().pk}/").content.decode()) == "Gear"
 
 
-def test_signed_out_pages_have_no_tabs(client):
-    assert 'class="tabbar"' not in client.get("/auth/login/").content.decode()
+def test_the_trek_at_hand_is_a_tab(signed_in, hiker):
+    start = timezone.localdate() + datetime.timedelta(days=5)
+    trek = Trek.objects.create(owner=hiker, name="Eychauda", start_date=start, end_date=start)
+
+    for url in ("/gear/", "/treks/"):  # where the page shows the Trek itself too: the tabs stay where they are
+        bar = tabbar(signed_in.get(url).content.decode())
+        assert re.findall(r"<span>(.*?)</span>", bar) == ["Gear", "Lists & Treks", "Eychauda", "Profile"]
+        assert f'href="/treks/{trek.pk}/"' in bar and "in 5 days" in bar
+        assert bar.count("aria-current") == 1
+
+    page = signed_in.get(f"/treks/{trek.pk}/").content.decode()
+    assert current_tab(page) == "Eychauda"
+    assert tabbar(page).count("aria-current") == 1
+
+
+def test_signed_out_pages_have_no_tabs_and_keep_the_top_bar(client):
+    page = client.get("/auth/login/").content.decode()
+
+    assert 'class="tabbar"' not in page and 'class="has-tabbar"' not in page
+    assert '<header class="topbar">' in page
 
 
 def test_sign_out_is_on_the_profile(signed_in):

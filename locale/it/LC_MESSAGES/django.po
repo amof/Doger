@@ -2143,7 +2143,7 @@ msgstr "Pesi bloccati il %(date)s. Le modifiche successive ai tuoi articoli non 
 msgid "Stayed in the pack the whole time"
 msgstr "Rimasto nello zaino tutto il tempo"
 
-#: packing/templates/packing/_when.html templates/base.html
+#: packing/templates/packing/_when.html templates/_at_hand_when.html
 #, python-format
 msgid "tomorrow"
 msgid_plural "in %(counter)s days"
@@ -2154,7 +2154,7 @@ msgstr[1] "tra %(counter)s giorni"
 msgid "today"
 msgstr "oggi"
 
-#: packing/templates/packing/_when.html templates/base.html
+#: packing/templates/packing/_when.html templates/_at_hand_when.html
 msgid "now"
 msgstr "in corso"
 
