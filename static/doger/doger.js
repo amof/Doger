@@ -244,7 +244,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const el = tpl.content.firstElementChild.cloneNode(true);
     el.querySelector(".snackbar-text").textContent = text;
     const form = el.querySelector(".snackbar-undo");
-    if (undo) form.action = undo; else form.remove();
+    if (undo) {
+      form.action = undo;
+      form.elements.next.value = location.pathname + location.search;  // htmx may have changed the address since
+    } else form.remove();
     host.replaceChildren(el);
     arm(el);
   };
@@ -284,4 +287,180 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // Coming back with the browser's Back button shows the cached page: clear the line.
   window.addEventListener("pageshow", () => stop(true));
+})();
+
+// The Gear page: selecting Gear Items to see or change them together. The server draws everything, the panel
+// of what is selected included; this remembers which ones are, across searches and changes.
+(function () {
+  const page = () => document.querySelector("[data-gear-page]");
+  const picked = new Set();
+  let last = null;       // where a Shift-click starts from
+  let several = false;   // ticking, rather than looking at one after the other
+  const wide = matchMedia("(min-width: 1180px)");  // room for the panel, as in doger.css
+  const boxes = () => [...page().querySelectorAll("[data-pick]")];
+  const htmxSwap = { target: "#gear-list", swap: "innerHTML" };
+
+  const mark = () => {
+    if (!page()) return;
+    if (!picked.size) { several = false; last = null; }
+    page().classList.toggle("has-selection", picked.size > 0);
+    page().classList.toggle("is-picking", several);
+    document.getElementById("gear-items").value = [...picked].join(",");
+    boxes().forEach((box) => {
+      box.checked = picked.has(box.value);
+      box.closest("[data-item]").classList.toggle("is-picked", box.checked);
+    });
+    page().querySelectorAll("[data-pick-all]").forEach((b) => b.setAttribute("aria-pressed", String(within(b).every((x) => x.checked))));
+    const whole = page().querySelector("[data-pick-page]");
+    if (whole) {
+      const n = boxes().filter((x) => x.checked).length;
+      whole.checked = n > 0 && n === boxes().length;
+      whole.indeterminate = n > 0 && !whole.checked;
+    }
+  };
+  const within = (button) => [...button.closest(".shelf").querySelectorAll("[data-pick]")];
+  const changed = () => {
+    mark();
+    const panel = document.getElementById("gear-selection");
+    if (picked.size) htmx.trigger(panel, "gear:picked"); else panel.replaceChildren();
+  };
+  const toggle = (pk, range) => {
+    const shown = boxes().map((b) => b.value);
+    if (range && shown.includes(last)) {
+      const [from, to] = [shown.indexOf(last), shown.indexOf(pk)].sort((a, b) => a - b);
+      shown.slice(from, to + 1).forEach((x) => picked.add(x));
+    } else if (!picked.delete(pk)) picked.add(pk);
+    last = pk;
+    changed();
+  };
+  const pickAll = (list, on) => {
+    list.forEach((b) => (on ? picked.add(b.value) : picked.delete(b.value)));
+    several = true;
+    changed();
+  };
+  const clear = () => { picked.clear(); changed(); };
+
+  document.addEventListener("click", (e) => {
+    if (!page()?.contains(e.target)) return;
+    const on = (selector) => e.target.closest(selector);
+    const opener = on(".selection-open");
+    page().querySelectorAll(".selection-open").forEach((b) => {
+      if (b === opener || !on(".selection-choices")) b.setAttribute("aria-expanded", String(b === opener && b.getAttribute("aria-expanded") !== "true"));
+    });
+    if (on("[data-pick]")) { several = true; toggle(e.target.value, e.shiftKey); return; }
+    if (on("[data-pick-page]")) { pickAll(boxes(), e.target.checked); return; }
+    if (on("[data-pick-all]")) { const list = within(on("[data-pick-all]")); pickAll(list, !list.every((b) => b.checked)); return; }
+    if (on("[data-pick-none]")) { clear(); return; }
+    if (on("[data-gear-find]")) { scrollTo({ top: 0 }); document.getElementById("gear-q").focus(); return; }
+    const item = on("[data-item]");
+    if (!item || on("button, .chips")) return;
+    // As in a photo library: once some are ticked, a click adds or removes. Until then it shows one in the
+    // panel, or opens it where there is no panel; its name always opens it.
+    const pk = item.querySelector("[data-pick]").value, link = on("a"), adding = e.shiftKey || e.ctrlKey || e.metaKey;
+    if (several || (adding && !link)) { e.preventDefault(); several = true; toggle(pk, e.shiftKey); return; }
+    if (link) return;
+    if (!wide.matches) { item.querySelector("a.item-name").click(); return; }
+    const only = picked.has(pk);
+    picked.clear();
+    if (only) changed(); else toggle(pk);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!page() || document.querySelector("dialog[open]")) return;
+    if (e.key === "Escape" && picked.size) clear();
+    if (e.key !== "/" || e.target.closest("input:not([type=checkbox]), textarea, select")) return;
+    e.preventDefault();
+    document.getElementById("gear-q").focus();
+  });
+
+  // Selects whose options are addresses.
+  document.addEventListener("change", (e) => {
+    if (e.target.matches("[data-go]")) { htmx.ajax("GET", e.target.value, htmxSwap); scrollTo({ top: 0 }); }
+  });
+
+  // Dragging a Gear Item onto a Category of the panel moves it, with the others when it is one of those selected.
+  let dragging = false;
+  const dropOn = (e) => dragging && e.target.closest?.("[data-drop]");
+  const unmark = () => document.querySelectorAll("[data-drop].is-over").forEach((b) => b.classList.remove("is-over"));
+  const dropped = () => { dragging = false; unmark(); page()?.classList.remove("is-dragging"); };
+  document.addEventListener("dragstart", (e) => {
+    const item = e.target.closest?.("[data-gear-page] [data-item]");
+    if (!item || !wide.matches) return;
+    const pk = item.querySelector("[data-pick]").value;
+    if (!picked.has(pk)) { picked.clear(); toggle(pk); }
+    dragging = true;
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", item.querySelector(".item-name").textContent);
+    page().classList.add("is-dragging");
+  });
+  document.addEventListener("dragover", (e) => {
+    const target = dropOn(e);
+    if (!target) return unmark();
+    e.preventDefault();
+    if (!target.classList.contains("is-over")) { unmark(); target.classList.add("is-over"); }
+  });
+  document.addEventListener("drop", (e) => { const target = dropOn(e); if (target) { e.preventDefault(); target.click(); } });
+  document.addEventListener("dragend", dropped);
+
+  // Undo in place, rather than by loading the page again.
+  document.addEventListener("submit", (e) => {
+    if (!page() || !e.target.matches(".snackbar-undo")) return;
+    e.preventDefault();
+    const url = e.target.getAttribute("action");
+    e.target.closest(".snackbar").remove();
+    htmx.ajax("POST", url, { source: page(), swap: "none" });
+  }, true);
+
+  // After a change the server says what is still selected: what left the page is not.
+  document.addEventListener("htmx:oobAfterSwap", (e) => {
+    if (e.detail.target.id !== "gear-selection") return;
+    picked.clear();
+    (e.detail.target.querySelector("[data-picked]")?.dataset.picked || "").split(",").filter(Boolean).forEach((pk) => picked.add(pk));
+  });
+  document.addEventListener("htmx:afterSwap", (e) => {
+    if (!page()) return;
+    if (e.detail.target.id === "gear-dialog") {
+      const dialog = e.detail.target.querySelector("dialog");
+      dialog.showModal();
+      dialog.addEventListener("submit", () => dialog.close());
+    }
+    if (e.detail.target.id === "gear-list") mark();
+  });
+  // Again once settled: htmx then gives elements that were there before their classes as the server wrote them.
+  document.addEventListener("htmx:afterSettle", (e) => {
+    if (page() && e.detail.target.id === "gear-list") { mark(); look(); }
+  });
+  // Other filters change how many of the selected ones are not shown; a change (a POST) brings the panel along.
+  document.addEventListener("htmx:afterRequest", (e) => {
+    if (!page() || !e.detail.successful || e.detail.target.id !== "gear-list" || e.detail.requestConfig.verb !== "get") return;
+    if (picked.size) changed();
+    if (e.detail.boosted && !e.detail.pathInfo.anchor) scrollTo({ top: 0 });  // another tab or filter: from its start
+  });
+
+  // The Category being looked at is marked where one jumps to them; one just jumped to stays marked until the
+  // User scrolls, as the last ones never reach the top of the window.
+  let jumped = null;
+  const look = () => {
+    if (!page()) return;
+    page().classList.toggle("is-scrolled", scrollY > 70);
+    const links = [...page().querySelectorAll("[data-shelf]")];
+    const tops = links.map((a) => [a.dataset.shelf, document.getElementById(`shelf-${a.dataset.shelf}`)?.getBoundingClientRect().top ?? Infinity]);
+    const seen = jumped || tops.filter(([, top]) => top < 220).sort((a, b) => b[1] - a[1])[0]?.[0] || tops[0]?.[0];
+    links.forEach((a) => {
+      const on = a.dataset.shelf === seen;
+      if (on === a.hasAttribute("aria-current")) return;
+      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+      const rail = a.closest(".gear-rail");
+      if (on && rail) rail.scrollTo({ left: a.offsetLeft - 80 });
+    });
+  };
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.("[data-shelf]");
+    if (link) { jumped = link.dataset.shelf; look(); }
+  });
+  ["wheel", "touchmove", "keydown"].forEach((name) => addEventListener(name, () => { jumped = null; }, { passive: true }));
+  addEventListener("scroll", look, { passive: true });
+
+  document.addEventListener("DOMContentLoaded", () => { mark(); look(); });
+  // Back from another page, the browser may tick the boxes it remembers.
+  addEventListener("pageshow", () => { if (page()) mark(); });
 })();

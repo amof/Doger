@@ -70,7 +70,7 @@ def test_reordering_moves_a_category_and_the_gear_page_follows(signed_in, hiker,
 
     assert names(hiker)[:2] == ["Sleep System", "Shelter"]
     groups = signed_in.get("/").context["groups"]
-    assert [g["category"].name for g in groups] == ["Sleep System", "Shelter"]
+    assert [g.category.name for g in groups] == ["Sleep System", "Shelter"]
 
 
 def test_moving_past_the_ends_does_nothing(signed_in, hiker):

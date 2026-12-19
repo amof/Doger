@@ -1,0 +1,22 @@
+{% load doger_units i18n %}
+<div class="card gear-table">
+<table class="gear">
+  <thead><tr hx-boost="true" hx-target="#gear-list"><th class="pick"><input type="checkbox" class="tick" data-pick-page aria-label="{% translate "Select all" %}"></th>{% for c in page.columns %}<th class="{{ c.class }}"{% if c.order %} aria-sort="{{ c.order }}"{% endif %}><a href="{{ c.link }}">{{ c.label }}</a></th>{% endfor %}</tr></thead>
+  {% for g in groups %}
+  <tbody>
+    {% if g.category %}<tr class="cat-head" id="shelf-{{ g.category.pk }}"><td class="pick"></td><td>{{ g.category }} <span class="muted small">· {{ g.items|length }}</span></td><td class="hide-md"></td><td class="hide-sm"></td><td class="hide-sm"></td><td class="hide-sm"></td><td class="r"><span class="num">{{ g.weight_grams|weight:user.units }}</span></td></tr>{% endif %}
+    {% for item in g.items %}
+    <tr class="row is-{{ item.status }}" id="item-{{ item.pk }}" data-item draggable="true">
+      <td class="pick"><input type="checkbox" class="tick" data-pick value="{{ item.pk }}" aria-label="{% blocktranslate trimmed with name=item.name %}Select {{ name }}{% endblocktranslate %}"></td>
+      <td><div class="item-cell"><span class="gear-thumb">{% include "gear/_photo.html" %}</span><div><a class="item-name row-link" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% if item.quantity_owned > 1 %} <span class="muted num">× {{ item.quantity_owned }}</span>{% endif %}{% include "gear/_status_badge.html" %}<div class="item-sub">{{ item.brand }} {% include "gear/_label_chips.html" %}</div></div></div></td>
+      <td class="muted hide-md">{% if not g.category %}{{ item.category }}{% endif %}</td>
+      <td class="r num hide-sm">{% include "gear/_age.html" %}</td>
+      <td class="r num hide-sm{% if not item.usage %} muted{% endif %}">{% if item.usage %}<a class="row-link" href="{% url 'packing:treks' %}?gear={{ item.pk }}">{% blocktranslate trimmed count counter=item.usage.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}</a>{% else %}–{% endif %}</td>
+      <td class="r num hide-sm">{{ item.price|money:user.currency }}</td>
+      <td class="r num"><b>{{ item.total_weight_grams|weight:user.units }}</b></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+</div>

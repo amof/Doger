@@ -141,7 +141,38 @@ def restore_swap(user, data):
     return entry.pack_list
 
 
-RESTORE = {"pack_list": restore_pack_list, "trek": restore_trek, "list_entry": restore_entry, "trek_entry": restore_entry,
+def snapshot_gear(items, entries=()):
+    """Before a change to many Gear Items; entries as packing.swaps.swap_everywhere() returns them."""
+    return {"kind": "gear", "entries": list(entries), "items": [
+        {"pk": i.pk, "category": i.category_id, "status": i.status, "labels": [lb.name for lb in i.labels.all()]}
+        for i in items]}
+
+
+def restore_gear(user, data):
+    """Back to their Category, status and Labels; what was deleted meanwhile is skipped."""
+    items = {i.pk: i for i in user.gear_items.filter(pk__in=[row["pk"] for row in data["items"]])}
+    categories = set(user.categories.values_list("pk", flat=True))
+    for row in data["items"]:
+        item = items.get(row["pk"])
+        if item is None:
+            continue
+        item.status = row["status"]
+        if row["category"] in categories:
+            item.category_id = row["category"]
+        item.save(update_fields=["status", "category", "updated_at"])
+        item.labels.set([user.labels.get_or_create(name=name)[0] for name in row["labels"]])
+    user.labels.filter(gear_items=None).delete()
+    for row in data["entries"]:
+        entry = _list_entry(user, row)
+        if entry is None:
+            restore_entry(user, row)
+        elif user.gear_items.filter(pk=row["gear_item"]).exists():
+            entry.gear_item_id = row["gear_item"]
+            entry.save(update_fields=["gear_item"])
+    return user if items else None
+
+
+RESTORE = {"gear": restore_gear, "pack_list": restore_pack_list, "trek": restore_trek, "list_entry": restore_entry, "trek_entry": restore_entry,
            "swap_entry": restore_swap}
 
 
@@ -149,8 +180,8 @@ RESTORE = {"pack_list": restore_pack_list, "trek": restore_trek, "list_entry": r
 
 @dataclass
 class Restored:
-    obj: object  # the Pack List or Trek that came back, or the one an Entry came back to
-    kind: str  # "deleted" | "entry"
+    obj: object  # the Pack List or Trek that came back, or the one an Entry came back to; the User, for "gear"
+    kind: str  # "deleted" | "entry" | "gear"
 
     @property
     def name(self):
@@ -179,7 +210,8 @@ def undo(request, token):
         obj = RESTORE[data["kind"]](request.user, data)
     if obj is None:
         return None
-    return Restored(obj, "entry" if data["kind"].endswith("entry") else "deleted")
+    kind = data["kind"]
+    return Restored(obj, kind if kind == "gear" else "entry" if kind.endswith("entry") else "deleted")
 
 
 # ---------- telling the User ----------
@@ -194,7 +226,8 @@ def snackbar(request, text, token=None):
     messages.success(request, text, extra_tags=f"undo={undo_url(token)}" if token else "")
 
 
-def hx_snackbar(response, text, token=None):
-    """A snackbar for an htmx response, which swaps only part of the page."""
-    response["HX-Trigger"] = json.dumps({SNACKBAR_EVENT: {"text": text, "undo": undo_url(token) if token else ""}})
+def hx_snackbar(response, text, token=None, also=None):
+    """A snackbar for an htmx response, which swaps only part of the page; also: other events to send with it."""
+    event = {"text": text, "undo": undo_url(token) if token else ""}
+    response["HX-Trigger"] = json.dumps({SNACKBAR_EVENT: event, **(also or {})})
     return response

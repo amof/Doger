@@ -1,0 +1,4 @@
+{# htmx: the gear shown, then what else on the page depends on it #}{% include "gear/_inventory.html" %}
+<div id="gear-overview" hx-swap-oob="innerHTML">{% include "gear/_overview.html" %}</div>
+<div id="gear-quiet" hx-swap-oob="innerHTML">{% include "gear/_inventory_controls.html" with where="phone" %}</div>
+{% if selection is not None %}<div id="gear-selection" hx-swap-oob="innerHTML">{% include "gear/_selection.html" %}</div>{% endif %}

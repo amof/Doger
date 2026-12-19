@@ -69,7 +69,7 @@ def test_inventory_shows_label_chips_and_filters_by_label(signed_in, hiker, make
     assert 'class="chip"' in html and ">winter<" in html
 
     filtered = signed_in.get("/?label=winter").context["groups"]
-    assert sorted(i.name for g in filtered for i in g["items"]) == ["Jacket", "Quilt"]
+    assert sorted(i.name for g in filtered for i in g.items) == ["Jacket", "Quilt"]
 
 
 def test_label_filter_combines_with_status_and_category(signed_in, hiker, make_item):
@@ -80,7 +80,7 @@ def test_label_filter_combines_with_status_and_category(signed_in, hiker, make_i
 
     assert signed_in.get(f"/?label=winter&category={sleep.pk}").context["groups"] == []
     retired = signed_in.get(f"/?status=retired&label=winter&category={sleep.pk}").context["groups"]
-    assert [i.name for g in retired for i in g["items"]] == ["Old quilt"]
+    assert [i.name for g in retired for i in g.items] == ["Old quilt"]
 
 
 def test_suggestions_and_filter_only_offer_the_users_labels(signed_in, hiker, other, make_item):
@@ -88,7 +88,7 @@ def test_suggestions_and_filter_only_offer_the_users_labels(signed_in, hiker, ot
     make_item("Theirs", owner=other).labels.add(Label.objects.create(owner=other, name="secret"))
 
     assert [lb.name for lb in signed_in.get("/gear/new/").context["known_labels"]] == ["winter"]
-    assert [lb.name for lb in signed_in.get("/").context["labels"]] == ["winter"]
+    assert [lb["name"] for lb in signed_in.get("/").context["page"].labels] == ["winter"]
 
 
 def test_deleting_a_gear_item_forgets_labels_no_gear_item_carries_any_more(signed_in, hiker, make_item):

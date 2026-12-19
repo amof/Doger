@@ -64,25 +64,27 @@ def test_tabs_show_one_status_at_a_time_with_counts(signed_in, make_item):
     make_item("Jetboil", "Kitchen", status="retired")
 
     def names(response):
-        return [i.name for g in response.context["groups"] for i in g["items"]]
+        return [i.name for g in response.context["groups"] for i in g.items]
 
-    owned = signed_in.get("/")
-    assert names(owned) == ["Owned one", "Owned two"]
-    assert [(t["value"], t["count"]) for t in owned.context["tabs"]] == [("owned", 2), ("wishlist", 1), ("retired", 1)]
+    page = signed_in.get("/")
+    assert names(page) == ["Owned one", "Owned two", "Dream pack"]  # Retired gear only when asked for
+    assert [(t["value"], t["count"]) for t in page.context["page"].tabs] == [
+        ("current", 3), ("owned", 2), ("wishlist", 1), ("retired", 1)]
+    assert names(signed_in.get("/?status=owned")) == ["Owned one", "Owned two"]
     assert names(signed_in.get("/?status=wishlist")) == ["Dream pack"]
     assert names(signed_in.get("/?status=retired")) == ["Jetboil"]
-    assert names(signed_in.get("/?status=nonsense")) == ["Owned one", "Owned two"]
+    assert names(signed_in.get("/?status=nonsense")) == ["Owned one", "Owned two", "Dream pack"]
 
 
-def test_tiles_count_owned_gear_only(signed_in, make_item):
+def test_totals_count_owned_gear_only(signed_in, make_item):
     make_item("Tent", weight_grams=800, price=Decimal("300"))
     make_item("Dream pack", "Pack", status="wishlist", weight_grams=595, price=Decimal("379"))
     make_item("Jetboil", "Kitchen", status="retired", weight_grams=371, price=Decimal("120"))
 
-    tiles = signed_in.get("/").context["tiles"]
+    overview = signed_in.get("/").context["overview"]
 
-    assert {k: tiles[k] for k in ("count", "wishlist", "weight_grams", "value")} == {
-        "count": 1, "wishlist": 1, "weight_grams": 800, "value": Decimal("300")}
+    assert (len(overview.items), overview.weight_grams, overview.price) == (1, 800, Decimal("300"))
+    assert ([i.name for i in overview.wishes], overview.wishes_price) == (["Dream pack"], Decimal("379"))
 
 
 def test_badges_mark_wishlist_and_retired_gear(signed_in, make_item):

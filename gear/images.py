@@ -30,6 +30,8 @@ def image_path(item, filename):
 
 # Lists show photos in a 36 px square: this many pixels keep it sharp on screens of 3 pixels per point.
 THUMB_SIDE = 112
+# The cards of the Gear page show the whole photo, about 200 px wide.
+CARD_SIDE = 480
 
 
 def thumb_name(name):
@@ -37,15 +39,30 @@ def thumb_name(name):
     return f"{name.removesuffix('.webp')}.thumb.webp"
 
 
+def card_name(name):
+    return f"{name.removesuffix('.webp')}.card.webp"
+
+
 def open_thumbnail(image):
-    """The small square version of a Gear Item's photo (its FieldFile), made from the photo on first use.
+    """The small square version of a Gear Item's photo (its FieldFile), cropped to the middle, as lists show it."""
+    return _open_smaller(image, thumb_name(image.name), lambda img: ImageOps.fit(img, (THUMB_SIDE, THUMB_SIDE)))
+
+
+def open_card(image):
+    """A Gear Item's whole photo, small enough for a page of cards."""
+    return _open_smaller(image, card_name(image.name), lambda img: ImageOps.contain(img, (CARD_SIDE, CARD_SIDE))
+                         if max(img.size) > CARD_SIDE else img.copy())
+
+
+def _open_smaller(image, name, shrink):
+    """A smaller version of a photo, made from it on first use and kept next to it.
 
     Raises FileNotFoundError when the photo's file is missing.
     """
-    storage, name = image.storage, thumb_name(image.name)
+    storage = image.storage
     if not storage.exists(name):
         with storage.open(image.name, "rb") as f, Image.open(f) as img:
-            small = ImageOps.fit(img, (THUMB_SIDE, THUMB_SIDE))  # cropped to the middle, as the page shows it
+            small = shrink(img)
             out = io.BytesIO()
             small.save(out, "WEBP", quality=80)
         saved = storage.save(name, ContentFile(out.getvalue()))
@@ -55,9 +72,9 @@ def open_thumbnail(image):
 
 
 def delete_photo(storage, name):
-    """Delete a stored photo and its thumbnail, if it has one."""
-    storage.delete(name)
-    storage.delete(thumb_name(name))
+    """Delete a stored photo and its smaller versions, if it has any."""
+    for stored in (name, thumb_name(name), card_name(name)):
+        storage.delete(stored)
 
 
 def tmp_image_name(user, token):

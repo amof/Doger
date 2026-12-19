@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext, pgettext_lazy
 
@@ -70,6 +70,12 @@ class Category(models.Model):
         """The name to show: a default one in the language in use. name is the one stored."""
         place = _default_names().get(self.name)
         return self.name if place is None else str(DEFAULT_CATEGORIES[place])
+
+    @property
+    def default_place(self):
+        """Its place in DEFAULT_CATEGORIES, which has an icon for each, in any language; None for the User's own."""
+        place = category_key(self.name)
+        return place if isinstance(place, int) else None
 
     @classmethod
     def create_defaults(cls, owner):
@@ -149,3 +155,20 @@ class GearItem(models.Model):
     @property
     def total_weight_grams(self):
         return self.weight_grams * self.quantity_owned
+
+    @property
+    def age(self):
+        """Whole years since it was bought, if Doger knows when."""
+        if self.purchase_date is None:
+            return None
+        today, bought = timezone.localdate(), self.purchase_date
+        return max(0, today.year - bought.year - ((today.month, today.day) < (bought.month, bought.day)))
+
+    @property
+    def lighter_by(self):
+        """Grams saved by carrying it rather than the one it replaces; 0 when it is heavier or replaces none."""
+        return max(0, self.replaces.weight_grams - self.weight_grams) if self.replaces else 0
+
+    @property
+    def heavier_by(self):
+        return max(0, self.weight_grams - self.replaces.weight_grams) if self.replaces else 0

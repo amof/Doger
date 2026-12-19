@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Prefetch
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -254,6 +254,9 @@ def pack_list_delete(request, pk):
 def undo_deletion(request, token):
     """Ticket 26: the Undo button of a snackbar. A Pack List or Trek opens again; an Entry's page reloads."""
     restored = undo.undo(request, token)
+    if request.headers.get("HX-Request"):  # the Gear page, which then shows its gear again in place
+        text = _("Too late to undo.") if restored is None else _("Restored.")
+        return undo.hx_snackbar(HttpResponse(status=204), text, also={"doger:undone": {}})
     if restored is None:
         messages.info(request, _("Too late to undo."))
         return redirect("packing:index")
@@ -264,5 +267,7 @@ def undo_deletion(request, token):
     back = request.POST.get("next")
     if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(back)
+    if restored.kind == "gear":
+        return redirect("gear:inventory")
     container = restored.obj
     return redirect("packing:trek_entries" if isinstance(container, Trek) else "packing:edit", pk=container.pk)

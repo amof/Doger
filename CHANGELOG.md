@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Several Gear Items can be changed at once, on the Gear page: select them, then move them to a Category, set their status, or add and remove Labels, all with Undo. On wide screens a panel beside the gear does it, and Gear Items can be dragged onto its Categories; on phones, a bar at the bottom. A selection stays while you search for more.
+- "Got it", on a Wishlist Gear Item: it becomes Owned. When it replaces another one, a window shows both weights and offers to retire the old one and to put the new one in its place in your Pack Lists. Done Treks keep what was carried, and one Undo takes it all back.
+- The age of each Gear Item, in years since it was bought, and the average of what you own. Retired gear shows the year it was bought instead.
+- The Gear page can be ordered by weight, name, nights out, price or age.
+
+### Changed
+
+- The Gear page shows cards with the whole photo, or the icon of the Category when there is none. The list is one click away, and Doger remembers which of the two you prefer.
+- The Gear page opens on what is Owned and on the Wishlist together. Wishes have a dashed outline, come last in their Category, do not count in the weights, and say how many grams they would save. Retired gear has its own tab; a search says when it would find some there too.
+- The panel beside the gear shows what it weighs by Category, and jumps to a Category. It takes the place of the four tiles; the number of Done Treks, their nights and distance are on the Profile.
+- Searching the Gear page shows results as you type, ignores accents, and looks at models and Labels too.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

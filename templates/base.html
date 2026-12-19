@@ -8,6 +8,8 @@
 <link rel="apple-touch-icon" href="{% static 'doger/apple-touch-icon.png' %}">
 <link rel="stylesheet" href="{% static 'doger/doger.css' %}">
 {{ js_texts|json_script:"doger-texts" }}
+{# Back loads the page again rather than a copy htmx kept, which would show gear as it was. #}
+<meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true, "scrollIntoViewOnBoost": false}'>
 <script src="{% static 'doger/doger.js' %}"></script>
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 </head>

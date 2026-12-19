@@ -53,11 +53,11 @@ def test_sign_out_is_on_the_profile(signed_in):
 
 def test_doger_opens_on_gear_until_there_is_a_pack_list(signed_in, hiker, other):
     other.pack_lists.create(name="Someone else's")
-    assert "Everything you own, by Category." in signed_in.get("/").content.decode()
+    assert "No Gear Items yet" in signed_in.get("/").content.decode()
 
     hiker.pack_lists.create(name="Summer")
     assert signed_in.get("/").url == "/lists/"
-    assert "Everything you own, by Category." in signed_in.get("/gear/").content.decode()
+    assert "No Gear Items yet" in signed_in.get("/gear/").content.decode()
 
 
 def test_an_older_link_to_filtered_gear_still_works(signed_in, hiker, make_item):
