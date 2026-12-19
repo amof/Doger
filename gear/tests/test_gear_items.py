@@ -61,19 +61,20 @@ def test_cannot_file_a_gear_item_under_another_users_category(signed_in, other):
 def test_editing_a_gear_item(signed_in, make_item):
     item = make_item(weight_grams=800)
 
-    signed_in.post(f"/gear/{item.pk}/", {
+    response = signed_in.post(f"/gear/{item.pk}/edit/", {
         "name": "X-Mid 1", "category": item.category.pk, "weight": 794, "quantity_owned": 1,
     })
 
     item.refresh_from_db()
     assert item.weight_grams == 794
+    assert response.url == f"/gear/{item.pk}/"  # back to the page one came from
 
 
 def test_another_users_gear_item_cannot_be_opened(signed_in, make_item, other):
     theirs = make_item(owner=other)
 
-    assert signed_in.get(f"/gear/{theirs.pk}/").status_code == 404
-    assert signed_in.post(f"/gear/{theirs.pk}/", {"name": "mine now"}).status_code == 404
+    assert signed_in.get(f"/gear/{theirs.pk}/edit/").status_code == 404
+    assert signed_in.post(f"/gear/{theirs.pk}/edit/", {"name": "mine now"}).status_code == 404
 
 
 def test_inventory_groups_by_category_in_category_order_with_subtotals(signed_in, make_item):

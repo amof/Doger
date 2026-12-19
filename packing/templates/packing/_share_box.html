@@ -1,14 +1,15 @@
-{% load i18n %}<section class="card card-pad" id="share-box">
-  <form class="share-box" hx-post="{% url 'packing:share' pack_list.pk %}" hx-target="#share-box" hx-swap="outerHTML" hx-trigger="change">
-    <label class="switch"><input type="checkbox" name="share"{% if pack_list.share_token %} checked{% endif %}><span></span><b class="sr-only">{% translate "Share Link" %}</b></label>
+{% load i18n %}{% comment %}The Share Link of a Pack List or a Trek, whichever is there; the switch swaps this box.{% endcomment %}{% with shared=pack_list|default:trek %}<section class="card card-pad" id="share-box">
+  <form class="share-box" method="post" action="{% if pack_list %}{% url 'packing:share' pack_list.pk %}{% else %}{% url 'packing:trek_share' trek.pk %}{% endif %}" hx-post="{% if pack_list %}{% url 'packing:share' pack_list.pk %}{% else %}{% url 'packing:trek_share' trek.pk %}{% endif %}" hx-target="#share-box" hx-swap="outerHTML" hx-trigger="change">
+    {% csrf_token %}
+    <label class="switch"><input type="checkbox" name="share"{% if shared.share_token %} checked{% endif %}><span></span><b class="sr-only">{% translate "Share Link" %}</b></label>
     <div style="min-width:0;flex:1">
       <div style="font-weight:600">{% translate "Share Link" %}</div>
-      <div class="share-url">{% if pack_list.share_token %}{{ pack_list.share_url }}{% else %}{% translate "Off — not shared" %}{% endif %}</div>
+      <div class="share-url">{% if shared.share_token %}{{ shared.share_url }}{% else %}{% translate "Off — not shared" %}{% endif %}</div>
     </div>
-    {% if pack_list.share_token %}
-    <a class="btn btn-sm" href="{{ pack_list.share_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="open" %}{% translate "Open" %}</a>
-    <button class="btn btn-sm" type="button" data-copy="{{ pack_list.share_url }}">{% include "_icon.html" with name="copy" %}<span data-copy-label>{% translate "Copy" %}</span></button>
+    {% if shared.share_token %}
+    <a class="btn btn-sm" href="{{ shared.share_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="open" %}{% translate "Open" %}</a>
+    <button class="btn btn-sm" type="button" data-copy="{{ shared.share_url }}">{% include "_icon.html" with name="copy" %}<span data-copy-label>{% translate "Copy" %}</span></button>
     {% endif %}
   </form>
-  <p class="muted small" style="margin:8px 0 0">{% translate "Anyone with the link sees names, weights and photos, never prices, notes or Labels. Switching it off kills the link; switching it on again makes a new one." %}</p>
-</section>
+  <p class="muted small" style="margin:8px 0 0">{% if pack_list %}{% translate "Anyone with the link sees names, weights and photos, never prices, notes or Labels. Switching it off kills the link; switching it on again makes a new one." %}{% else %}{% translate "Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance." %}{% endif %}</p>
+</section>{% endwith %}

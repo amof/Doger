@@ -1,0 +1,9 @@
+{% load doger_units i18n %}{% comment %}The sheet to add gear from. Each one adds an Entry to the list under it, and the sheet stays.{% endcomment %}
+<div class="sheet-head"><h2>{% translate "Add gear" %}</h2><button type="button" class="btn btn-ghost btn-icon" data-close-sheet aria-label="{% translate "Close" %}">×</button></div>
+<div class="choose" data-filter-scope hx-target="#entry-rows" hx-swap="outerHTML">
+  <input type="search" data-filter data-autofocus placeholder="{% translate "Search your gear…" %}" aria-label="{% translate "Search" %}" autocomplete="off">
+  {% if labels %}<div class="choose-labels"><span class="muted small">{% translate "Add all with Label" %}</span>{% for lb in labels %}<button type="button" class="filter-chip" hx-post="{{ entries_url }}label/" hx-vals='{"label": "{{ lb.name|escapejs }}"}'>#{{ lb.name }}</button>{% endfor %}</div>{% endif %}
+  {% regroup items by category as by_category %}{% for g in by_category %}<section><h3>{{ g.grouper }}</h3>{% for item in g.list %}
+    <button type="button" class="choose-item" data-adds hx-post="{{ entries_url }}" hx-vals='{"gear_item": "{{ item.pk }}"}' data-text="{{ item.name }} {{ item.brand }} {{ item.model }} {{ item.category }}{% for lb in item.labels.all %} #{{ lb.name }}{% endfor %}">{% include "gear/_thumb.html" %}<span class="grow"><b>{{ item.name }}</b>{% include "gear/_status_badge.html" %}<span class="item-sub">{{ item.brand }}{% if item.taken %}{% if item.brand %} · {% endif %}{% translate "already in this list" %}{% endif %}&nbsp;</span></span><span class="num">{{ item.weight_grams|weight:units }}</span><i aria-hidden="true"></i></button>{% endfor %}</section>
+  {% empty %}<p class="muted">{% translate "You have no gear to add yet." %} <a href="{% url 'gear:item_create' %}">{% translate "Add Gear Item" %}</a></p>{% endfor %}
+</div>

@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-head">
   <div class="grow">
-    <a href="{% url 'gear:inventory' %}" class="muted small" style="text-decoration:none">← {% translate "Gear" %}</a>
+    {% if item %}<a href="{% url 'gear:item' item.pk %}" class="back-link">← {{ item.name }}</a>{% else %}<a href="{% url 'gear:inventory' %}" class="back-link">← {% translate "Gear" %}</a>{% endif %}
     <h1 style="margin-top:4px">{{ title }}</h1>
   </div>
 </div>
@@ -70,19 +70,9 @@
   </div>
   <div class="form-actions">
     {% if item %}<a class="btn btn-ghost" href="{% url 'gear:item_delete' item.pk %}" style="margin-right:auto;color:var(--danger)">{% translate "Delete…" %}</a>{% endif %}
-    <a class="btn btn-ghost" href="{% url 'gear:inventory' %}">{% translate "Cancel" %}</a>
+    <a class="btn btn-ghost" href="{% if item %}{% url 'gear:item' item.pk %}{% else %}{% url 'gear:inventory' %}{% endif %}">{% translate "Cancel" %}</a>
     {% if not item %}<button type="submit" name="add_another" class="btn">{% translate "Save and add another" %}</button>{% endif %}
     <button type="submit" class="btn btn-primary">{% translate "Save Gear Item" %}</button>
   </div>
 </form>
-{% if item %}
-<section class="card" style="margin-top:16px;max-width:1000px">
-  <div class="card-pad"><h2 style="margin:0 0 4px">{% translate "Where it goes" %}</h2>
-    <p class="muted small" style="margin:0">{% if in_lists %}{% translate "In" %} {% for pl in in_lists %}<a href="{% url 'packing:edit' pl.pk %}">{{ pl.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% translate "In no Pack List" %}{% endif %}</p></div>
-  <table class="gear"><tbody>
-    {% for t in on_treks|slice:":3" %}<tr class="row"><td><a class="item-name row-link" href="{% url 'packing:trek' t.pk %}">{{ t.name }}</a></td><td class="r num muted">{{ t.start_date|date:_("j M Y") }}</td></tr>{% endfor %}
-    {% if on_treks|length > 3 %}<tr><td colspan="2"><a href="{% url 'packing:treks' %}?gear={{ item.pk }}">{% blocktranslate trimmed with number=on_treks|length %}All {{ number }} Treks{% endblocktranslate %}</a></td></tr>{% endif %}
-  </tbody></table>
-</section>
-{% endif %}
 {% endblock %}

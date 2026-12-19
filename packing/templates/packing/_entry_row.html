@@ -1,31 +1,9 @@
-{% load doger_units i18n %}{% comment %}One Entry of the editor; its buttons swap just this row.{% endcomment %}
+{% load doger_units i18n %}{% comment %}One Entry of the editor. The whole row opens its Gear Item in the sheet, where it is changed; that swaps just this row.{% endcomment %}
 {% with item=e.gear_item %}
-<tr id="entry-{{ e.pk }}" class="{% if item.status == 'retired' %}is-retired-entry{% endif %}">
-  <td>
-    <div class="item-cell">
-      {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category|make_list|first }}</span>{% endif %}
-      <div>
-        <div class="item-name">{{ item.name }}{% if item.status == "wishlist" %} <span class="badge badge-wish" title="{% translate "Not owned yet: shows what your weight would be" %}">✦ {% translate "Wishlist" %}</span>{% elif item.status == "retired" %} <span class="badge badge-warn">⚠ {% translate "Retired" %}</span>{% endif %}</div>
-        <div class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</div>
-        {% if item.status == "retired" %}<div class="entry-warn">{% translate "You retired this Gear Item. It still counts in the totals until you remove it or add a replacement." %}</div>{% endif %}
-      </div>
-    </div>
-  </td>
-  <td class="toggles r">
-    <button class="flag" data-flag="worn" aria-pressed="{{ e.worn|yesno:'true,false' }}" title="{% translate "Carried on the body" %}"
-            hx-post="{{ entries_url }}{{ e.pk }}/" hx-vals='{"toggle": "worn"}' hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML">{% translate "Worn" %}</button>
-    <button class="flag" data-flag="cons" aria-pressed="{{ e.consumable|yesno:'true,false' }}" title="{% translate "Used up during the outing" %}"
-            hx-post="{{ entries_url }}{{ e.pk }}/" hx-vals='{"toggle": "consumable"}' hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML">{% translate "Consumable" %}</button>
-    {% if trek.has_left %}{% include "packing/_unused_flag.html" %}{% endif %}
-  </td>
-  <td class="r"><input class="qty" type="number" min="1" max="9999" name="quantity" value="{{ e.quantity }}" aria-label="{% blocktranslate trimmed with name=item.name %}Quantity of {{ name }} taken{% endblocktranslate %}"
-            hx-post="{{ entries_url }}{{ e.pk }}/" hx-trigger="change" hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML"></td>
-  <td class="r"><span class="num">{{ e.weight_grams|weight:units }}</span>{% if e.quantity > 1 %}<div class="item-sub num">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</div>{% endif %}</td>
-  <td class="r" style="width:1%">
-    <button class="btn btn-ghost btn-icon btn-sm" data-rm aria-label="{% blocktranslate trimmed with name=item.name %}Remove {{ name }}{% endblocktranslate %}" title="{% translate "Remove" %}"
-            hx-post="{{ entries_url }}{{ e.pk }}/remove/" hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-    </button>
-  </td>
+<tr id="entry-{{ e.pk }}" class="entry{% if item.status == 'retired' %} is-retired-entry{% endif %}" data-sheet-row>
+  <td><div class="item-cell">{% include "gear/_thumb.html" %}<div><a class="item-name" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a>{% include "packing/_taken_as.html" %}{% if item.status == "wishlist" %} <span class="badge badge-wish" title="{% translate "Not owned yet: shows what your weight would be" %}">✦ {% translate "Wishlist" %}</span>{% elif item.status == "retired" %} <span class="badge badge-warn">⚠ {% translate "Retired" %}</span>{% endif %}
+    <div class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</div>{% include "packing/_entry_hint.html" %}</div></div></td>
+  <td class="toggles r">{% if trek.has_left %}{% include "packing/_unused_flag.html" %}{% endif %}</td>
+  <td class="r"><b class="num">{{ e.weight_grams|weight:units }}</b>{% if e.quantity > 1 %}<div class="item-sub num">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</div>{% endif %}</td>
 </tr>
 {% endwith %}

@@ -4,6 +4,6 @@
   {% include "packing/_category_head.html" with oob=False %}
   {% for e in rows %}{% include "packing/_entry_row.html" %}{% endfor %}
   {% empty %}
-  <tr><td colspan="5" class="muted" style="padding:28px;text-align:center">{% translate "No Entries yet. Add Gear Items below." %}</td></tr>
+  <tr><td colspan="3" class="entries-empty muted">{% translate "No Entries yet. Press “Add gear” to choose from your gear." %}</td></tr>
   {% endfor %}
 </tbody>

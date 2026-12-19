@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Doger\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 09:44+0000\n"
+"POT-Creation-Date: 2026-12-19 12:39+0000\n"
 "Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -142,8 +142,7 @@ msgstr "Je account is verwijderd"
 msgid "Your Gear Items and their photos, your Pack Lists and your Treks are gone from Doger. Signing in again through authentik starts a new, empty account."
 msgstr "Je uitrustingsstukken met hun foto’s, je paklijsten en je tochten zijn uit Doger verdwenen. Log je opnieuw in met authentik, dan begin je met een nieuw, leeg account."
 
-#: accounts/templates/accounts/profile.html templates/_tabbar.html
-#: templates/base.html
+#: accounts/templates/accounts/profile.html templates/_tabbar.html templates/base.html
 msgid "Profile"
 msgstr "Profiel"
 
@@ -183,12 +182,7 @@ msgstr "Waarde van de uitrusting"
 msgid "Purchase prices"
 msgstr "Aankoopprijzen"
 
-#: accounts/templates/accounts/profile.html gear/models.py
-#: gear/templates/gear/_overview.html gear/templates/gear/_status_badge.html
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/_compare_item.html
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_entry_row.html
+#: accounts/templates/accounts/profile.html gear/models.py gear/templates/gear/_overview.html gear/templates/gear/_status_badge.html packing/templates/packing/_checklist.html packing/templates/packing/_compare_item.html packing/templates/packing/_entry_row.html
 msgid "Wishlist"
 msgstr "Verlanglijst"
 
@@ -233,8 +227,7 @@ msgstr "Afstand"
 msgid "Planned Treks"
 msgstr "Geplande tochten"
 
-#: accounts/templates/accounts/profile.html
-#: packing/templates/packing/_trek_row.html packing/templates/packing/trek.html
+#: accounts/templates/accounts/profile.html packing/templates/packing/_trek_row.html packing/templates/packing/trek.html
 msgid "j M"
 msgstr "j b"
 
@@ -251,9 +244,7 @@ msgstr "Geen gepland"
 msgid "Year"
 msgstr "Jaar"
 
-#: accounts/templates/accounts/profile.html packing/templates/packing/edit.html
-#: packing/templates/packing/index.html
-#: packing/templates/packing/list_treks.html
+#: accounts/templates/accounts/profile.html gear/templates/gear/_sheet.html packing/templates/packing/edit.html packing/templates/packing/index.html packing/templates/packing/list_treks.html
 msgid "Treks"
 msgstr "Tochten"
 
@@ -269,13 +260,7 @@ msgstr "Uitgelicht"
 msgid "Heaviest"
 msgstr "Zwaarste"
 
-#: accounts/templates/accounts/profile.html gear/inventory.py
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/_trek_carried.html
-#: packing/templates/packing/compare.html
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/statistics.html
+#: accounts/templates/accounts/profile.html gear/inventory.py packing/templates/packing/_editor.html packing/templates/packing/_shared_entries.html packing/templates/packing/_trek_carried.html packing/templates/packing/compare.html packing/templates/packing/import_review.html packing/templates/packing/statistics.html
 msgid "Weight"
 msgstr "Gewicht"
 
@@ -287,11 +272,7 @@ msgstr "Nog geen uitrustingsstukken in bezit."
 msgid "Most used"
 msgstr "Meest gebruikt"
 
-#: accounts/templates/accounts/profile.html gear/inventory.py gear/models.py
-#: gear/templates/gear/_status_badge.html
-#: packing/templates/packing/_compare_item.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_statistics_problems.html
+#: accounts/templates/accounts/profile.html gear/inventory.py gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_compare_item.html packing/templates/packing/_entry_row.html packing/templates/packing/_statistics_problems.html
 msgid "Retired"
 msgstr "Afgedankt"
 
@@ -299,7 +280,7 @@ msgstr "Afgedankt"
 msgid "Nothing used on a Done Trek yet."
 msgstr "Nog niets gebruikt op een afgeronde tocht."
 
-#: accounts/templates/accounts/profile.html gear/templates/gear/_selection.html
+#: accounts/templates/accounts/profile.html gear/templates/gear/_facts.html gear/templates/gear/_selection.html
 msgid "Never used"
 msgstr "Nooit gebruikt"
 
@@ -352,9 +333,7 @@ msgstr "Voorkeuren opslaan"
 msgid "Your data"
 msgstr "Je gegevens"
 
-#: accounts/templates/accounts/profile.html
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_trek_aside.html
+#: accounts/templates/accounts/profile.html packing/templates/packing/_menu.html
 msgid "Export"
 msgstr "Exporteren"
 
@@ -366,8 +345,7 @@ msgstr "Alles wat je in Doger hebt, inclusief foto’s, in één bestand: om een
 msgid "Download all my data"
 msgstr "Al mijn gegevens downloaden"
 
-#: accounts/templates/accounts/profile.html
-#: packing/templates/packing/import_review.html
+#: accounts/templates/accounts/profile.html packing/templates/packing/import_review.html
 msgid "Import"
 msgstr "Importeren"
 
@@ -400,8 +378,7 @@ msgstr "Inloggen bij Doger"
 msgid "Sign in with authentik"
 msgstr "Inloggen met authentik"
 
-#: accounts/templates/accounts/sign_in.html
-#: instance/templates/instance/setup.html
+#: accounts/templates/accounts/sign_in.html instance/templates/instance/setup.html
 msgid "Local admin"
 msgstr "Lokale beheerder"
 
@@ -587,6 +564,11 @@ msgid "Nothing useful found on {site}."
 msgstr "Niets bruikbaars gevonden op {site}."
 
 #: doger/js_texts.py
+#, python-brace-format
+msgid "{number} of {total}"
+msgstr "{number} van {total}"
+
+#: doger/js_texts.py
 msgid "Copied"
 msgstr "Gekopieerd"
 
@@ -619,8 +601,7 @@ msgstr "%(symbol)s %(amount)s"
 msgid "Name"
 msgstr "Naam"
 
-#: gear/forms.py gear/templates/gear/_inventory.html
-#: gear/templates/gear/_selection.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_inventory.html gear/templates/gear/_selection.html gear/templates/gear/item_form.html
 msgid "Status"
 msgstr "Status"
 
@@ -632,8 +613,7 @@ msgstr "Merk"
 msgid "Model"
 msgstr "Model"
 
-#: gear/forms.py gear/inventory.py gear/templates/gear/_selection.html
-#: gear/templates/gear/categories.html packing/templates/packing/_summary.html
+#: gear/forms.py gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html gear/templates/gear/categories.html packing/templates/packing/_summary.html
 msgid "Category"
 msgstr "Categorie"
 
@@ -641,7 +621,7 @@ msgstr "Categorie"
 msgid "Quantity owned"
 msgstr "Aantal in bezit"
 
-#: gear/forms.py gear/inventory.py gear/templates/gear/_selection.html
+#: gear/forms.py gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html
 msgid "Price"
 msgstr "Prijs"
 
@@ -657,7 +637,7 @@ msgstr "Productadres"
 msgid "Notes"
 msgstr "Notities"
 
-#: gear/forms.py gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_replaces.html gear/templates/gear/item_form.html
 msgid "Replaces"
 msgstr "Vervangt"
 
@@ -681,8 +661,7 @@ msgstr "Maat M, in 2025 opnieuw geïmpregneerd, capuchon past over de helm…"
 msgid "Weight per unit"
 msgstr "Gewicht per stuk"
 
-#: gear/forms.py gear/templates/gear/_overview.html
-#: gear/templates/gear/_selection.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_facts.html gear/templates/gear/_overview.html gear/templates/gear/_selection.html gear/templates/gear/item_form.html
 msgid "Labels"
 msgstr "Labels"
 
@@ -748,11 +727,11 @@ msgstr "Oudste eerst"
 msgid "Gear Item"
 msgstr "Uitrustingsstuk"
 
-#: gear/inventory.py gear/templates/gear/_selection.html
+#: gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html
 msgid "Age"
 msgstr "Leeftijd"
 
-#: gear/inventory.py gear/templates/gear/_selection.html
+#: gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html
 msgid "Usage"
 msgstr "Gebruik"
 
@@ -823,7 +802,7 @@ msgctxt "Category"
 msgid "Misc"
 msgstr "Overig"
 
-#: gear/models.py
+#: gear/models.py gear/templates/gear/_facts.html
 msgid "Owned"
 msgstr "In bezit"
 
@@ -848,20 +827,14 @@ msgstr "Minder dan een jaar"
 msgid "Select %(name)s"
 msgstr "%(name)s selecteren"
 
-#: gear/templates/gear/_card.html gear/templates/gear/_inventory_list.html
-#: gear/templates/gear/_selection.html packing/templates/packing/_story.html
-#: packing/templates/packing/_story_version.html
-#: packing/templates/packing/_trek_row.html
-#: packing/templates/packing/shared_trek.html
-#: packing/templates/packing/trek.html packing/templates/packing/treks.html
+#: gear/templates/gear/_card.html gear/templates/gear/_facts.html gear/templates/gear/_inventory_list.html gear/templates/gear/_selection.html gear/templates/gear/item.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/_trek_row.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html packing/templates/packing/treks.html
 #, python-format
 msgid "%(counter)s night"
 msgid_plural "%(counter)s nights"
 msgstr[0] "%(counter)s nacht"
 msgstr[1] "%(counter)s nachten"
 
-#: gear/templates/gear/_card.html gear/templates/gear/_selection.html
-#: packing/templates/packing/treks.html
+#: gear/templates/gear/_card.html gear/templates/gear/_facts.html gear/templates/gear/_selection.html packing/templates/packing/treks.html
 #, python-format
 msgid "%(counter)s Trek"
 msgid_plural "%(counter)s Treks"
@@ -872,6 +845,23 @@ msgstr[1] "%(counter)s tochten"
 #, python-format
 msgid "Replaces %(name)s"
 msgstr "Vervangt %(name)s"
+
+#: gear/templates/gear/_facts.html gear/templates/gear/_selection.html
+#, python-format
+msgid "since %(year)s"
+msgstr "sinds %(year)s"
+
+#: gear/templates/gear/_facts.html
+msgid "Product page"
+msgstr "Productpagina"
+
+#: gear/templates/gear/_facts.html packing/templates/packing/_share_box.html
+msgid "Open"
+msgstr "Openen"
+
+#: gear/templates/gear/_facts.html templates/_footer.html
+msgid "opens in a new tab"
+msgstr "opent in een nieuw tabblad"
 
 #: gear/templates/gear/_got.html
 #, python-format
@@ -886,12 +876,12 @@ msgstr "Eerst"
 msgid "Now"
 msgstr "Nu"
 
-#: gear/templates/gear/_got.html
+#: gear/templates/gear/_got.html gear/templates/gear/_replaces.html
 #, python-format
 msgid "<b>%(weight)s</b> lighter"
 msgstr "<b>%(weight)s</b> lichter"
 
-#: gear/templates/gear/_got.html
+#: gear/templates/gear/_got.html gear/templates/gear/_replaces.html
 #, python-format
 msgid "<b>%(weight)s</b> heavier"
 msgstr "<b>%(weight)s</b> zwaarder"
@@ -928,8 +918,7 @@ msgstr "Nog niet"
 msgid "Got it"
 msgstr "Heb ik"
 
-#: gear/templates/gear/_inventory.html gear/templates/gear/inventory.html
-#: packing/templates/packing/treks.html
+#: gear/templates/gear/_inventory.html gear/templates/gear/inventory.html packing/templates/packing/_choose.html packing/templates/packing/treks.html
 msgid "Search"
 msgstr "Zoeken"
 
@@ -938,9 +927,7 @@ msgstr "Zoeken"
 msgid "Stop filtering by %(name)s"
 msgstr "Niet meer op %(name)s filteren"
 
-#: gear/templates/gear/_inventory.html gear/templates/gear/_overview.html
-#: gear/templates/gear/categories.html
-#: packing/templates/packing/import_review.html
+#: gear/templates/gear/_inventory.html gear/templates/gear/_overview.html gear/templates/gear/categories.html packing/templates/packing/import_review.html
 msgid "Categories"
 msgstr "Categorieën"
 
@@ -1037,8 +1024,7 @@ msgid_plural "%(counter)s years old on average"
 msgstr[0] "Gemiddeld %(counter)s jaar oud"
 msgstr[1] "Gemiddeld %(counter)s jaar oud"
 
-#: gear/templates/gear/_overview.html packing/templates/packing/edit.html
-#: packing/templates/packing/trek.html
+#: gear/templates/gear/_overview.html gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_menu.html
 msgid "Edit"
 msgstr "Bewerken"
 
@@ -1050,6 +1036,28 @@ msgstr "Zou %(weight)s besparen"
 #: gear/templates/gear/_pick_all.html gear/templates/gear/_selection.html
 msgid "Deselect all"
 msgstr "Alles deselecteren"
+
+#: gear/templates/gear/_quantity.html
+msgid "One less"
+msgstr "Eén minder"
+
+#: gear/templates/gear/_quantity.html
+#, python-format
+msgid "Quantity of %(name)s taken"
+msgstr "Meegenomen aantal van %(name)s"
+
+#: gear/templates/gear/_quantity.html
+msgid "One more"
+msgstr "Eén meer"
+
+#: gear/templates/gear/_replaces.html packing/templates/packing/_statistics_swaps.html
+#, python-format
+msgid "Swap %(old)s for %(new)s"
+msgstr "%(old)s wisselen voor %(new)s"
+
+#: gear/templates/gear/_replaces.html packing/templates/packing/_statistics_swaps.html
+msgid "Swap"
+msgstr "Wisselen"
 
 #: gear/templates/gear/_saving.html
 #, python-format
@@ -1075,16 +1083,11 @@ msgid_plural "%(counter)s not shown"
 msgstr[0] "%(counter)s niet getoond"
 msgstr[1] "%(counter)s niet getoond"
 
-#: gear/templates/gear/_selection.html packing/templates/packing/index.html
+#: gear/templates/gear/_selection.html gear/templates/gear/_sheet.html packing/templates/packing/index.html
 msgid "Pack Lists"
 msgstr "Paklijsten"
 
-#: gear/templates/gear/_selection.html
-#, python-format
-msgid "since %(year)s"
-msgstr "sinds %(year)s"
-
-#: gear/templates/gear/_selection.html packing/templates/packing/_editor.html
+#: gear/templates/gear/_selection.html gear/templates/gear/item.html
 msgid "Add"
 msgstr "Toevoegen"
 
@@ -1092,11 +1095,87 @@ msgstr "Toevoegen"
 msgid "Edit everything"
 msgstr "Alles bewerken"
 
-#: gear/templates/gear/categories.html gear/templates/gear/inventory.html
-#: gear/templates/gear/item_form.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/import_review.html templates/_tabbar.html
-#: templates/base.html
+#: gear/templates/gear/_sheet.html
+msgid "Previous"
+msgstr "Vorige"
+
+#: gear/templates/gear/_sheet.html
+msgid "Next"
+msgstr "Volgende"
+
+#: gear/templates/gear/_sheet.html
+msgid "Open its page"
+msgstr "Pagina openen"
+
+#: gear/templates/gear/_sheet.html packing/templates/packing/_choose.html packing/templates/packing/_share_dialog.html
+msgid "Close"
+msgstr "Sluiten"
+
+#: gear/templates/gear/_sheet.html
+#, python-format
+msgid "%(share)s%% of Base Weight"
+msgstr "%(share)s%% van het basisgewicht"
+
+#: gear/templates/gear/_sheet.html
+#, python-format
+msgid "In %(name)s"
+msgstr "In %(name)s"
+
+#: gear/templates/gear/_sheet.html
+msgid "How it is carried"
+msgstr "Hoe het meegaat"
+
+#: gear/templates/gear/_sheet.html gear/templates/gear/_way.html
+msgid "In the pack"
+msgstr "In de rugzak"
+
+#: gear/templates/gear/_sheet.html
+msgid "Carried on the body"
+msgstr "Op het lichaam gedragen"
+
+#: gear/templates/gear/_sheet.html gear/templates/gear/_way.html packing/templates/packing/_compare_ways.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_taken_as.html packing/templates/packing/import_review.html packing/weights.py
+msgid "Worn"
+msgstr "Gedragen"
+
+#: gear/templates/gear/_sheet.html
+msgid "Used up during the outing"
+msgstr "Raakt op tijdens de tocht"
+
+#: gear/templates/gear/_sheet.html gear/templates/gear/_way.html packing/templates/packing/_compare_ways.html packing/templates/packing/_shared_entries.html packing/templates/packing/_statistics_swaps.html packing/templates/packing/_taken_as.html packing/templates/packing/import_review.html packing/weights.py
+msgid "Consumable"
+msgstr "Verbruik"
+
+#: gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/forms.py packing/templates/packing/_statistics_unused.html
+msgid "Remove"
+msgstr "Weghalen"
+
+#: gear/templates/gear/_sheet.html
+msgid "This Trek shows its Pack List until it leaves: change it there."
+msgstr "Deze tocht toont tot het vertrek zijn paklijst: wijzig het daar."
+
+#: gear/templates/gear/_sheet.html
+#, python-format
+msgid "Not in %(name)s"
+msgstr "Niet in %(name)s"
+
+#: gear/templates/gear/_sheet.html
+msgid "Add it"
+msgstr "Toevoegen"
+
+#: gear/templates/gear/_sheet.html
+msgid "In no Pack List"
+msgstr "In geen enkele paklijst"
+
+#: gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_editor.html packing/templates/packing/_trek_carried.html packing/templates/packing/_unused_flag.html
+msgid "Not used"
+msgstr "Niet gebruikt"
+
+#: gear/templates/gear/_sheet.html gear/templates/gear/item.html
+#, python-format
+msgid "All %(number)s Treks"
+msgstr "Alle %(number)s tochten"
+
+#: gear/templates/gear/categories.html gear/templates/gear/inventory.html gear/templates/gear/item.html gear/templates/gear/item_form.html packing/templates/packing/_shared_entries.html packing/templates/packing/import_review.html templates/_tabbar.html templates/base.html
 msgid "Gear"
 msgstr "Uitrusting"
 
@@ -1131,8 +1210,7 @@ msgstr "%(name)s omhoog"
 msgid "Move %(name)s down"
 msgstr "%(name)s omlaag"
 
-#: gear/templates/gear/categories.html gear/templates/gear/item_form.html
-#: packing/templates/packing/_trek_aside.html
+#: gear/templates/gear/categories.html gear/templates/gear/item_form.html packing/templates/packing/_menu.html
 msgid "Delete…"
 msgstr "Verwijderen…"
 
@@ -1148,16 +1226,12 @@ msgstr "Nieuwe categorie"
 msgid "Add Category"
 msgstr "Categorie toevoegen"
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
 #, python-format
 msgid "Delete %(name)s"
 msgstr "%(name)s verwijderen"
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
 #, python-format
 msgid "Delete %(name)s?"
 msgstr "%(name)s verwijderen?"
@@ -1177,14 +1251,7 @@ msgstr "Uitrustingsstukken verplaatsen naar"
 msgid "No Gear Items are filed under it."
 msgstr "Er staan geen uitrustingsstukken onder."
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: gear/templates/gear/item_form.html
-#: packing/templates/packing/_done_dialog.html
-#: packing/templates/packing/_plan_dialog.html
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/index.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html gear/templates/gear/item_form.html packing/templates/packing/_done_dialog.html packing/templates/packing/_plan_dialog.html packing/templates/packing/edit.html packing/templates/packing/import_review.html packing/templates/packing/index.html packing/templates/packing/trek.html packing/templates/packing/trek_confirm_delete.html
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -1192,15 +1259,11 @@ msgstr "Annuleren"
 msgid "Move and delete"
 msgstr "Verplaatsen en verwijderen"
 
-#: gear/templates/gear/category_confirm_delete.html
-#: gear/templates/gear/item_confirm_delete.html
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_trek_aside.html
-#: packing/templates/packing/trek_confirm_delete.html
+#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/_menu.html packing/templates/packing/trek_confirm_delete.html
 msgid "Delete"
 msgstr "Verwijderen"
 
-#: gear/templates/gear/inventory.html gear/views/items.py
+#: gear/templates/gear/inventory.html gear/views/items.py packing/templates/packing/_choose.html
 msgid "Add Gear Item"
 msgstr "Uitrustingsstuk toevoegen"
 
@@ -1216,13 +1279,43 @@ msgstr "Je tenten, quilts, branders en jassen verschijnen hier, gegroepeerd per 
 msgid "Add your first Gear Item"
 msgstr "Voeg je eerste uitrustingsstuk toe"
 
-#: gear/templates/gear/inventory.html
+#: gear/templates/gear/inventory.html packing/templates/packing/_choose.html
 msgid "Search your gear…"
 msgstr "Zoek in je uitrusting…"
 
 #: gear/templates/gear/inventory.html
 msgid "Summary"
 msgstr "Overzicht"
+
+#: gear/templates/gear/item.html
+msgid "In your Pack Lists"
+msgstr "In je paklijsten"
+
+#: gear/templates/gear/item.html
+#, python-format
+msgid "Remove from %(name)s"
+msgstr "Uit %(name)s weghalen"
+
+#: gear/templates/gear/item.html
+#, python-format
+msgid "Add to %(name)s"
+msgstr "Aan %(name)s toevoegen"
+
+#: gear/templates/gear/item.html
+msgid "No Pack List yet."
+msgstr "Nog geen paklijst."
+
+#: gear/templates/gear/item.html
+msgid "Where it has been"
+msgstr "Waar het mee naartoe ging"
+
+#: gear/templates/gear/item.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/_trek_since.html packing/templates/packing/index.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html
+msgid "j M Y"
+msgstr "j b Y"
+
+#: gear/templates/gear/item.html
+msgid "On no Trek yet."
+msgstr "Nog op geen enkele tocht."
 
 #: gear/templates/gear/item_confirm_delete.html
 #, python-format
@@ -1295,32 +1388,6 @@ msgstr "Opslaan en nog een toevoegen"
 msgid "Save Gear Item"
 msgstr "Uitrustingsstuk opslaan"
 
-#: gear/templates/gear/item_form.html
-msgid "Where it goes"
-msgstr "Waar het mee naartoe gaat"
-
-#: gear/templates/gear/item_form.html
-msgid "In"
-msgstr "In"
-
-#: gear/templates/gear/item_form.html
-msgid "In no Pack List"
-msgstr "In geen enkele paklijst"
-
-#: gear/templates/gear/item_form.html packing/templates/packing/_story.html
-#: packing/templates/packing/_story_version.html
-#: packing/templates/packing/_trek_aside.html
-#: packing/templates/packing/index.html
-#: packing/templates/packing/shared_trek.html
-#: packing/templates/packing/trek.html
-msgid "j M Y"
-msgstr "j b Y"
-
-#: gear/templates/gear/item_form.html
-#, python-format
-msgid "All %(number)s Treks"
-msgstr "Alle %(number)s tochten"
-
 #: gear/views/autofill.py
 msgid "Paste the address of a product page first."
 msgstr "Plak eerst het adres van een productpagina."
@@ -1359,8 +1426,7 @@ msgid_plural "Moved %(count)s Gear Items to %(target)s and deleted %(name)s."
 msgstr[0] "%(count)s uitrustingsstuk naar %(target)s verplaatst en %(name)s verwijderd."
 msgstr[1] "%(count)s uitrustingsstukken naar %(target)s verplaatst en %(name)s verwijderd."
 
-#: gear/views/categories.py gear/views/items.py packing/views/lists.py
-#: packing/views/treks.py
+#: gear/views/categories.py gear/views/items.py packing/views/lists.py packing/views/treks.py
 #, python-format
 msgid "Deleted %(name)s."
 msgstr "%(name)s verwijderd."
@@ -1370,7 +1436,7 @@ msgstr "%(name)s verwijderd."
 msgid "Saved %(name)s."
 msgstr "%(name)s opgeslagen."
 
-#: gear/views/items.py
+#: gear/views/items.py packing/templates/packing/edit.html packing/templates/packing/trek.html
 #, python-format
 msgid "Edit %(name)s"
 msgstr "%(name)s bewerken"
@@ -1537,12 +1603,6 @@ msgstr "Een tocht kan niet eindigen voordat hij begint."
 msgid "I bought it"
 msgstr "Ik heb het gekocht"
 
-#: packing/forms.py packing/templates/packing/_editor.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_statistics_unused.html
-msgid "Remove"
-msgstr "Weghalen"
-
 #: packing/forms.py
 msgid "Choose: you bought it, or remove it from this Trek."
 msgstr "Kies: je hebt het gekocht, of haal het van deze tocht af."
@@ -1594,8 +1654,7 @@ msgstr "Weggelaten"
 msgid "Added"
 msgstr "Toegevoegd"
 
-#: packing/templates/packing/_changes.html
-#: packing/templates/packing/compare.html
+#: packing/templates/packing/_changes.html packing/templates/packing/compare.html
 msgid "Same gear"
 msgstr "Zelfde uitrusting"
 
@@ -1605,27 +1664,11 @@ msgid "Packed: %(name)s"
 msgstr "Ingepakt: %(name)s"
 
 #: packing/templates/packing/_checklist.html
-#: packing/templates/packing/_compare_ways.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/_statistics_swaps.html
-#: packing/templates/packing/_trek_carried.html
-#: packing/templates/packing/import_review.html packing/weights.py
-msgid "Worn"
-msgstr "Gedragen"
+#, python-format
+msgid "See %(name)s"
+msgstr "%(name)s bekijken"
 
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/_compare_ways.html
-#: packing/templates/packing/_entry_row.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/_statistics_swaps.html
-#: packing/templates/packing/_trek_carried.html
-#: packing/templates/packing/import_review.html packing/weights.py
-msgid "Consumable"
-msgstr "Verbruik"
-
-#: packing/templates/packing/_checklist.html
-#: packing/templates/packing/statistics.html
+#: packing/templates/packing/_checklist.html packing/templates/packing/statistics.html
 msgid "No Entries yet"
 msgstr "Nog geen regels"
 
@@ -1633,8 +1676,7 @@ msgstr "Nog geen regels"
 msgid "Add Gear Items with “Edit Entries”."
 msgstr "Voeg uitrustingsstukken toe met “Regels bewerken”."
 
-#: packing/templates/packing/_checklist_progress.html
-#: packing/templates/packing/_story.html packing/templates/packing/index.html
+#: packing/templates/packing/_checklist_progress.html packing/templates/packing/_story.html packing/templates/packing/index.html
 #, python-format
 msgid "%(packed)s of %(total)s packed"
 msgstr "%(packed)s van %(total)s ingepakt"
@@ -1643,8 +1685,23 @@ msgstr "%(packed)s van %(total)s ingepakt"
 msgid "Packed"
 msgstr "Ingepakt"
 
-#: packing/templates/packing/_compare_item.html
-#: packing/templates/packing/_entry_row.html
+#: packing/templates/packing/_choose.html packing/templates/packing/edit.html packing/templates/packing/trek.html packing/templates/packing/trek_entries.html
+msgid "Add gear"
+msgstr "Uitrusting toevoegen"
+
+#: packing/templates/packing/_choose.html
+msgid "Add all with Label"
+msgstr "Alles toevoegen met label"
+
+#: packing/templates/packing/_choose.html
+msgid "already in this list"
+msgstr "al in deze lijst"
+
+#: packing/templates/packing/_choose.html
+msgid "You have no gear to add yet."
+msgstr "Je hebt nog geen uitrusting om toe te voegen."
+
+#: packing/templates/packing/_compare_item.html packing/templates/packing/_entry_row.html
 msgid "Not owned yet: shows what your weight would be"
 msgstr "Nog niet in bezit: laat zien wat je gewicht zou zijn"
 
@@ -1678,90 +1735,53 @@ msgstr "Een afgeronde tocht kan alleen uitrusting bevatten die je bezit."
 msgid "on your Wishlist"
 msgstr "op je verlanglijst"
 
-#: packing/templates/packing/_done_dialog.html
-#: packing/templates/packing/trek.html
+#: packing/templates/packing/_done_dialog.html packing/templates/packing/trek.html
 msgid "Mark Done"
 msgstr "Afronden"
 
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_trek_carried.html
-#: packing/templates/packing/statistics.html
+#: packing/templates/packing/_editor.html packing/templates/packing/_trek_carried.html packing/templates/packing/statistics.html
 msgid "Entry"
 msgstr "Regel"
 
-#: packing/templates/packing/_editor.html
-msgid "Worn or Consumable"
-msgstr "Gedragen of verbruik"
-
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_shared_entries.html
-#: packing/templates/packing/_trek_carried.html
-#: packing/templates/packing/import_review.html
-msgid "Qty"
-msgstr "Aantal"
-
-#: packing/templates/packing/_editor.html
-msgid "Gear Item to add"
-msgstr "Toe te voegen uitrustingsstuk"
-
-#: packing/templates/packing/_editor.html
-msgid "Add a Gear Item to this list…"
-msgstr "Uitrustingsstuk aan deze lijst toevoegen…"
-
-#: packing/templates/packing/_editor.html
-msgid "Add all Gear Items with a Label"
-msgstr "Alle uitrustingsstukken met een label toevoegen"
-
-#: packing/templates/packing/_editor.html
-msgid "Add all with Label…"
-msgstr "Alles met label toevoegen…"
-
-#: packing/templates/packing/_editor.html
-msgid "Export, copy or delete this Pack List"
-msgstr "Deze paklijst exporteren, kopiëren of verwijderen"
-
-#: packing/templates/packing/_editor.html
-#: packing/templates/packing/_trek_aside.html
-msgid "A CSV file LighterPack can import"
-msgstr "Een CSV-bestand dat LighterPack kan importeren"
-
-#: packing/templates/packing/_editor.html
-msgid "Duplicate"
-msgstr "Dupliceren"
-
-#: packing/templates/packing/_editor.html
-msgid "Export saves a CSV file LighterPack can import. Duplicate starts a copy you can change freely."
-msgstr "Exporteren bewaart een CSV-bestand dat LighterPack kan importeren. Dupliceren maakt een kopie die je vrij kunt wijzigen."
-
-#: packing/templates/packing/_entry_row.html
+#: packing/templates/packing/_entry_hint.html
 msgid "You retired this Gear Item. It still counts in the totals until you remove it or add a replacement."
 msgstr "Je hebt dit uitrustingsstuk afgedankt. Het telt nog mee in de totalen tot je het weghaalt of een vervanger toevoegt."
 
-#: packing/templates/packing/_entry_row.html
-msgid "Carried on the body"
-msgstr "Op het lichaam gedragen"
-
-#: packing/templates/packing/_entry_row.html
-msgid "Used up during the outing"
-msgstr "Raakt op tijdens de tocht"
-
-#: packing/templates/packing/_entry_row.html
+#: packing/templates/packing/_entry_hint.html
 #, python-format
-msgid "Quantity of %(name)s taken"
-msgstr "Meegenomen aantal van %(name)s"
+msgid "%(name)s would save %(weight)s"
+msgstr "%(name)s zou %(weight)s besparen"
 
-#: packing/templates/packing/_entry_row.html
+#: packing/templates/packing/_entry_hint.html packing/templates/packing/_statistics_unused.html
 #, python-format
-msgid "Remove %(name)s"
-msgstr "%(name)s weghalen"
+msgid "Not used on %(number)s of %(total)s Treks"
+msgstr "Niet gebruikt op %(number)s van %(total)s tochten"
 
 #: packing/templates/packing/_entry_rows.html
-msgid "No Entries yet. Add Gear Items below."
-msgstr "Nog geen regels. Voeg hieronder uitrustingsstukken toe."
+msgid "No Entries yet. Press “Add gear” to choose from your gear."
+msgstr "Nog geen regels. Druk op “Uitrusting toevoegen” om uit je uitrusting te kiezen."
 
-#: packing/templates/packing/_plan_dialog.html
-#: packing/templates/packing/edit.html
-#: packing/templates/packing/list_treks.html
+#: packing/templates/packing/_menu.html
+msgid "More"
+msgstr "Meer"
+
+#: packing/templates/packing/_menu.html packing/templates/packing/compare.html
+msgid "Compare"
+msgstr "Vergelijken"
+
+#: packing/templates/packing/_menu.html packing/templates/packing/_share_box.html packing/templates/packing/_share_dialog.html
+msgid "Share Link"
+msgstr "Deellink"
+
+#: packing/templates/packing/_menu.html
+msgid "A CSV file LighterPack can import"
+msgstr "Een CSV-bestand dat LighterPack kan importeren"
+
+#: packing/templates/packing/_menu.html
+msgid "Duplicate"
+msgstr "Dupliceren"
+
+#: packing/templates/packing/_plan_dialog.html packing/templates/packing/edit.html packing/templates/packing/list_treks.html
 msgid "Plan a Trek"
 msgstr "Een tocht plannen"
 
@@ -1775,28 +1795,24 @@ msgid "Plan Trek"
 msgstr "Tocht plannen"
 
 #: packing/templates/packing/_share_box.html
-#: packing/templates/packing/_trek_aside.html
-msgid "Share Link"
-msgstr "Deellink"
-
-#: packing/templates/packing/_share_box.html
-#: packing/templates/packing/_trek_aside.html
 msgid "Off — not shared"
 msgstr "Uit – niet gedeeld"
 
 #: packing/templates/packing/_share_box.html
-#: packing/templates/packing/_trek_aside.html
-msgid "Open"
-msgstr "Openen"
-
-#: packing/templates/packing/_share_box.html
-#: packing/templates/packing/_trek_aside.html
 msgid "Copy"
 msgstr "Kopiëren"
 
 #: packing/templates/packing/_share_box.html
 msgid "Anyone with the link sees names, weights and photos, never prices, notes or Labels. Switching it off kills the link; switching it on again makes a new one."
 msgstr "Iedereen met de link ziet namen, gewichten en foto’s, nooit prijzen, notities of labels. Zet je hem uit, dan werkt de link niet meer; zet je hem weer aan, dan komt er een nieuwe."
+
+#: packing/templates/packing/_share_box.html
+msgid "Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance."
+msgstr "Iedereen met de link ziet de naam, data, uitrusting en gewichten; nooit prijzen, notities, je afvinklijst of de afstand."
+
+#: packing/templates/packing/_shared_entries.html packing/templates/packing/import_review.html
+msgid "Qty"
+msgstr "Aantal"
 
 #: packing/templates/packing/_shared_entries.html
 msgid "This list is empty."
@@ -1876,21 +1892,12 @@ msgid "Per 100 g"
 msgstr "Per 100 g"
 
 #: packing/templates/packing/_statistics_swaps.html
-msgid "Swap"
-msgstr "Wisselen"
-
-#: packing/templates/packing/_statistics_swaps.html
 msgid "Free"
 msgstr "Gratis"
 
 #: packing/templates/packing/_statistics_swaps.html
 msgid "no price"
 msgstr "geen prijs"
-
-#: packing/templates/packing/_statistics_swaps.html
-#, python-format
-msgid "Swap %(old)s for %(new)s"
-msgstr "%(old)s wisselen voor %(new)s"
 
 #: packing/templates/packing/_statistics_unused.html
 msgid "Carried but not used"
@@ -1906,11 +1913,6 @@ msgstr "Druk na een tocht op ‘Niet gebruikt’ bij wat in je rugzak bleef. Na 
 
 #: packing/templates/packing/_statistics_unused.html
 #, python-format
-msgid "Not used on %(number)s of %(total)s Treks"
-msgstr "Niet gebruikt op %(number)s van %(total)s tochten"
-
-#: packing/templates/packing/_statistics_unused.html
-#, python-format
 msgid "Remove %(name)s from this list"
 msgstr "%(name)s van deze lijst halen"
 
@@ -1922,10 +1924,7 @@ msgstr "Tochten met deze lijst"
 msgid "What changed"
 msgstr "Wat er veranderde"
 
-#: packing/templates/packing/_story.html
-#: packing/templates/packing/_summary.html
-#: packing/templates/packing/compare.html packing/templates/packing/index.html
-#: packing/weights.py
+#: packing/templates/packing/_story.html packing/templates/packing/_summary.html packing/templates/packing/compare.html packing/templates/packing/index.html packing/weights.py
 msgid "Base Weight"
 msgstr "Basisgewicht"
 
@@ -1937,13 +1936,11 @@ msgstr "Volgt de lijst"
 msgid "The list now"
 msgstr "De lijst nu"
 
-#: packing/templates/packing/_story.html
-#: packing/templates/packing/_summary.html
+#: packing/templates/packing/_story.html packing/templates/packing/_summary.html
 msgid "On target"
 msgstr "Doel bereikt"
 
-#: packing/templates/packing/_story.html
-#: packing/templates/packing/_summary.html
+#: packing/templates/packing/_story.html packing/templates/packing/_summary.html
 #, python-format
 msgid "Target %(target_weight)s · %(to_go)s to go"
 msgstr "Doel %(target_weight)s · nog %(to_go)s"
@@ -1959,9 +1956,7 @@ msgid_plural "%(counter)s older Treks"
 msgstr[0] "%(counter)s oudere tocht"
 msgstr[1] "%(counter)s oudere tochten"
 
-#: packing/templates/packing/_story_version.html
-#: packing/templates/packing/_trek_row.html packing/templates/packing/edit.html
-#: packing/templates/packing/index.html packing/templates/packing/trek.html
+#: packing/templates/packing/_story_version.html packing/templates/packing/_trek_row.html packing/templates/packing/edit.html packing/templates/packing/index.html packing/templates/packing/trek.html
 msgid "To mark Done"
 msgstr "Af te ronden"
 
@@ -2008,44 +2003,23 @@ msgctxt "part of a total"
 msgid "Share"
 msgstr "Aandeel"
 
-#: packing/templates/packing/_trek_aside.html
-#, python-format
-msgid "%(name)s since this Trek"
-msgstr "%(name)s sinds deze tocht"
-
-#: packing/templates/packing/_trek_aside.html
-#, python-format
-msgid "Weights frozen on %(date)s. Later edits to your Gear Items don't change this Trek, and it counts toward their Usage."
-msgstr "Gewichten vastgezet op %(date)s. Latere wijzigingen aan je uitrustingsstukken veranderen deze tocht niet, en hij telt mee voor hun gebruik."
-
-#: packing/templates/packing/_trek_aside.html
-msgid "Apply"
-msgstr "Toepassen"
-
-#: packing/templates/packing/_trek_aside.html
-msgid "Anyone with the link sees the name, dates, gear and weights; never prices, notes, your packing checklist or the distance."
-msgstr "Iedereen met de link ziet de naam, data, uitrusting en gewichten; nooit prijzen, notities, je afvinklijst of de afstand."
-
-#: packing/templates/packing/_trek_aside.html
-msgid "Export or delete this Trek"
-msgstr "Deze tocht exporteren of verwijderen"
-
-#: packing/templates/packing/_trek_carried.html
-#: packing/templates/packing/_unused_flag.html
-msgid "Not used"
-msgstr "Niet gebruikt"
-
 #: packing/templates/packing/_trek_row.html
 msgid "No Pack List"
 msgstr "Zonder paklijst"
 
+#: packing/templates/packing/_trek_since.html
+#, python-format
+msgid "%(name)s since this Trek"
+msgstr "%(name)s sinds deze tocht"
+
+#: packing/templates/packing/_trek_since.html
+#, python-format
+msgid "Weights frozen on %(date)s. Later edits to your Gear Items don't change this Trek, and it counts toward their Usage."
+msgstr "Gewichten vastgezet op %(date)s. Latere wijzigingen aan je uitrustingsstukken veranderen deze tocht niet, en hij telt mee voor hun gebruik."
+
 #: packing/templates/packing/_unused_flag.html
 msgid "Stayed in the pack the whole time"
 msgstr "Bleef de hele tijd in de rugzak"
-
-#: packing/templates/packing/compare.html packing/templates/packing/edit.html
-msgid "Compare"
-msgstr "Vergelijken"
 
 #: packing/templates/packing/compare.html
 msgid "Compare Pack Lists"
@@ -2109,26 +2083,22 @@ msgid_plural "%(counter)s Gear Items the same in both"
 msgstr[0] "%(counter)s uitrustingsstuk hetzelfde in beide"
 msgstr[1] "%(counter)s uitrustingsstukken hetzelfde in beide"
 
-#: packing/templates/packing/edit.html
-#: packing/templates/packing/import_source.html
-#: packing/templates/packing/trek.html packing/templates/packing/treks.html
-#: templates/_tabbar.html templates/base.html
+#: packing/templates/packing/edit.html packing/templates/packing/import_source.html packing/templates/packing/trek.html packing/templates/packing/treks.html templates/_tabbar.html templates/base.html
 msgctxt "navigation"
 msgid "Lists & Treks"
 msgstr "Lijsten & tochten"
 
-#: packing/templates/packing/edit.html packing/templates/packing/trek.html
-msgid "Save"
-msgstr "Opslaan"
-
-#: packing/templates/packing/edit.html
-#: packing/templates/packing/statistics.html
+#: packing/templates/packing/edit.html packing/templates/packing/statistics.html
 msgid "Statistics"
 msgstr "Statistieken"
 
 #: packing/templates/packing/edit.html
 msgid "Swaps and data problems to look at"
 msgstr "Wissels en gegevensproblemen om te bekijken"
+
+#: packing/templates/packing/edit.html packing/templates/packing/trek.html
+msgid "Save"
+msgstr "Opslaan"
 
 #: packing/templates/packing/import_review.html
 msgid "Review import"
@@ -2138,23 +2108,19 @@ msgstr "Import controleren"
 msgid "Use another link or file"
 msgstr "Een andere link of een ander bestand gebruiken"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgid "Import from LighterPack"
 msgstr "Importeren uit LighterPack"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgid "Source"
 msgstr "Bron"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgid "Review matches"
 msgstr "Koppelingen controleren"
 
-#: packing/templates/packing/import_review.html
-#: packing/templates/packing/import_source.html
+#: packing/templates/packing/import_review.html packing/templates/packing/import_source.html
 msgctxt "import step"
 msgid "Done"
 msgstr "Klaar"
@@ -2550,10 +2516,6 @@ msgstr "De versie van deze Doger"
 msgid "Source code"
 msgstr "Broncode"
 
-#: templates/_footer.html
-msgid "opens in a new tab"
-msgstr "opent in een nieuw tabblad"
-
 #: templates/_snackbar.html
 msgid "Undo"
 msgstr "Ongedaan maken"
@@ -2607,6 +2569,10 @@ msgstr "nu"
 #, python-format
 msgid "Signed in as %(user)s, Profile"
 msgstr "Ingelogd als %(user)s, Profiel"
+
+#: templates/base.html
+msgid "Details"
+msgstr "Details"
 
 #: templates/public_base.html
 msgid "shared with Doger"

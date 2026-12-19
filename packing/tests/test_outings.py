@@ -146,15 +146,15 @@ def test_the_journal_is_the_users_own(client, other, journal, gear):
 
 def test_a_gear_item_says_where_it_goes(signed_in, pack_list, gear, make_trek):
     pack_list.entries.create(gear_item=gear["Tarp"])
-    for n in range(4):
+    for n in range(9):
         make_trek(f"Trek {n}", start=-10 * (n + 1), gear=[gear["Tarp"]])
     url = f"/treks/?gear={gear['Tarp'].pk}"
 
     page = signed_in.get(f"/gear/{gear['Tarp'].pk}/").content.decode()
-    assert f'<a href="/lists/{pack_list.pk}/">Summer 3-day solo</a>' in page
-    assert "Trek 2" in page and "Trek 3" not in page and "All 4 Treks" in page and url in page
+    assert f'<a class="item-name" href="/lists/{pack_list.pk}/">Summer 3-day solo</a>' in page
+    assert "Trek 7" in page and "Trek 8" not in page and "All 9 Treks" in page and url in page
     assert url in signed_in.get("/gear/").content.decode()  # from its Usage in the inventory
-    assert "In no Pack List" in signed_in.get(f"/gear/{gear['Old tent'].pk}/").content.decode()
+    assert "In no Pack List" in signed_in.get(f"/gear/{gear['Old tent'].pk}/sheet/").content.decode()
 
 
 # ---------- the Trek at hand ----------

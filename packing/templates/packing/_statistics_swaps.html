@@ -9,8 +9,8 @@
     <tbody>
       {% for s in stats.swaps %}
       <tr>
-        <td>{{ s.entry.gear_item.name }}<div class="item-sub">{{ s.entry.gear_item.weight_grams|weight:units }}{% if s.entry.quantity > 1 %} × {{ s.entry.quantity }}{% endif %}{% if s.entry.worn %} · {% translate "Worn" %}{% elif s.entry.consumable %} · {% translate "Consumable" %}{% endif %}</div></td>
-        <td>{% with item=s.item %}<a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}{% endwith %}<div class="item-sub">{{ s.item.weight_grams|weight:units }}</div></td>
+        <td><a class="item-name row-link" data-sheet href="{% url 'gear:item' s.entry.gear_item.pk %}">{{ s.entry.gear_item.name }}</a><div class="item-sub">{{ s.entry.gear_item.weight_grams|weight:units }}{% if s.entry.quantity > 1 %} × {{ s.entry.quantity }}{% endif %}{% if s.entry.worn %} · {% translate "Worn" %}{% elif s.entry.consumable %} · {% translate "Consumable" %}{% endif %}</div></td>
+        <td>{% with item=s.item %}<a class="item-name row-link" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a>{% include "gear/_status_badge.html" %}{% endwith %}<div class="item-sub">{{ s.item.weight_grams|weight:units }}</div></td>
         <td class="r num"><b>{{ s.saved|weight:units }}</b></td>
         <td class="r num">{% if s.free %}<span class="badge badge-free">{% translate "Free" %}</span>{% elif s.cost is None %}<span class="muted">{% translate "no price" %}</span>{% else %}{{ s.cost|money:currency }}{% endif %}</td>
         <td class="r num hide-sm">{% if s.cost_per_100g is not None %}{{ s.cost_per_100g|money:currency }}{% else %}<span class="muted">–</span>{% endif %}</td>

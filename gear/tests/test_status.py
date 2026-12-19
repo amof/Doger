@@ -39,11 +39,11 @@ def test_existing_gear_can_be_retired_and_brought_back(signed_in, make_item):
     item = make_item(weight_grams=371)
     data = {"name": item.name, "category": item.category.pk, "weight": 371, "quantity_owned": 1}
 
-    signed_in.post(f"/gear/{item.pk}/", {**data, "status": "retired"})
+    signed_in.post(f"/gear/{item.pk}/edit/", {**data, "status": "retired"})
     item.refresh_from_db()
     assert item.status == "retired"
 
-    signed_in.post(f"/gear/{item.pk}/", {**data, "status": "owned"})
+    signed_in.post(f"/gear/{item.pk}/edit/", {**data, "status": "owned"})
     item.refresh_from_db()
     assert item.status == "owned"
 
@@ -51,7 +51,7 @@ def test_existing_gear_can_be_retired_and_brought_back(signed_in, make_item):
 def test_editing_without_a_status_keeps_the_current_one(signed_in, make_item):
     item = make_item(status="wishlist")
 
-    signed_in.post(f"/gear/{item.pk}/", {"name": "X", "category": item.category.pk, "weight": 1, "quantity_owned": 1})
+    signed_in.post(f"/gear/{item.pk}/edit/", {"name": "X", "category": item.category.pk, "weight": 1, "quantity_owned": 1})
 
     item.refresh_from_db()
     assert item.status == "wishlist"

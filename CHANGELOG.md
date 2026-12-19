@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Got it", on a Wishlist Gear Item: it becomes Owned. When it replaces another one, a window shows both weights and offers to retire the old one and to put the new one in its place in your Pack Lists. Done Treks keep what was carried, and one Undo takes it all back.
 - The age of each Gear Item, in years since it was bought, and the average of what you own. Retired gear shows the year it was bought instead.
 - The Gear page can be ordered by weight, name, nights out, price or age.
+- Each Gear Item has a page to read: its photo, what Doger knows about it, the lighter ones set to replace it, the Pack Lists that take it, where it can be added or removed, and the Treks it went on, with those where it was not used.
+- A click on a Gear Item, on any page, shows it beside that page (over it on phones). From a Pack List, or a Trek to mark Done, it is changed there: in the pack, Worn or Consumable, how many, removed, or swapped for a lighter one. Next and Previous, or J and K, go through the gear of the page.
+- The rows of a Pack List say which Swap would save the most, and what often stays in the pack.
 
 ### Changed
 
@@ -20,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Gear page opens on what is Owned and on the Wishlist together. Wishes have a dashed outline, come last in their Category, do not count in the weights, and say how many grams they would save. Retired gear has its own tab; a search says when it would find some there too.
 - The panel beside the gear shows what it weighs by Category, and jumps to a Category. It takes the place of the four tiles; the number of Done Treks, their nights and distance are on the Profile.
 - Searching the Gear page shows results as you type, ignores accents, and looks at models and Labels too.
+- The pages of Pack Lists and Treks are calmer: a row says what is taken and what it weighs, and opens its Gear Item. "Add gear" opens your gear, with photos and a search, in place of a long menu. Edit, Compare, Share Link, Export, Duplicate and Delete are under "⋯".
+- Gear without a photo shows the icon of its Category everywhere, shared pages included, rather than a letter.
+- The form of a Gear Item has its own address, `/gear/<id>/edit/`, and leads back to its page once saved.
+
+### Fixed
+
+- Changing an Entry of a Pack List no longer adds the rows of the "Base Weight by Category" table among the Entries, until the page was loaded again.
+- Gear Items are links in statistics, comparisons, Pack Lists and Treks, where some were plain text.
 
 ## [0.3.0] - 2026-12-18
 

@@ -1,0 +1,1 @@
+{# A Gear Item in a line: its photo, small, or the icon of its Category #}{% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb is-empty" aria-hidden="true">{% include "_category_icon.html" with place=item.category.default_place %}</span>{% endif %}

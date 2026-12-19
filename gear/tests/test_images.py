@@ -29,7 +29,7 @@ def png(width=2000, height=1500, color=(40, 120, 80, 255)):
 def post(client, hiker, item=None, **extra):
     data = {"name": "X-Mid 1", "category": hiker.categories.get(name="Shelter").pk, "weight": 794,
             "quantity_owned": 1, **extra}
-    return client.post(f"/gear/{item.pk}/" if item else "/gear/new/", data)
+    return client.post(f"/gear/{item.pk}/edit/" if item else "/gear/new/", data)
 
 
 def stored_files(media):

@@ -2,34 +2,23 @@
 {% load i18n %}
 {% block title %}{{ trek.name }}{% endblock %}
 {% block content %}{# the page of a Pack List (edit.html), for one time it was taken out. #}
-<div class="page-head">
+<div class="page-head list-head">
   <div class="grow">
-    <a href="{% if trek.source_pack_list %}{% url 'packing:edit' trek.source_pack_list.pk %}{% else %}{% url 'packing:index' %}{% endif %}" class="muted small" style="text-decoration:none">← {% if trek.source_pack_list %}{{ trek.source_pack_list.name }}{% else %}{% translate "Lists & Treks" context "navigation" %}{% endif %}</a>
-    <details class="title-edit"{% if form.errors %} open{% endif %}>
-      <summary><h1 style="margin-top:4px;display:inline">{{ trek.name }}</h1> {% if mode == "edit" %}<span class="badge badge-warn">{% translate "To mark Done" %}</span>{% else %}<span class="badge {% if trek.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ trek.get_status_display }}</span>{% endif %} <span class="muted small">{% translate "Edit" %}</span></summary>
-      <form method="post" class="card card-pad" style="display:grid;gap:12px;margin-top:8px;max-width:560px">
-        {% csrf_token %}
-        <div class="fields">
-          {% include "gear/_field.html" with field=form.name span=6 %}
-          {% include "gear/_field.html" with field=form.start_date span=3 %}
-          {% include "gear/_field.html" with field=form.end_date span=3 %}
-          {% include "gear/_field.html" with field=form.distance_km span=3 suffix="km" %}
-          {% include "gear/_field.html" with field=form.notes span=6 %}
-        </div>
-        <div><button class="btn btn-primary btn-sm" type="submit">{% translate "Save" %}</button></div>
-      </form>
-    </details>
+    <a href="{% if trek.source_pack_list %}{% url 'packing:edit' trek.source_pack_list.pk %}{% else %}{% url 'packing:index' %}{% endif %}" class="back-link">← {% if trek.source_pack_list %}{{ trek.source_pack_list.name }}{% else %}{% translate "Lists & Treks" context "navigation" %}{% endif %}</a>
+    <h1>{{ trek.name }} {% if mode == "edit" %}<span class="badge badge-warn">{% translate "To mark Done" %}</span>{% else %}<span class="badge {% if trek.is_done %}pill-done{% else %}pill-planned{% endif %}">{{ trek.get_status_display }}</span>{% endif %}</h1>
     <p class="muted">{{ trek.start_date|date:_("j M Y") }}{% if trek.end_date != trek.start_date %} – {{ trek.end_date|date:_("j M Y") }}{% endif %} · {% blocktranslate trimmed count counter=trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if trek.distance_km is not None %} · {{ trek.distance_km }} km{% endif %}</p>
     {% if trek.notes %}<p class="muted" style="white-space:pre-line">{{ trek.notes }}</p>{% endif %}
     {% if mode == "edit" %}<p>{% blocktranslate trimmed with date=trek.start_date|date:_("j M") %}You left on {{ date }}, so this Trek keeps what you had then. Correct it if you carried something else, then mark it Done.{% endblocktranslate %}</p>{% endif %}
   </div>
   {% if mode == "pack" %}<a class="btn" href="{% url 'packing:trek_entries' trek.pk %}">{% include "_icon.html" with name="edit" %}{% if trek.follows_list %}{% translate "Change the list" %}{% else %}{% translate "Edit Entries" %}{% endif %}</a>{% endif %}
+  {% if mode == "edit" %}<button type="button" class="btn" data-sheet="{% url 'packing:trek_entry_choose' trek.pk %}">{% include "_icon.html" with name="plus" %}{% translate "Add gear" %}</button>{% endif %}
   {% if mode != "done" %}<button class="btn{% if mode == "edit" %} btn-primary{% endif %}" type="button" data-open-dialog="done-dialog">{% translate "Mark Done" %}</button>{% endif %}
+  {% include "packing/_menu.html" %}
 </div>
 
 {% if mode == "edit" %}{% include "packing/_editor.html" %}
 {% else %}
-<div class="list-grid">
+<div class="list-grid" data-from="trek-{{ trek.pk }}">
   {% if mode == "pack" %}
   <section class="card hide-packed-scope" style="overflow:hidden">
     <div class="check-toolbar">{% include "packing/_checklist_progress.html" with oob=False %}<label class="muted small"><input type="checkbox" data-hide-packed> {% translate "Hide packed" %}</label></div>
@@ -38,9 +27,23 @@
   {% else %}{% include "packing/_trek_carried.html" %}{% endif %}
   <aside class="sticky" style="display:grid;gap:16px">
     {% include "packing/_summary.html" %}
-    {% include "packing/_trek_aside.html" %}
+    {% if trek.is_done %}{% include "packing/_trek_since.html" %}{% endif %}
   </aside>
 </div>
 {% endif %}
 {% if mode != "done" %}{% include "packing/_done_dialog.html" %}{% endif %}
+{% include "packing/_share_dialog.html" %}
+<dialog id="edit-dialog" aria-labelledby="ed-title"{% if form.errors %} data-open-now{% endif %}>
+  <form method="post" novalidate>{% csrf_token %}
+    <header><h2 id="ed-title">{% blocktranslate trimmed with name=trek.name %}Edit {{ name }}{% endblocktranslate %}</h2></header>
+    <div class="body"><div class="fields">
+      {% include "gear/_field.html" with field=form.name span=6 %}
+      {% include "gear/_field.html" with field=form.start_date span=3 %}
+      {% include "gear/_field.html" with field=form.end_date span=3 %}
+      {% include "gear/_field.html" with field=form.distance_km span=3 suffix="km" %}
+      {% include "gear/_field.html" with field=form.notes span=6 %}
+    </div></div>
+    <footer><button class="btn btn-ghost" type="button" data-close-dialog>{% translate "Cancel" %}</button><button class="btn btn-primary" type="submit">{% translate "Save" %}</button></footer>
+  </form>
+</dialog>
 {% endblock %}

@@ -39,7 +39,7 @@
     <table class="gear">
       <thead><tr><th>{% translate "Heaviest" %}</th><th class="r">{% translate "Weight" %}</th></tr></thead>
       <tbody>
-        {% for item in stats.heaviest %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
+        {% for item in stats.heaviest %}<tr><td><a class="item-name" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
         {% empty %}<tr><td colspan="2" class="muted">{% translate "No Owned Gear Items yet." %}</td></tr>{% endfor %}
       </tbody>
     </table>
@@ -49,7 +49,7 @@
     <table class="gear">
       <thead><tr><th>{% translate "Most used" %}</th><th class="r">{% translate "Nights" %}</th><th class="r">{% translate "Treks" %}</th></tr></thead>
       <tbody>
-        {% for item, usage in stats.most_used %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{% if item.status == "retired" %}{% translate "Retired" %}{% else %}{{ item.category }}{% endif %}</div></td><td class="r">{{ usage.nights }}</td><td class="r">{{ usage.treks }}</td></tr>
+        {% for item, usage in stats.most_used %}<tr><td><a class="item-name" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a><div class="item-sub">{% if item.status == "retired" %}{% translate "Retired" %}{% else %}{{ item.category }}{% endif %}</div></td><td class="r">{{ usage.nights }}</td><td class="r">{{ usage.treks }}</td></tr>
         {% empty %}<tr><td colspan="3" class="muted">{% translate "Nothing used on a Done Trek yet." %}</td></tr>{% endfor %}
       </tbody>
     </table>
@@ -58,7 +58,7 @@
     <table class="gear">
       <thead><tr><th>{% translate "Never used" %}{% if stats.never_used %} <span class="muted">({{ stats.never_used|length }})</span>{% endif %}</th><th class="r">{% translate "Weight" %}</th></tr></thead>
       <tbody>
-        {% for item in stats.never_used|slice:":5" %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
+        {% for item in stats.never_used|slice:":5" %}<tr><td><a class="item-name" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>
         {% empty %}<tr><td colspan="2" class="muted">{% if inv.owned %}{% translate "Every Owned Gear Item has been on a Done Trek." %}{% else %}{% translate "No Owned Gear Items yet." %}{% endif %}</td></tr>{% endfor %}
       </tbody>
     </table>
@@ -66,7 +66,7 @@
     <details class="more-rows">
       <summary>{% blocktranslate trimmed with number=stats.never_used|length|add:"-5" %}Show the other {{ number }}{% endblocktranslate %}</summary>
       <table class="gear"><tbody>
-        {% for item in stats.never_used|slice:"5:" %}<tr><td><a class="item-name" href="{% url 'gear:item_edit' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>{% endfor %}
+        {% for item in stats.never_used|slice:"5:" %}<tr><td><a class="item-name" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a><div class="item-sub">{{ item.category }}</div></td><td class="r">{{ item.weight_grams|weight:user.units }}</td></tr>{% endfor %}
       </tbody></table>
     </details>
     {% endif %}

@@ -2,26 +2,26 @@
 {% load i18n %}
 {% block title %}{{ pack_list.name }}{% endblock %}
 {% block content %}
-<div class="page-head">
+<div class="page-head list-head">
   <div class="grow">
-    <a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Lists & Treks" context "navigation" %}</a>
-    <details class="title-edit">
-      <summary><h1 style="margin-top:4px;display:inline">{{ pack_list.name }}</h1> <span class="muted small">{% translate "Edit" %}</span></summary>
-      <form method="post" class="card card-pad" style="display:grid;gap:10px;margin-top:8px;max-width:560px">
-        {% csrf_token %}
-        {% include "gear/_field.html" with field=form.name span=6 %}
-        {% include "gear/_field.html" with field=form.description span=6 %}
-        {% include "gear/_field.html" with field=form.target span=3 suffix=form.unit_label %}
-        <div><button class="btn btn-primary btn-sm" type="submit">{% translate "Save" %}</button></div>
-      </form>
-    </details>
+    <a href="{% url 'packing:index' %}" class="back-link">← {% translate "Lists & Treks" context "navigation" %}</a>
+    <h1>{{ pack_list.name }}</h1>
     {% if pack_list.description %}<p class="muted">{{ pack_list.description }}</p>{% endif %}
   </div>
   <a class="btn" href="{% url 'packing:statistics' pack_list.pk %}">{% include "_icon.html" with name="chart" %}{% translate "Statistics" %}{% if suggestions %} <span class="stat-count" title="{% translate "Swaps and data problems to look at" %}">{{ suggestions }}</span>{% endif %}</a>
   {% if treks_button.shown %}<a class="btn" href="{% url 'packing:list_treks' pack_list.pk %}">{% include "_icon.html" with name="trek" %}{% translate "Treks" %}{% if treks_button.to_close %} <span class="stat-count">{% translate "To mark Done" %}</span>{% elif treks_button.count %} <span class="trek-count">{{ treks_button.count }}</span>{% endif %}</a>{% endif %}
-  {% if can_compare %}<a class="btn" href="{% url 'packing:compare' %}?from={{ pack_list.pk }}">{% include "_icon.html" with name="compare" %}{% translate "Compare" %}</a>{% endif %}
-  <button class="btn btn-primary" type="button" data-open-dialog="plan-dialog">{% include "_icon.html" with name="plus" %}{% translate "Plan a Trek" %}</button>
+  <button class="btn" type="button" data-open-dialog="plan-dialog">{% translate "Plan a Trek" %}</button>
+  <button type="button" class="btn btn-primary" data-sheet="{% url 'packing:entry_choose' pack_list.pk %}">{% include "_icon.html" with name="plus" %}{% translate "Add gear" %}</button>
+  {% include "packing/_menu.html" %}
 </div>
-{% include "packing/_plan_dialog.html" %}
 {% include "packing/_editor.html" %}
+{% include "packing/_plan_dialog.html" %}
+{% include "packing/_share_dialog.html" %}
+<dialog id="edit-dialog" aria-labelledby="ed-title">
+  <form method="post">{% csrf_token %}
+    <header><h2 id="ed-title">{% blocktranslate trimmed with name=pack_list.name %}Edit {{ name }}{% endblocktranslate %}</h2></header>
+    <div class="body">{% include "gear/_field.html" with field=form.name span=6 %}{% include "gear/_field.html" with field=form.description span=6 %}{% include "gear/_field.html" with field=form.target span=3 suffix=form.unit_label %}</div>
+    <footer><button class="btn btn-ghost" type="button" data-close-dialog>{% translate "Cancel" %}</button><button class="btn btn-primary" type="submit">{% translate "Save" %}</button></footer>
+  </form>
+</dialog>
 {% endblock %}

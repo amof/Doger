@@ -41,6 +41,9 @@
 {% include "_footer.html" %}
 <div class="snackbars" id="snackbars" aria-live="polite">{% for message in messages %}{% if message.level < 30 %}{% include "_snackbar.html" with text=message.message undo=message|undo_url %}{% endif %}{% endfor %}</div>
 {% if user.is_authenticated %}<template id="snackbar-template">{% include "_snackbar.html" with text="" undo="" template=True %}</template>{% endif %}
-{% if user.is_authenticated %}{% include "_tabbar.html" %}{% endif %}
+{% if user.is_authenticated %}{% include "_tabbar.html" %}
+{# What data-sheet opens beside the page (doger.js): a Gear Item, or the gear to add. #}
+<div class="sheet-veil" data-close-sheet hidden></div>
+<aside class="sheet" id="sheet" aria-label="{% translate "Details" %}" hidden><div id="sheet-content"></div></aside>{% endif %}
 </body>
 </html>

@@ -18,7 +18,11 @@ Your lists, and the Treks you took them on: what is ahead, what is to mark Done,
 
 What you bring for a kind of outing, what it weighs, and how far it is from your target.
 
-![A Pack List in the editor, with its Base Weight and Target](screenshots/pack-list.png)
+![A Pack List, with its Base Weight and Target, and the Swaps its rows suggest](screenshots/pack-list.png)
+
+A click on any Gear Item, here or on another page, shows it beside the list: how it is carried, a lighter one to take instead, where it has been.
+
+![A Gear Item beside the Pack List: in the pack, Worn or Consumable, and a lighter one to swap it for](screenshots/gear-item.png)
 
 ## Statistics
 

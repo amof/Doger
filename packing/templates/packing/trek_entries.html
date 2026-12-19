@@ -8,7 +8,8 @@
     <h1 style="margin-top:4px">{% blocktranslate trimmed with name=trek.name %}Entries of {{ name }}{% endblocktranslate %}</h1>
     <p class="muted">{% translate "Changes here only affect this Trek, never its Pack List." %}</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'packing:trek' trek.pk %}">{% translate "Back to the checklist" %}</a>
+  <a class="btn" href="{% url 'packing:trek' trek.pk %}">{% translate "Back to the checklist" %}</a>
+  <button type="button" class="btn btn-primary" data-sheet="{% url 'packing:trek_entry_choose' trek.pk %}">{% include "_icon.html" with name="plus" %}{% translate "Add gear" %}</button>
 </div>
 {% include "packing/_editor.html" %}
 {% endblock %}

@@ -10,6 +10,7 @@ from doger.params import int_param
 from .. import undo
 from ..models import PackList
 from ..statistics import SMALL_GRAMS, pack_list_statistics, swap_candidates
+from .lists import ENTRIES_EVENT, _render_editor
 
 
 def _pack_list(request, pk):
@@ -38,7 +39,10 @@ def swap(request, pk, entry_pk):
     old = entry.gear_item
     entry.gear_item = lighter
     entry.save(update_fields=["gear_item"])
-    undo.snackbar(request, _("Swapped %(old)s for %(new)s.") % {"old": old.name, "new": lighter.name}, token)
+    text = _("Swapped %(old)s for %(new)s.") % {"old": old.name, "new": lighter.name}
+    if request.headers.get("HX-Request"):  # from the sheet beside the Pack List, which stays open
+        return undo.hx_snackbar(_render_editor(request, pack_list, part="_entries_added"), text, token, also={ENTRIES_EVENT: {}})
+    undo.snackbar(request, text, token)
     return redirect("packing:statistics", pk=pack_list.pk)
 
 

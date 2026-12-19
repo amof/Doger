@@ -2,14 +2,15 @@
 <div id="checklist" class="checklist">
   {% for category, rows, done, grams in groups %}
   <div class="check-group">
-    <h2><span>{{ category }} <span class="muted">{{ done }}/{{ rows|length }}</span></span><span class="num muted">{{ grams|weight:units }}</span></h2>
+    <h2><span>{% include "_category_icon.html" with place=category.default_place %}{{ category }} <span class="muted">{{ done }}/{{ rows|length }}</span></span><span class="num muted">{{ grams|weight:units }}</span></h2>
     {% for e in rows %}
     {% with item=e.gear_item %}
-    <label class="check-row{% if e.packed %} is-checked{% endif %}">
+    <label class="check-row{% if e.packed %} is-checked{% endif %}" data-sheet-row>
       <input type="checkbox" {% if e.packed %}checked{% endif %} hx-post="{% url 'packing:trek_packed' trek.pk e.pk %}" hx-target="#checklist" hx-swap="outerHTML" aria-label="{% blocktranslate trimmed with name=item.name %}Packed: {{ name }}{% endblocktranslate %}">
-      {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category|make_list|first }}</span>{% endif %}
-      <span class="grow"><span class="item-name">{{ item.name }}</span>{% if e.worn %} <span class="tag-worn">{% translate "Worn" %}</span>{% elif e.consumable %} <span class="tag-cons">{% translate "Consumable" %}</span>{% endif %}{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ {% translate "Wishlist" %}</span>{% endif %}<br><span class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</span></span>
+      {% include "gear/_thumb.html" %}
+      <span class="grow"><span class="item-name">{{ item.name }}</span>{% include "packing/_taken_as.html" %}{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ {% translate "Wishlist" %}</span>{% endif %}<br><span class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</span></span>
       <span class="w">{{ e.weight_grams|weight:units }}{% if e.quantity > 1 %}<span class="item-sub" style="display:block">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</span>{% endif %}</span>
+      <a class="check-more" data-sheet href="{% url 'gear:item' item.pk %}" aria-label="{% blocktranslate trimmed with name=item.name %}See {{ name }}{% endblocktranslate %}">›</a>
     </label>
     {% endwith %}
     {% endfor %}

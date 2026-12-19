@@ -39,15 +39,19 @@ def test_worn_and_consumable_are_exclusive(signed_in, pack_list, make_item):
     entry = pack_list.entries.create(gear_item=make_item("Food", "Food"))
     url = f"/lists/{pack_list.pk}/entries/{entry.pk}/"
 
-    signed_in.post(url, {"toggle": "worn"}, **HX)
+    signed_in.post(url, {"way": "worn"}, **HX)
     entry.refresh_from_db()
     assert (entry.worn, entry.consumable) == (True, False)
 
-    signed_in.post(url, {"toggle": "consumable"}, **HX)
+    signed_in.post(url, {"way": "consumable"}, **HX)
     entry.refresh_from_db()
     assert (entry.worn, entry.consumable) == (False, True)
 
-    signed_in.post(url, {"toggle": "consumable"}, **HX)
+    signed_in.post(url, {"way": "packed"}, **HX)
+    entry.refresh_from_db()
+    assert (entry.worn, entry.consumable) == (False, False)
+
+    signed_in.post(url, {"way": "on my head"}, **HX)
     entry.refresh_from_db()
     assert (entry.worn, entry.consumable) == (False, False)
 
@@ -121,9 +125,9 @@ def test_removing_an_entry_updates_its_category_or_removes_it_once_empty(signed_
 def test_without_htmx_every_action_still_answers_with_the_whole_page(signed_in, pack_list, make_item):
     entry = pack_list.entries.create(gear_item=make_item(weight_grams=794))
 
-    html = signed_in.post(f"/lists/{pack_list.pk}/entries/{entry.pk}/", {"toggle": "worn"}).content.decode()
+    html = signed_in.post(f"/lists/{pack_list.pk}/entries/{entry.pk}/", {"way": "worn"}).content.decode()
 
-    assert "<html" in html and 'id="editor"' in html and 'name="gear_item"' in html
+    assert "<html" in html and 'id="editor"' in html and "Add gear" in html
 
 
 def test_totals_split_base_worn_consumable_and_base_by_category(hiker, pack_list, make_item):

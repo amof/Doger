@@ -464,3 +464,110 @@ document.addEventListener("DOMContentLoaded", () => {
   // Back from another page, the browser may tick the boxes it remembers.
   addEventListener("pageshow", () => { if (page()) mark(); });
 })();
+
+// The sheet beside the page. A link with data-sheet opens its Gear Item there, where it can be changed for the Pack
+// List or Trek of the page (data-from); a button with data-sheet opens the address it holds. With Ctrl, Shift or the
+// middle button a link still opens its own page.
+(function () {
+  const sheet = () => document.getElementById("sheet");
+  const veil = () => document.querySelector(".sheet-veil");
+  const shown = (el) => el.offsetParent !== null;
+  const links = () => [...document.querySelectorAll("main a[data-sheet]")].filter(shown);
+  const order = () => [...new Set(links().map((a) => a.pathname))];  // a Gear Item may have several rows
+  let open = null;    // the address of the Gear Item or of the gear to add
+  let opener = null;  // where the focus goes back to
+
+  const mark = () => {
+    document.querySelectorAll("[data-sheet-row], .gear-card").forEach((row) => {
+      row.classList.toggle("is-open", !!open && row.querySelector("a[data-sheet]")?.pathname === open);
+    });
+    const all = order(), at = all.indexOf(open);
+    const where = sheet().querySelector("[data-walk-position]");
+    if (!where) return;
+    where.textContent = at < 0 ? "" : t("{number} of {total}", { number: at + 1, total: all.length });
+    sheet().querySelectorAll("[data-walk]").forEach((b) => { b.disabled = at < 0 || !all[at + Number(b.dataset.walk)]; });
+  };
+  const load = async (address) => {
+    const from = document.querySelector("main [data-from]")?.dataset.from;
+    const item = /^\/gear\/\d+\/$/.test(address);
+    open = address;
+    await htmx.ajax("GET", item ? `${address}sheet/${from ? `?from=${from}` : ""}` : address, "#sheet-content");
+    if (open !== address) return;  // closed, or another one opened, before the answer came
+    sheet().hidden = veil().hidden = false;
+    sheet().scrollTop = 0;
+    const typing = matchMedia("(hover: hover)").matches && sheet().querySelector("[data-autofocus]");
+    (typing || sheet().querySelector("h2"))?.focus({ preventScroll: true });
+    mark();
+  };
+  const show = (address) => {
+    if (open) history.replaceState({ sheet: address }, "");
+    else {
+      opener = document.activeElement;
+      history.scrollRestoration = "manual";  // Back closes the sheet, and leaves the page where it is by then
+      history.pushState({ sheet: address }, "");
+      history.scrollRestoration = "auto";
+    }
+    load(address);
+  };
+  const hide = () => {
+    open = null;
+    history.scrollRestoration = "auto";
+    sheet().hidden = veil().hidden = true;
+    mark();
+    document.getElementById("sheet-content").replaceChildren();
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  };
+  const close = () => { if (history.state?.sheet) history.back(); else hide(); };
+  const walk = (step) => {
+    const all = order(), next = all[all.indexOf(open) + step];
+    if (!next || !all.includes(open)) return;
+    show(next);
+    links().find((a) => a.pathname === next).scrollIntoView({ block: "nearest" });
+  };
+
+  // First, so that a click on a card does not also open the loading line for a page that does not come.
+  document.addEventListener("click", (e) => {
+    const on = (selector) => e.target.closest?.(selector);
+    if (on("[data-close-sheet]")) { close(); return; }
+    if (on("[data-walk]")) { walk(Number(on("[data-walk]").dataset.walk)); return; }
+    // A table row opens it too; in a checklist the row ticks.
+    const opens = on("[data-sheet]") || (!on("a, button, input") && on("tr[data-sheet-row]")?.querySelector("[data-sheet]"));
+    if (!opens || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || document.querySelector(".is-picking")) return;
+    e.preventDefault();
+    show(opens.dataset.sheet || opens.pathname);
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (!open || document.querySelector("dialog[open]")) return;
+    if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+    const step = { j: 1, k: -1 }[e.key.toLowerCase()];
+    if (step && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) walk(step);
+  }, true);
+  // Back closes it. Before htmx, which would load the page again (this script comes first).
+  addEventListener("popstate", (e) => {
+    if (e.state?.sheet) { e.stopImmediatePropagation(); load(e.state.sheet); } else if (open) { e.stopImmediatePropagation(); hide(); }
+  });
+  // Back from the page of a Gear Item, to a page whose sheet was open.
+  addEventListener("load", () => { if (sheet() && history.state?.sheet) load(history.state.sheet); });
+
+  document.addEventListener("htmx:afterSettle", () => { if (open) mark(); });
+  document.addEventListener("htmx:afterRequest", (e) => {
+    const adds = e.detail.elt.closest?.("[data-adds]");
+    if (adds && e.detail.successful) adds.classList.add("is-added");
+  });
+})();
+
+// [data-filter]: typing hides what does not match among the [data-text] of its [data-filter-scope], ignoring accents.
+document.addEventListener("input", (e) => {
+  if (!e.target.matches("[data-filter]")) return;
+  const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const words = plain(e.target.value).split(/\s+/), scope = e.target.closest("[data-filter-scope]");
+  scope.querySelectorAll("[data-text]").forEach((el) => { el.hidden = !words.every((w) => plain(el.dataset.text).includes(w)); });
+  scope.querySelectorAll("section").forEach((part) => { part.hidden = !part.querySelector("[data-text]:not([hidden])"); });
+});
+
+// A menu closes once one chose in it, or clicks elsewhere.
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("details.menu[open]").forEach((menu) => {
+    if (!menu.contains(e.target) || e.target.closest(".menu > div")) menu.open = false;
+  });
+});
