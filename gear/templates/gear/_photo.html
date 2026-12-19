@@ -1,0 +1,1 @@
+{# A Gear Item's whole photo, or the icon of its Category #}{% if item.image %}<img src="{% url 'gear:item_image_card' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy" draggable="false">{% else %}<span class="no-photo">{% include "_category_icon.html" with place=item.category.default_place %}</span>{% endif %}

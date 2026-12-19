@@ -45,15 +45,15 @@ def test_several_entries_in_one_trek_count_once(hiker, gear):
     assert (u.treks, u.nights, u.km) == (1, 2, Decimal("30"))
 
 
-def test_gear_page_shows_usage_and_done_treks_tile(signed_in, hiker, gear):
+def test_the_gear_page_shows_usage(signed_in, hiker, gear):
     trek(hiker, "A", datetime.date(2026, 7, 1), 2, Decimal("48.5"), entries=[(gear["tent"], {})])
 
-    response = signed_in.get("/")
-    html = response.content.decode()
+    def selected(item):
+        return " ".join(signed_in.post("/gear/selection/", {"items": item.pk}).content.decode().split())
 
-    assert "<b>1</b> Trek" in html and "<b>2</b> nights" in html and "<b>48.5</b> km" in html
-    assert "Never used" in html  # socks, spare
-    assert response.context["tiles"]["done"] == {"count": 1, "nights": 2, "km": Decimal("48.5")}
+    assert signed_in.get("/").content.decode().count('title="2 nights"') == 1  # on the tent's card only
+    assert "1 Trek</a> · 2 nights · 48.5 km" in selected(gear["tent"])
+    assert "Never used" in selected(gear["socks"])
 
 
 def test_gear_that_went_on_a_done_trek_cannot_be_deleted(signed_in, hiker, gear):
@@ -82,7 +82,7 @@ def test_retired_gear_keeps_its_usage(signed_in, hiker, gear):
 
     html = signed_in.get("/?status=retired").content.decode()
 
-    assert "<b>1</b> Trek" in html
+    assert 'title="2 nights"' in html
 
 
 def test_other_users_treks_do_not_count(hiker, other, gear):

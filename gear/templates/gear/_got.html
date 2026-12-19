@@ -1,0 +1,18 @@
+{% load doger_units i18n %}
+<dialog class="got" data-open-swapped aria-labelledby="got-title">
+  <form hx-post="{% url 'gear:got' wish.pk %}" hx-target="#gear-list" hx-swap="innerHTML transition:true" hx-include="#gear-items, #gear-filters, #gear-q">
+    {% csrf_token %}
+    <h2 id="got-title">{% blocktranslate trimmed with name=wish.name %}{{ name }} is here!{% endblocktranslate %}</h2>
+    {% if old %}
+    <div class="got-sides">
+      <figure class="is-old">{% with item=old %}<div class="gear-card-photo">{% include "gear/_photo.html" %}</div>{% endwith %}<figcaption><small>{% translate "Before" %}</small><b>{{ old.name }}</b><span class="num">{{ old.weight_grams|weight:user.units }}</span></figcaption></figure>
+      <span class="got-arrow" aria-hidden="true">→</span>
+      <figure>{% with item=wish %}<div class="gear-card-photo">{% include "gear/_photo.html" %}</div>{% endwith %}<figcaption><small>{% translate "Now" %}</small><b>{{ wish.name }}</b><span class="num">{{ wish.weight_grams|weight:user.units }}</span></figcaption></figure>
+    </div>
+    <p class="got-difference{% if wish.heavier_by %} is-more{% endif %}">{% if wish.lighter_by %}{% blocktranslate trimmed with weight=wish.lighter_by|weight:user.units %}<b>{{ weight }}</b> lighter{% endblocktranslate %}{% elif wish.heavier_by %}{% blocktranslate trimmed with weight=wish.heavier_by|weight:user.units %}<b>{{ weight }}</b> heavier{% endblocktranslate %}{% else %}{% translate "Same weight" %}{% endif %}</p>
+    <label class="got-choice"><input type="checkbox" name="retire" value="1" checked><span>{% blocktranslate trimmed with name=old.name %}Retire {{ name }}{% endblocktranslate %}<small>{% translate "It leaves this page and keeps its history." %}</small></span></label>
+    {% if lists %}<label class="got-choice"><input type="checkbox" name="swap" value="1" checked><span>{% blocktranslate trimmed count counter=lists %}Swap it in {{ counter }} Pack List{% plural %}Swap it in {{ counter }} Pack Lists{% endblocktranslate %}<small>{% translate "Done Treks keep what you carried." %}</small></span></label>{% endif %}
+    {% endif %}
+    <footer><button type="button" class="btn btn-ghost" data-close-dialog>{% translate "Not yet" %}</button><button type="submit" class="btn btn-primary" autofocus>{% translate "Got it" %}</button></footer>
+  </form>
+</dialog>

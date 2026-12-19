@@ -23,7 +23,7 @@ def test_adding_a_gear_item(signed_in, hiker):
 
     item = GearItem.objects.get()
     assert response.status_code == 302
-    assert response.url == f"/gear/?status=owned#item-{item.pk}"
+    assert response.url == f"/gear/#item-{item.pk}"
     assert (item.owner, item.category.name, item.weight_grams, item.price) == (hiker, "Clothing", 390, Decimal("260"))
 
 
@@ -83,21 +83,19 @@ def test_inventory_groups_by_category_in_category_order_with_subtotals(signed_in
 
     groups = signed_in.get("/").context["groups"]
 
-    assert [g["category"].name for g in groups] == ["Shelter", "Sleep System"]
-    assert [i.name for i in groups[0]["items"]] == ["Groundhog stake", "X-Mid 1"]
-    assert groups[0]["weight_grams"] == 13 * 8 + 794
+    assert [g.category.name for g in groups] == ["Shelter", "Sleep System"]
+    assert [i.name for i in groups[0].items] == ["Groundhog stake", "X-Mid 1"]
+    assert groups[0].weight_grams == 13 * 8 + 794
 
 
-def test_inventory_tiles(signed_in, make_item):
+def test_the_page_says_what_the_gear_adds_up_to(signed_in, make_item):
     make_item("X-Mid 1", weight_grams=794, price=Decimal("260"))
     make_item("Groundhog stake", weight_grams=13, quantity_owned=8, price=Decimal("3.50"))
 
     html = signed_in.get("/").content.decode()
-    tiles = signed_in.get("/").context["tiles"]
+    overview = signed_in.get("/").context["overview"]
 
-    assert {k: tiles[k] for k in ("count", "wishlist", "weight_grams", "value")} == {
-        "count": 2, "wishlist": 0, "weight_grams": 898, "value": Decimal("288.00")}
-    assert tiles["done"] == {"count": 0, "nights": 0, "km": 0}
+    assert (len(overview.items), overview.weight_grams, overview.price) == (2, 898, Decimal("288.00"))
     assert "898 g" in html and "€288" in html
 
 
@@ -105,7 +103,7 @@ def test_search_matches_name_or_brand(signed_in, make_item):
     make_item("X-Mid 1", brand="Durston")
     make_item("Quilt 350", "Sleep System", brand="Cumulus")
 
-    names = lambda r: [i.name for g in r.context["groups"] for i in g["items"]]  # noqa: E731
+    names = lambda r: [i.name for g in r.context["groups"] for i in g.items]  # noqa: E731
     assert names(signed_in.get("/?q=durst")) == ["X-Mid 1"]
     assert names(signed_in.get("/?q=QUILT")) == ["Quilt 350"]
 
@@ -117,7 +115,7 @@ def test_category_filter(signed_in, hiker, make_item):
 
     groups = signed_in.get(f"/?category={sleep.pk}").context["groups"]
 
-    assert [g["category"].name for g in groups] == ["Sleep System"]
+    assert [g.category.name for g in groups] == ["Sleep System"]
 
 
 def test_inventory_only_shows_the_users_own_gear(signed_in, make_item, other):

@@ -1,0 +1,37 @@
+{% load doger_units i18n %}{% if selection %}
+{# On wide screens a panel beside the gear; on phones a bar at the bottom, where each part opens with its button. #}
+<div class="selection" data-picked="{{ selection.ids }}" hx-target="#gear-list" hx-swap="innerHTML transition:true" hx-include="#gear-items, #gear-filters, #gear-q">
+  <div class="selection-head"><div><b>{% blocktranslate trimmed count counter=selection.items|length %}{{ counter }} selected{% plural %}{{ counter }} selected{% endblocktranslate %}</b> <small class="muted">{{ selection.weight_grams|weight:user.units }}{% if selection.hidden %} · {% blocktranslate trimmed count counter=selection.hidden %}{{ counter }} not shown{% plural %}{{ counter }} not shown{% endblocktranslate %}{% endif %}</small></div><button type="button" class="btn btn-ghost btn-sm" data-pick-none aria-label="{% translate "Deselect all" %}" title="{% translate "Deselect all" %}"><span>{% translate "Deselect all" %}</span><span aria-hidden="true">×</span></button></div>
+  {% with item=selection.one %}{% if item %}
+  <div class="selection-one"><div class="gear-card-photo">{% include "gear/_photo.html" %}</div><div><h2>{{ item.name }}</h2><p class="muted">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}</p><b class="num">{{ item.weight_grams|weight:user.units }}{% if item.quantity_owned > 1 %} × {{ item.quantity_owned }}{% endif %}</b></div></div>
+  <dl class="selection-facts">
+    <div><dt>{% translate "Price" %}</dt><dd>{{ item.price|money:user.currency }}</dd></div>
+    <div><dt>{% translate "Usage" %}</dt><dd>{% if item.usage %}<a href="{% url 'packing:treks' %}?gear={{ item.pk }}">{% blocktranslate trimmed count counter=item.usage.treks %}{{ counter }} Trek{% plural %}{{ counter }} Treks{% endblocktranslate %}</a> · {% blocktranslate trimmed count counter=item.usage.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if item.usage.km %} · {{ item.usage.km|floatformat:"-1" }} km{% endif %}{% else %}{% translate "Never used" %}{% endif %}</dd></div>
+    <div><dt>{% translate "Pack Lists" %}</dt><dd>{{ item.list_count }}</dd></div>
+    {% if item.purchase_date and item.status != "wishlist" %}<div><dt>{% translate "Age" %}</dt><dd>{% include "gear/_age.html" %}{% if item.status == "owned" %} · {% blocktranslate trimmed with year=item.purchase_date|date:"Y" %}since {{ year }}{% endblocktranslate %}{% endif %}</dd></div>{% endif %}
+  </dl>
+  {% if item.status == "wishlist" %}<div class="selection-wish">{% include "gear/_saving.html" %}{% include "gear/_got_button.html" %}</div>{% endif %}
+  {% else %}<div class="selection-stack" aria-hidden="true">{% for item in selection.items|slice:":5" %}<span>{% include "gear/_photo.html" %}</span>{% endfor %}</div>{% endif %}{% endwith %}
+
+  <section class="selection-part">
+    <h3>{% translate "Category" %}</h3>
+    <button type="button" class="selection-open" aria-expanded="false">{% include "_icon.html" with name="folder" %}{% translate "Category" %}</button>
+    <form class="selection-choices" hx-post="{% url 'gear:change' %}">{% csrf_token %}{% for c in categories %}<button name="to_category" value="{{ c.pk }}" id="to-category-{{ c.pk }}" data-drop aria-pressed="{% if c.pk == selection.category_id %}true{% else %}false{% endif %}">{% include "_category_icon.html" with place=c.default_place %}{{ c }}</button>{% endfor %}</form>
+  </section>
+  <section class="selection-part">
+    <h3>{% translate "Status" %}</h3>
+    <button type="button" class="selection-open" aria-expanded="false">{% include "_icon.html" with name="flag" %}{% translate "Status" %}</button>
+    <form class="selection-choices segmented" hx-post="{% url 'gear:change' %}">{% csrf_token %}{% for value, name in statuses %}<button name="to_status" value="{{ value }}" id="to-status-{{ value }}" aria-pressed="{% if value == selection.status %}true{% else %}false{% endif %}">{{ name }}</button>{% endfor %}</form>
+  </section>
+  <section class="selection-part">
+    <h3>{% translate "Labels" %}</h3>
+    <button type="button" class="selection-open" aria-expanded="false">{% include "_icon.html" with name="tag" %}{% translate "Labels" %}</button>
+    <div class="selection-choices selection-labels">
+      <form class="label-add" hx-post="{% url 'gear:change' %}">{% csrf_token %}<input type="text" name="add_label" id="gear-add-label" maxlength="40" list="gear-labels" autocomplete="off" required placeholder="{% translate "Add a Label…" %}" aria-label="{% translate "Add a Label" %}"><button class="btn btn-sm">{% translate "Add" %}</button></form>
+      {% with labels=selection.labels %}<datalist id="gear-labels">{% for lb in labels %}<option value="{{ lb.name }}">{% endfor %}</datalist>
+      <form hx-post="{% url 'gear:change' %}">{% csrf_token %}{% for lb in labels %}<button role="checkbox" aria-checked="{{ lb.checked }}" name="{% if lb.checked == "true" %}remove_label{% else %}add_label{% endif %}" value="{{ lb.name }}" id="label-{{ lb.name }}"><span class="box"></span>#{{ lb.name }}{% if lb.checked == "mixed" %} <small>{{ lb.count }} / {{ selection.items|length }}</small>{% endif %}</button>{% endfor %}</form>{% endwith %}
+    </div>
+  </section>
+  {% if selection.one %}<a class="btn selection-edit" href="{% url 'gear:item_edit' selection.one.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit everything" %}</a>{% endif %}
+</div>
+{% endif %}

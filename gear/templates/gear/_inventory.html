@@ -1,0 +1,26 @@
+{% load doger_units i18n %}
+<form id="gear-filters" hidden>{% for name, value in filters.params.items %}{% if name != "q" %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}</form>
+<div class="gear-bar" hx-boost="true" hx-target="#gear-list">
+  <div class="gear-bar-row">
+    <nav class="gear-tabs" aria-label="{% translate "Status" %}">{% for tab in page.tabs %}<a href="{{ tab.link }}" id="gear-tab-{{ tab.value }}"{% if tab.value == filters.status %} aria-current="page"{% endif %}>{{ tab.label }}{% if tab.count %} <small>{{ tab.count }}</small>{% endif %}</a>{% endfor %}</nav>
+    <button type="button" class="quiet-button gear-find" data-gear-find aria-label="{% translate "Search" %}" title="{% translate "Search" %}">{% include "_icon.html" with name="search" %}</button>
+    <div class="gear-quiet not-phone">{% include "gear/_inventory_controls.html" with where="bar" %}</div>
+  </div>
+  {% if filters.label %}<div class="gear-chosen"><a class="filter-chip" href="{{ page.any_label_link }}" aria-current="true" aria-label="{% blocktranslate trimmed with name=filters.label %}Stop filtering by {{ name }}{% endblocktranslate %}">#{{ filters.label }} ×</a></div>{% endif %}
+  {% if filters.by_category and groups %}<nav class="gear-rail" aria-label="{% translate "Categories" %}">{% for g in groups %}<a href="#shelf-{{ g.category.pk }}" data-shelf="{{ g.category.pk }}">{% include "_category_icon.html" with place=g.category.default_place %}<span>{{ g.category }}</span> <small>{{ g.items|length }}</small></a>{% endfor %}<a href="{% url 'gear:categories' %}" hx-boost="false">{% include "_icon.html" with name="edit" %}<span>{% translate "Edit Categories" %}</span></a></nav>{% endif %}
+</div>
+{% if not groups %}
+<div class="gear-none">
+  {% if filters.q or filters.label or filters.category %}<p><b>{% translate "No Gear Items match." %}</b></p><p><a class="btn" href="{% url 'gear:inventory' %}">{% translate "Show all gear" %}</a></p>
+  {% elif filters.status == "wishlist" %}<p><b>{% translate "Nothing on your Wishlist." %}</b></p><p class="muted">{% translate "Add gear you are thinking of buying, to see what it would change." %}</p>
+  {% elif filters.status == "retired" %}<p><b>{% translate "No Retired Gear Items." %}</b></p><p class="muted">{% translate "Sold, broke or lost something? Select it and set its status to Retired: it leaves this page but keeps its history." %}</p>
+  {% else %}<p><b>{% translate "No Owned Gear Items." %}</b></p>{% endif %}
+</div>
+{% elif view == "list" %}{% include "gear/_inventory_list.html" %}
+{% else %}{% for g in groups %}
+<section class="shelf"{% if g.category %} id="shelf-{{ g.category.pk }}"{% endif %}>
+  <div class="shelf-head">{% if g.category %}<h2>{{ g.category }}</h2>{% endif %}<span class="muted">{% if g.solid %}{% blocktranslate trimmed count counter=g.solid|length %}{{ counter }} item{% plural %}{{ counter }} items{% endblocktranslate %} · <span class="num">{{ g.weight_grams|weight:user.units }}</span>{% if g.wishes %} · {% endif %}{% endif %}{% if g.wishes %}{% blocktranslate trimmed with number=g.wishes %}{{ number }} on Wishlist{% endblocktranslate %}{% endif %}</span>{% include "gear/_pick_all.html" %}</div>
+  <div class="gear-cards">{% for item in g.items %}{% include "gear/_card.html" %}{% endfor %}</div>
+</section>
+{% endfor %}{% endif %}
+{% if page.retired_matches %}<p class="gear-also" hx-boost="true" hx-target="#gear-list">{% blocktranslate trimmed count counter=page.retired_matches %}{{ counter }} Retired Gear Item matches too.{% plural %}{{ counter }} Retired Gear Items match too.{% endblocktranslate %} <a class="btn btn-sm" href="{{ page.retired_link }}">{% translate "Show" %}</a></p>{% endif %}

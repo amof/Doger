@@ -4,9 +4,9 @@ All screenshots use made-up data.
 
 ## Gear
 
-Everything you own, by Category, with how much each piece gets used.
+Everything you own and wish for, by Category: what it weighs, its age and how many nights out it has seen.
 
-![The Gear inventory: Gear Items by Category, with weight, Usage and price](screenshots/inventory.png)
+![The Gear page: cards by Category, beside a panel with the weight of each Category](screenshots/inventory.png)
 
 ## Pack Lists and Treks
 

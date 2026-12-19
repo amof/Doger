@@ -41,6 +41,10 @@ _Avoid_: Desired
 The status of a Gear Item the User no longer has (sold, broken, lost); it stays in Trek history but is out of the inventory.
 _Avoid_: Archived, deleted
 
+**Age**:
+How many whole years ago a Gear Item was bought. A Wishlist one has none; a Retired one shows the year it was bought, as Doger does not know when it was retired.
+_Avoid_: Wear, lifetime
+
 **Swap**:
 A lighter **Gear Item** the User has set to replace another one they carry; a Swap is free when the lighter one is already **Owned**.
 _Avoid_: Upgrade, alternative, replacement

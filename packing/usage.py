@@ -37,16 +37,6 @@ def usage_by_gear_item(user):
     return usage
 
 
-def done_treks_summary(user):
-
-    treks = list(user.treks.filter(status=Trek.Status.DONE))
-    return {
-        "count": len(treks),
-        "nights": sum(t.nights for t in treks),
-        "km": sum((t.distance_km for t in treks if t.distance_km is not None), Decimal(0)),
-    }
-
-
 def was_on_a_done_trek(item):
 
     return TrekEntry.objects.filter(gear_item=item, trek__status=Trek.Status.DONE).exists()

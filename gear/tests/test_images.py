@@ -127,15 +127,15 @@ def test_only_the_owner_can_see_the_photo(signed_in, hiker, other, client):
     assert client.get(f"/gear/{item.pk}/image/").status_code == 302  # to sign-in
 
 
-def test_inventory_shows_a_thumbnail_or_a_placeholder(signed_in, hiker, make_item):
+def test_the_gear_page_shows_the_photo_or_the_icon_of_the_category(signed_in, hiker, make_item):
     post(signed_in, hiker, new_image=png())
     make_item("Quilt", "Sleep System")
     item = hiker.gear_items.get(name="X-Mid 1")
 
     html = signed_in.get("/").content.decode()
 
-    assert f'src="/gear/{item.pk}/image/thumb/?v=' in html
-    assert '<span class="thumb" aria-hidden="true">S</span>' in html
+    assert f'src="/gear/{item.pk}/image/card/?v=' in html
+    assert html.count('class="no-photo"') == 1
 
 
 def test_image_formats_doger_does_not_use_are_refused(signed_in, hiker, media):
@@ -205,12 +205,28 @@ def test_lists_get_a_small_square_thumbnail_made_once(signed_in, hiker, media):
     assert thumb.stat().st_mtime_ns == made_at
 
 
+@pytest.mark.parametrize("size, shown", [((900, 600), (480, 320)), ((300, 400), (300, 400))])
+def test_cards_get_the_whole_photo_smaller_but_never_larger(signed_in, hiker, media, size, shown):
+    post(signed_in, hiker, new_image=png(*size))
+    item = hiker.gear_items.get()
+
+    response = signed_in.get(f"/gear/{item.pk}/image/card/")
+
+    with Image.open(io.BytesIO(b"".join(response.streaming_content))) as img:
+        assert img.size == shown
+    assert Path(images.card_name(item.image.path)) in stored_files(media)
+
+    signed_in.post(f"/gear/{item.pk}/delete/")
+    assert stored_files(media) == []
+
+
 def test_only_the_owner_can_see_the_thumbnail(signed_in, hiker, other, client, make_item):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
     client.force_login(other)
 
     assert client.get(f"/gear/{item.pk}/image/thumb/").status_code == 404
+    assert client.get(f"/gear/{item.pk}/image/card/").status_code == 404
     assert signed_in.get(f"/gear/{make_item('No photo').pk}/image/thumb/").status_code == 404
 
 
