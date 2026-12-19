@@ -4,7 +4,6 @@ import datetime
 import re
 
 import pytest
-from django.utils import timezone
 
 from packing.models import Trek
 
@@ -37,21 +36,6 @@ def test_a_trek_page_highlights_lists_and_treks_and_a_gear_item_highlights_gear(
 
     assert current_tab(signed_in.get(f"/treks/{trek.pk}/").content.decode()) == "Lists & Treks"
     assert current_tab(signed_in.get(f"/gear/{make_item().pk}/").content.decode()) == "Gear"
-
-
-def test_the_trek_at_hand_is_a_tab(signed_in, hiker):
-    start = timezone.localdate() + datetime.timedelta(days=5)
-    trek = Trek.objects.create(owner=hiker, name="Eychauda", start_date=start, end_date=start)
-
-    for url in ("/gear/", "/treks/"):  # where the page shows the Trek itself too: the tabs stay where they are
-        bar = tabbar(signed_in.get(url).content.decode())
-        assert re.findall(r"<span>(.*?)</span>", bar) == ["Gear", "Lists & Treks", "Eychauda", "Profile"]
-        assert f'href="/treks/{trek.pk}/"' in bar and "in 5 days" in bar
-        assert bar.count("aria-current") == 1
-
-    page = signed_in.get(f"/treks/{trek.pk}/").content.decode()
-    assert current_tab(page) == "Eychauda"
-    assert tabbar(page).count("aria-current") == 1
 
 
 def test_signed_out_pages_have_no_tabs_and_keep_the_top_bar(client):
@@ -90,4 +74,5 @@ def test_the_logo_goes_where_doger_opens_and_gear_to_the_gear(signed_in):
     page = signed_in.get("/auth/me/").content.decode()
 
     assert '<a class="brand" href="/">' in page
+    assert '<a class="tabbar-logo" href="/" aria-label="Doger">' in tabbar(page)
     assert '<a href="/gear/"' in tabbar(page)

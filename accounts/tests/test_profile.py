@@ -95,7 +95,7 @@ def test_an_empty_profile_still_shows(signed_in):
 
     assert "No Owned Gear Items yet" in page and "Usage is counted on Done Treks only" in page
     assert "Every Owned Gear Item has been on a Done Trek" not in page
-    assert page.count(f"v{version.number()}") == 1  # in the footer only
+    assert page.count(f"v{version.number()}") == 2  # in the footer, and for phones, which hide it, at the end
 
 
 def test_never_used_waits_for_a_first_done_trek(signed_in, hiker, gear):

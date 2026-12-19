@@ -865,7 +865,7 @@ msgstr "Page du produit"
 msgid "Open"
 msgstr "Ouvrir"
 
-#: gear/templates/gear/_facts.html templates/_footer.html
+#: gear/templates/gear/_facts.html templates/_about_links.html
 msgid "opens in a new tab"
 msgstr "s’ouvre dans un nouvel onglet"
 
@@ -2164,7 +2164,7 @@ msgstr "Poids figés le %(date)s. Les modifications ultérieures de vos équipem
 msgid "Stayed in the pack the whole time"
 msgstr "Resté dans le sac tout le temps"
 
-#: packing/templates/packing/_when.html templates/_at_hand_when.html
+#: packing/templates/packing/_when.html templates/base.html
 #, python-format
 msgid "tomorrow"
 msgid_plural "in %(counter)s days"
@@ -2176,7 +2176,7 @@ msgstr[2] "dans %(counter)s jours"
 msgid "today"
 msgstr "aujourd’hui"
 
-#: packing/templates/packing/_when.html templates/_at_hand_when.html
+#: packing/templates/packing/_when.html templates/base.html
 msgid "now"
 msgstr "en cours"
 
@@ -2601,15 +2601,15 @@ msgstr "%(name)s est terminé. Ses poids sont figés et il compte dans l’utili
 msgid "Your trekking gear, what you pack, and how much it gets used."
 msgstr "Votre matériel de trek, ce que vous emportez et ce qui sert vraiment."
 
-#: templates/_footer.html
+#: templates/_about_links.html
 msgid "About Doger"
 msgstr "À propos de Doger"
 
-#: templates/_footer.html
+#: templates/_about_links.html
 msgid "The version of this Doger"
 msgstr "La version de ce Doger"
 
-#: templates/_footer.html
+#: templates/_about_links.html
 msgid "Source code"
 msgstr "Code source"
 

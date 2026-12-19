@@ -23,7 +23,7 @@ Get [compose.yaml](../compose.yaml) and [.env.example](../.env.example) from thi
    docker compose pull && docker compose up -d
    ```
 
-   This runs the latest release, published to `ghcr.io/amof/doger`; the page footer shows its version, for example "v0.1.0". To stay on one release, set `DOGER_VERSION=0.1.0` in `.env`.
+   This runs the latest release, published to `ghcr.io/amof/doger`; the page footer (on phones, the end of the Profile) shows its version, for example "v0.1.0". To stay on one release, set `DOGER_VERSION=0.1.0` in `.env`.
 
    To build from a checkout of this repository instead, run `bin/build && docker compose up -d`. `bin/build` runs `docker compose build` with the current git commit, which the footer then shows next to the version (for example "v0.1.0 · 855279c"); a clean checkout of a version tag shows just the version. A plain `docker compose build` works too; the footer then says "dev".
 

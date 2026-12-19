@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pages of Pack Lists and Treks are calmer: a row says what is taken and what it weighs, and opens its Gear Item. "Add gear" opens your gear, with photos and a search, in place of a long menu. Edit, Compare, Share Link, Export, Duplicate and Delete are under "⋯".
 - Pack Lists and Treks, "All Treks" included, are one place. At the left stand the Pack Lists, each by a photo of gear the others do not take, then the Treks, each by its date: those ahead or to mark Done, then the latest ones. At the right, the chosen one: what it waits for, then its Treks by year. It opens on the list of the next Trek.
 - The search of "All Treks" shows results as you type and ignores accents.
-- Phones have no top bar any more: everything is in the bar at the bottom, where the next Trek, from 30 days before it starts, has its own tab with the days left.
+- Phones have no top bar and no footer any more: one moves around with the bar at the bottom, which has the logo too. The next Trek is on the page of Pack Lists and Treks, the version and the source code are at the end of the Profile.
 - Gear without a photo shows the icon of its Category everywhere, shared pages included, rather than a letter.
 - The form of a Gear Item has its own address, `/gear/<id>/edit/`, and leads back to its page once saved.
 

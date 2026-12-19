@@ -27,7 +27,7 @@
   {% if user.is_authenticated %}
   {# The Trek at hand, one tap from every page; the Pack Lists page shows it larger. #}
   {% trek_at_hand user as hand %}{% if hand and not next and hand.trek.pk != trek.pk %}
-  <a class="trek-at-hand" href="{% url 'packing:trek' hand.trek.pk %}">{% include "_icon.html" with name="trek" %}<b>{{ hand.trek.name }}</b><span>{% include "_at_hand_when.html" %}</span></a>
+  <a class="trek-at-hand" href="{% url 'packing:trek' hand.trek.pk %}">{% include "_icon.html" with name="trek" %}<b>{{ hand.trek.name }}</b><span>{% if hand.days > 0 %}{% blocktranslate trimmed count counter=hand.days %}tomorrow{% plural %}in {{ counter }} days{% endblocktranslate %}{% else %}{% translate "now" %}{% endif %}</span></a>
   {% endif %}
   <div class="topbar-right">
     <a class="user-link" href="{% url 'accounts:profile' %}" title="{{ user }} · {% translate "Profile" %}" aria-label="{% blocktranslate trimmed %}Signed in as {{ user }}, Profile{% endblocktranslate %}"{% if nav == "profile" %} aria-current="page"{% endif %}><span class="avatar" aria-hidden="true">{{ user|stringformat:"s"|make_list|first|upper }}</span><span class="user-name">{{ user }}</span></a>
