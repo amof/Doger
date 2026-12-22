@@ -4,8 +4,8 @@
 {% block content %}
 <div class="page-head">
   <div class="grow">
-    <a href="{% url 'packing:trek' trek.pk %}" class="muted small" style="text-decoration:none">← {{ trek.name }}</a>
-    <h1 style="margin-top:4px">{% blocktranslate trimmed with name=trek.name %}Entries of {{ name }}{% endblocktranslate %}</h1>
+    <a href="{% url 'packing:trek' trek.pk %}" class="back-link">← {{ trek.name }}</a>
+    <h1>{% blocktranslate trimmed with name=trek.name %}Entries of {{ name }}{% endblocktranslate %}</h1>
     <p class="muted">{% translate "Changes here only affect this Trek, never its Pack List." %}</p>
   </div>
   <a class="btn" href="{% url 'packing:trek' trek.pk %}">{% translate "Back to the checklist" %}</a>

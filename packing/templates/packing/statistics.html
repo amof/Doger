@@ -4,8 +4,8 @@
 {% block content %}
 <div class="page-head">
   <div class="grow">
-    <a href="{% url 'packing:edit' pack_list.pk %}" class="muted small" style="text-decoration:none">← {{ pack_list.name }}</a>
-    <h1 style="margin-top:4px">{% translate "Statistics" %}</h1>
+    <a href="{% url 'packing:edit' pack_list.pk %}" class="back-link">← {{ pack_list.name }}</a>
+    <h1>{% translate "Statistics" %}</h1>
     <p class="muted">{% translate "Where the weight of this Pack List is, and what could make it lighter." %}</p>
   </div>
   <a class="btn" href="{% url 'packing:edit' pack_list.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit the list" %}</a>

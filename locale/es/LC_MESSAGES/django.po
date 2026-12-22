@@ -122,6 +122,10 @@ msgid "Currency of your prices"
 msgstr "Moneda de tus precios"
 
 #: accounts/forms.py
+msgid "Weights are always stored in grams."
+msgstr "Los pesos siempre se guardan en gramos."
+
+#: accounts/forms.py
 msgid "Archive file"
 msgstr "Archivo de datos"
 
@@ -156,6 +160,67 @@ msgstr "Tu equipo y tus travesías en cifras, y cómo te muestra Doger los pesos
 #: accounts/templates/accounts/profile.html templates/base.html
 msgid "Sign out"
 msgstr "Cerrar sesión"
+
+#: accounts/templates/accounts/profile.html
+msgid "Preferences"
+msgstr "Preferencias"
+
+#: accounts/templates/accounts/profile.html templates/_theme_switch.html
+msgid "Theme"
+msgstr "Tema"
+
+#: accounts/templates/accounts/profile.html
+msgid "Changes at once, in this browser only."
+msgstr "Cambia al momento, solo en este navegador."
+
+#: accounts/templates/accounts/profile.html
+msgid "Save preferences"
+msgstr "Guardar preferencias"
+
+#: accounts/templates/accounts/profile.html
+msgid "Your data"
+msgstr "Tus datos"
+
+#: accounts/templates/accounts/profile.html packing/templates/packing/_menu.html
+msgid "Export"
+msgstr "Exportar"
+
+#: accounts/templates/accounts/profile.html
+msgid "Everything you have in Doger, photos included, in one file: to keep a copy or move to another Doger."
+msgstr "Todo lo que tienes en Doger, fotos incluidas, en un solo archivo: para guardar una copia o pasar a otro Doger."
+
+#: accounts/templates/accounts/profile.html
+msgid "Download all my data"
+msgstr "Descargar todos mis datos"
+
+#: accounts/templates/accounts/profile.html packing/templates/packing/import_review.html
+msgid "Import"
+msgstr "Importar"
+
+#: accounts/templates/accounts/profile.html
+msgid "A file made by “Download all my data”. Doger adds what you do not have yet; what you have stays as it is."
+msgstr "Un archivo creado con «Descargar todos mis datos». Doger añade lo que aún no tienes; lo que tienes se queda como está."
+
+#: accounts/templates/accounts/profile.html
+msgid "Choose a file"
+msgstr "Elige un archivo"
+
+#: accounts/templates/accounts/profile.html packing/templates/packing/import_source.html
+msgid "or drop it here"
+msgstr "o suéltalo aquí"
+
+#: accounts/templates/accounts/profile.html
+msgid "Delete my account"
+msgstr "Eliminar mi cuenta"
+
+#: accounts/templates/accounts/profile.html
+#, python-format
+msgid "Deletes your Gear Items and their photos, your Pack Lists, Treks and Share Links, for good. Download all your data first to keep a copy. Type your username, <b>%(username)s</b>, to confirm."
+msgstr "Elimina para siempre tus artículos y sus fotos, tus listas de equipo, tus travesías y tus enlaces para compartir. Descarga antes todos tus datos para guardar una copia. Escribe tu nombre de usuario, <b>%(username)s</b>, para confirmar."
+
+#: accounts/templates/accounts/profile.html
+msgid "Your username"
+msgstr "Tu nombre de usuario"
 
 #: accounts/templates/accounts/profile.html
 msgid "Inventory"
@@ -256,16 +321,8 @@ msgid "Nights"
 msgstr "Noches"
 
 #: accounts/templates/accounts/profile.html
-msgid "Highlights"
-msgstr "Destacados"
-
-#: accounts/templates/accounts/profile.html
 msgid "Heaviest"
 msgstr "Los más pesados"
-
-#: accounts/templates/accounts/profile.html gear/inventory.py packing/templates/packing/_editor.html packing/templates/packing/_shared_entries.html packing/templates/packing/_trek_carried.html packing/templates/packing/compare.html packing/templates/packing/import_review.html packing/templates/packing/statistics.html
-msgid "Weight"
-msgstr "Peso"
 
 #: accounts/templates/accounts/profile.html
 msgid "No Owned Gear Items yet."
@@ -278,6 +335,22 @@ msgstr "Los más usados"
 #: accounts/templates/accounts/profile.html gear/inventory.py gear/models.py gear/templates/gear/_status_badge.html packing/templates/packing/_compare_item.html packing/templates/packing/_entry_row.html packing/templates/packing/_statistics_problems.html
 msgid "Retired"
 msgstr "Retirado"
+
+#: accounts/templates/accounts/profile.html gear/templates/gear/_card.html gear/templates/gear/_facts.html gear/templates/gear/_inventory_list.html gear/templates/gear/_selection.html gear/templates/gear/item.html packing/templates/packing/_dates.html packing/templates/packing/_overview_past.html packing/templates/packing/_overview_treks.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html
+#, python-format
+msgid "%(counter)s night"
+msgid_plural "%(counter)s nights"
+msgstr[0] "%(counter)s noche"
+msgstr[1] "%(counter)s noches"
+msgstr[2] "%(counter)s noches"
+
+#: accounts/templates/accounts/profile.html gear/templates/gear/_card.html gear/templates/gear/_facts.html gear/templates/gear/_selection.html
+#, python-format
+msgid "%(counter)s Trek"
+msgid_plural "%(counter)s Treks"
+msgstr[0] "%(counter)s travesía"
+msgstr[1] "%(counter)s travesías"
+msgstr[2] "%(counter)s travesías"
 
 #: accounts/templates/accounts/profile.html
 msgid "Nothing used on a Done Trek yet."
@@ -307,67 +380,6 @@ msgstr "El uso solo se cuenta en las travesías hechas. Marca una travesía como
 #: accounts/templates/accounts/profile.html
 msgid "Go to Treks"
 msgstr "Ir a las travesías"
-
-#: accounts/templates/accounts/profile.html
-msgid "Preferences"
-msgstr "Preferencias"
-
-#: accounts/templates/accounts/profile.html templates/_theme_switch.html
-msgid "Theme"
-msgstr "Tema"
-
-#: accounts/templates/accounts/profile.html
-msgid "Changes at once, in this browser only."
-msgstr "Cambia al momento, solo en este navegador."
-
-#: accounts/templates/accounts/profile.html
-msgid "Language, units and currency"
-msgstr "Idioma, unidades y moneda"
-
-#: accounts/templates/accounts/profile.html
-msgid "Weights are always stored in grams."
-msgstr "Los pesos siempre se guardan en gramos."
-
-#: accounts/templates/accounts/profile.html
-msgid "Save preferences"
-msgstr "Guardar preferencias"
-
-#: accounts/templates/accounts/profile.html
-msgid "Your data"
-msgstr "Tus datos"
-
-#: accounts/templates/accounts/profile.html packing/templates/packing/_menu.html
-msgid "Export"
-msgstr "Exportar"
-
-#: accounts/templates/accounts/profile.html
-msgid "Everything you have in Doger, photos included, in one file: to keep a copy or move to another Doger."
-msgstr "Todo lo que tienes en Doger, fotos incluidas, en un solo archivo: para guardar una copia o pasar a otro Doger."
-
-#: accounts/templates/accounts/profile.html
-msgid "Download all my data"
-msgstr "Descargar todos mis datos"
-
-#: accounts/templates/accounts/profile.html packing/templates/packing/import_review.html
-msgid "Import"
-msgstr "Importar"
-
-#: accounts/templates/accounts/profile.html
-msgid "A file made by “Download all my data”. Doger adds what you do not have yet; what you have stays as it is."
-msgstr "Un archivo creado con «Descargar todos mis datos». Doger añade lo que aún no tienes; lo que tienes se queda como está."
-
-#: accounts/templates/accounts/profile.html
-msgid "Delete my account"
-msgstr "Eliminar mi cuenta"
-
-#: accounts/templates/accounts/profile.html
-#, python-format
-msgid "Deletes your Gear Items and their photos, your Pack Lists, Treks and Share Links, for good. Download all your data first to keep a copy. Type your username, <b>%(username)s</b>, to confirm."
-msgstr "Elimina para siempre tus artículos y sus fotos, tus listas de equipo, tus travesías y tus enlaces para compartir. Descarga antes todos tus datos para guardar una copia. Escribe tu nombre de usuario, <b>%(username)s</b>, para confirmar."
-
-#: accounts/templates/accounts/profile.html
-msgid "Your username"
-msgstr "Tu nombre de usuario"
 
 #: accounts/templates/accounts/sign_in.html
 msgid "Sign in"
@@ -742,6 +754,10 @@ msgstr "Antigüedad"
 msgid "Usage"
 msgstr "Uso"
 
+#: gear/inventory.py packing/templates/packing/_editor.html packing/templates/packing/_shared_entries.html packing/templates/packing/_trek_carried.html packing/templates/packing/compare.html packing/templates/packing/import_review.html packing/templates/packing/statistics.html
+msgid "Weight"
+msgstr "Peso"
+
 #: gear/inventory.py
 msgid "Matching gear"
 msgstr "Equipo que coincide"
@@ -834,22 +850,6 @@ msgstr "Menos de un año"
 #, python-format
 msgid "Select %(name)s"
 msgstr "Seleccionar %(name)s"
-
-#: gear/templates/gear/_card.html gear/templates/gear/_facts.html gear/templates/gear/_inventory_list.html gear/templates/gear/_selection.html gear/templates/gear/item.html packing/templates/packing/_dates.html packing/templates/packing/_overview_past.html packing/templates/packing/_overview_treks.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html
-#, python-format
-msgid "%(counter)s night"
-msgid_plural "%(counter)s nights"
-msgstr[0] "%(counter)s noche"
-msgstr[1] "%(counter)s noches"
-msgstr[2] "%(counter)s noches"
-
-#: gear/templates/gear/_card.html gear/templates/gear/_facts.html gear/templates/gear/_selection.html
-#, python-format
-msgid "%(counter)s Trek"
-msgid_plural "%(counter)s Treks"
-msgstr[0] "%(counter)s travesía"
-msgstr[1] "%(counter)s travesías"
-msgstr[2] "%(counter)s travesías"
 
 #: gear/templates/gear/_card.html gear/templates/gear/_saving.html
 #, python-format
@@ -2355,10 +2355,6 @@ msgstr "Una lista cada vez. Doger lee la exportación CSV de la lista y te deja 
 #: packing/templates/packing/import_source.html
 msgid "Choose a CSV file"
 msgstr "Elige un archivo CSV"
-
-#: packing/templates/packing/import_source.html
-msgid "or drop it here"
-msgstr "o suéltalo aquí"
 
 #: packing/templates/packing/import_source.html
 msgid "Read the list"

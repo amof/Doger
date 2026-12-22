@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The form asks before you leave it with changes that are not saved.
 - The page of a Gear Item is laid out as its form: what it weighs on the colour of its status, which it now says when it is Owned too, and the photo at the left, the rest at the right.
 - The Categories page is calmer: a row is an icon, a name, how many Gear Items it holds and what the Owned ones weigh. A click on a name and you type the new one. Drag a Category by its handle to move it, or press ↑ and ↓ there; Rename, Move and Delete are under "⋯".
+- The Profile opens on the preferences and your data; the numbers come after, in fewer and larger cards. The file to import can be dropped on it, and deleting the account is folded away.
+- On the Gear page, the cards of a row line up: their weights stand at the same height, whatever the length of the names. "Got it" is beside the weight, and the price of a wish beside its brand.
+- Titles have the same size on every page, and no text is smaller than 12 pixels.
 - The import from LighterPack takes a CSV file dropped on it, and shows which one is chosen. On phones, what becomes of each row is chosen below it, over the whole width.
 - A Gear Item has a Category, a brand and a model, which is what was called its name. The former Model, for a size, a version or a colour, is gone: upgrading moves what it held to the first line of the Notes, and so does importing an older Archive. Pack Lists, Treks and shared pages show the brand alone under each Gear Item. Descriptions imported from LighterPack go to the Notes; the export has the brand alone as description.
 

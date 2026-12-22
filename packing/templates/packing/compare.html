@@ -4,8 +4,8 @@
 {% block content %}
 <div class="page-head">
   <div class="grow">
-    <a href="{% url 'packing:edit' left.pk %}" class="muted small" style="text-decoration:none">← {{ left.name }}</a>
-    <h1 style="margin-top:4px">{% translate "Compare Pack Lists" %}</h1>
+    <a href="{% url 'packing:edit' left.pk %}" class="back-link">← {{ left.name }}</a>
+    <h1>{% translate "Compare Pack Lists" %}</h1>
     <p class="muted">{% translate "What makes one lighter than the other." %}</p>
   </div>
 </div>

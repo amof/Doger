@@ -4,8 +4,9 @@
 {% block content %}{# a Gear Item to read; its form is one click away. #}
 <div class="item-page is-{{ item.status }}">
 <header class="item-head">
-  <a href="{% url 'gear:inventory' %}{% if item.status != "owned" %}?status={{ item.status }}{% endif %}#item-{{ item.pk }}" class="back-link">← {% translate "Gear" %}</a>
-  <div class="grow"><h1>{{ item.name }}</h1>
+  <div class="grow">
+    <a href="{% url 'gear:inventory' %}{% if item.status != "owned" %}?status={{ item.status }}{% endif %}#item-{{ item.pk }}" class="back-link">← {% translate "Gear" %}</a>
+    <h1>{{ item.name }}</h1>
     <p>{% if item.brand %}<span>{{ item.brand }}</span>{% endif %}<a href="{% url 'gear:inventory' %}#shelf-{{ item.category.pk }}">{% include "_category_icon.html" with place=item.category.default_place %}{{ item.category }}</a></p></div>
   <a class="btn btn-primary" href="{% url 'gear:item_edit' item.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit" %}</a>
 </header>
