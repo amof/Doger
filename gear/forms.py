@@ -11,17 +11,20 @@ from .models import GearItem, Label, category_key, normalise_label
 class GearItemForm(forms.ModelForm):
     class Meta:
         model = GearItem
-        fields = ["name", "status", "brand", "model", "category", "quantity_owned",
+        fields = ["name", "status", "brand", "category", "quantity_owned",
                   "price", "purchase_date", "product_url", "notes", "replaces"]
         labels = {
-            "name": _("Name"), "status": _("Status"), "brand": _("Brand"), "model": _("Model"), "category": _("Category"),
+            # The name of a Gear Item is its maker's, after its Category and brand: Shelter, Durston, X-Mid 1.
+            "name": _("Model"), "status": _("Status"), "brand": _("Brand"), "category": _("Category"),
             "quantity_owned": _("Quantity owned"), "price": _("Price"), "purchase_date": _("Purchase date"),
             "product_url": _("Product URL"), "notes": _("Notes"), "replaces": _("Replaces"),
         }
+        help_texts = {
+            "replaces": _("optional; if this one is lighter, Pack Lists holding the other suggest a Swap"),
+        }
         widgets = {
-            "name": forms.TextInput(attrs={"placeholder": _("e.g. Microlight Alpine jacket"), "autofocus": True}),
+            "name": forms.TextInput(attrs={"placeholder": _("e.g. Microlight Alpine jacket")}),
             "brand": forms.TextInput(attrs={"list": "brands", "placeholder": _("Start typing…"), "autocomplete": "off"}),
-            "model": forms.TextInput(attrs={"placeholder": _("Size, version, colour…")}),
             "quantity_owned": forms.NumberInput(attrs={"min": 1}),
             "price": forms.NumberInput(attrs={"min": 0, "step": "0.01", "placeholder": "0"}),
             "purchase_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -35,6 +38,7 @@ class GearItemForm(forms.ModelForm):
 
     # Comma-separated in the form; the chip input in doger.js fills it (ticket 07).
     labels_text = forms.CharField(label=_("Labels"), required=False, max_length=500,
+                                  help_text=_("optional, for filtering; never affect totals"),
                                   widget=forms.TextInput(attrs={"placeholder": _("winter, rain…")}))
 
     new_image = forms.FileField(label=_("Photo"), required=False,
@@ -42,8 +46,6 @@ class GearItemForm(forms.ModelForm):
     remove_image = forms.BooleanField(label=_("Remove the photo"), required=False)
     # Token of an image found by "Fetch details" (ticket 09).
     fetched_image = forms.RegexField(regex=r"^[0-9a-f]{32}$", required=False, widget=forms.HiddenInput)
-
-    field_order = ["name", "brand", "model", "category", "weight", "quantity_owned"]
 
     def __init__(self, *args, owner, **kwargs):
         super().__init__(*args, **kwargs)
@@ -63,6 +65,7 @@ class GearItemForm(forms.ModelForm):
         self.fields["status"].required = False
         if not self.instance.pk:
             self.initial.setdefault("status", GearItem.Status.OWNED)
+            self.fields["name"].widget.attrs["autofocus"] = True
         # Only the User's own Categories can be chosen.
         self.fields["category"].queryset = owner.categories.all()
         self.fields["category"].empty_label = None

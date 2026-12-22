@@ -2,7 +2,7 @@
 <div class="sheet-head"><span class="sheet-walk"><button type="button" class="btn btn-ghost btn-icon" id="sheet-previous" data-walk="-1" aria-label="{% translate "Previous" %}" title="{% translate "Previous" %} (K)">‹</button><small class="muted" data-walk-position></small><button type="button" class="btn btn-ghost btn-icon" id="sheet-next" data-walk="1" aria-label="{% translate "Next" %}" title="{% translate "Next" %} (J)">›</button></span><a class="btn btn-sm" href="{% url 'gear:item' item.pk %}">{% translate "Open its page" %}</a><button type="button" class="btn btn-ghost btn-icon" data-close-sheet aria-label="{% translate "Close" %}">×</button></div>
 <div class="sheet-body is-{{ item.status }}" hx-get="{{ request.get_full_path }}" hx-trigger="doger:entries from:body" hx-target="#sheet-content">
   <div class="gear-card-photo">{% include "gear/_photo.html" %}{% include "gear/_status_badge.html" %}</div>
-  <div><h2 tabindex="-1">{{ item.name }}</h2><p class="muted">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}</p>
+  <div><h2 tabindex="-1">{{ item.name }}</h2><p class="muted">{{ item.brand }}</p>
     <p class="item-weight"><b class="num">{{ item.weight_grams|weight:units }}</b>{% if place.share %} <span class="muted">{% blocktranslate trimmed with share=place.share %}{{ share }}% of Base Weight{% endblocktranslate %}</span>{% endif %}</p></div>
   {% for e in place.entries %}<section class="sheet-place"><h3>{% blocktranslate trimmed with name=place.container.name %}In {{ name }}{% endblocktranslate %}</h3>
     {% if place.editable %}<div class="segmented" role="group" aria-label="{% translate "How it is carried" %}" hx-target="#entry-{{ e.pk }}" hx-swap="outerHTML">

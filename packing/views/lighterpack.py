@@ -123,7 +123,7 @@ def import_review(request):
                     except forms.ValidationError:
                         product_url = ""
                     item = GearItem.objects.create(
-                        owner=user, category=resolved[row["category"]], name=row["name"], model=row["desc"],
+                        owner=user, category=resolved[row["category"]], name=row["name"], notes=row["desc"],
                         weight_grams=row["grams"], quantity_owned=row["qty"], product_url=product_url,
                         price=Decimal(row["price"]) if row["price"] else None,
                     )

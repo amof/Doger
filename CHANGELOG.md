@@ -24,18 +24,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Gear page shows cards with the whole photo, or the icon of the Category when there is none. The list is one click away, and Doger remembers which of the two you prefer.
 - The Gear page opens on what is Owned and on the Wishlist together. Wishes have a dashed outline, come last in their Category, do not count in the weights, and say how many grams they would save. Retired gear has its own tab; a search says when it would find some there too.
 - The panel beside the gear shows what it weighs by Category, and jumps to a Category. It takes the place of the four tiles; the number of Done Treks, their nights and distance are on the Profile.
-- Searching the Gear page shows results as you type, ignores accents, and looks at models and Labels too.
+- Searching the Gear page shows results as you type, ignores accents, and looks at notes and Labels too.
 - The pages of Pack Lists and Treks are calmer: a row says what is taken and what it weighs, and opens its Gear Item. "Add gear" opens your gear, with photos and a search, in place of a long menu. Edit, Compare, Share Link, Export, Duplicate and Delete are under "⋯".
 - Pack Lists and Treks, "All Treks" included, are one place. At the left stand the Pack Lists, each by a photo of gear the others do not take, then the Treks, each by its date: those ahead or to mark Done, then the latest ones. At the right, the chosen one: what it waits for, then its Treks by year. It opens on the list of the next Trek.
 - The search of "All Treks" shows results as you type and ignores accents.
 - Phones have no top bar and no footer any more: one moves around with the bar at the bottom, which has the logo too. The next Trek is on the page of Pack Lists and Treks, the version and the source code are at the end of the Profile.
 - Gear without a photo shows the icon of its Category everywhere, shared pages included, rather than a letter.
 - The form of a Gear Item has its own address, `/gear/<id>/edit/`, and leads back to its page once saved.
+- That form is easier to read, and fits on one screen: the weight, how many you own, the status and the photo at the left, the rest at the right, in larger text. A click on the weight and you type the new one; + and − change how many, with what they weigh together. On phones Save stays at the bottom of the screen.
+- A photo can be dropped on the form, and shows before it is saved.
+- The form asks before you leave it with changes that are not saved.
+- A Gear Item has a Category, a brand and a model, which is what was called its name. The former Model, for a size, a version or a colour, is gone: upgrading moves what it held to the first line of the Notes, and so does importing an older Archive. Pack Lists, Treks and shared pages show the brand alone under each Gear Item. Descriptions imported from LighterPack go to the Notes; the export has the brand alone as description.
 
 ### Fixed
 
 - Changing an Entry of a Pack List no longer adds the rows of the "Base Weight by Category" table among the Entries, until the page was loaded again.
 - Gear Items are links in statistics, comparisons, Pack Lists and Treks, where some were plain text.
+- The form of a Gear Item says why it refuses Labels, when they are too long together.
+- On phones, the buttons to add a Gear Item no longer run off the screen.
+- A photo found by “Fetch details” still shows when the form is refused.
 
 ## [0.3.0] - 2026-12-18
 

@@ -87,7 +87,7 @@ class Filters:
             and (not category or self.category is None or item.category_id == self.category)
             and (not self.label or any(lb.name == self.label for lb in item.labels.all()))
             and (not self.q or plain(self.q) in plain(
-                " ".join([item.name, item.brand, item.model, *(lb.name for lb in item.labels.all())])))
+                " ".join([item.name, item.brand, item.notes, *(lb.name for lb in item.labels.all())])))
         )
 
 

@@ -8,7 +8,7 @@
     <label class="check-row{% if e.packed %} is-checked{% endif %}" data-sheet-row>
       <input type="checkbox" {% if e.packed %}checked{% endif %} hx-post="{% url 'packing:trek_packed' trek.pk e.pk %}" hx-target="#checklist" hx-swap="outerHTML" aria-label="{% blocktranslate trimmed with name=item.name %}Packed: {{ name }}{% endblocktranslate %}">
       {% include "gear/_thumb.html" %}
-      <span class="grow"><span class="item-name">{{ item.name }}</span>{% include "packing/_taken_as.html" %}{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ {% translate "Wishlist" %}</span>{% endif %}<br><span class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</span></span>
+      <span class="grow"><span class="item-name">{{ item.name }}</span>{% include "packing/_taken_as.html" %}{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ {% translate "Wishlist" %}</span>{% endif %}<br><span class="item-sub">{{ item.brand|default:"&nbsp;" }}</span></span>
       <span class="w">{{ e.weight_grams|weight:units }}{% if e.quantity > 1 %}<span class="item-sub" style="display:block">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</span>{% endif %}</span>
       <a class="check-more" data-sheet href="{% url 'gear:item' item.pk %}" aria-label="{% blocktranslate trimmed with name=item.name %}See {{ name }}{% endblocktranslate %}">›</a>
     </label>

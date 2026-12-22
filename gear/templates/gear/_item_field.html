@@ -1,0 +1,6 @@
+{% comment %}A field of the Gear Item form: its label, its control (with suffix, if any), what is wrong with it, its help. css: its place.{% endcomment %}<div class="field {{ css }}{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {% if chips %}<div data-chip-input>{{ field }}</div>{% elif suffix %}<div class="input-suffix">{{ field }}<em>{{ suffix }}</em></div>{% else %}{{ field }}{% endif %}
+  {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+  {% if field.help_text %}<small class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+</div>

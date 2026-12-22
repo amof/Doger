@@ -2,7 +2,7 @@
 {% with item=e.gear_item %}
 <tr id="entry-{{ e.pk }}" class="entry{% if item.status == 'retired' %} is-retired-entry{% endif %}" data-sheet-row>
   <td><div class="item-cell">{% include "gear/_thumb.html" %}<div><a class="item-name" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a>{% include "packing/_taken_as.html" %}{% if item.status == "wishlist" %} <span class="badge badge-wish" title="{% translate "Not owned yet: shows what your weight would be" %}">✦ {% translate "Wishlist" %}</span>{% elif item.status == "retired" %} <span class="badge badge-warn">⚠ {% translate "Retired" %}</span>{% endif %}
-    <div class="item-sub">{{ item.brand }}{% if item.brand and item.model %} · {% endif %}{{ item.model }}{% if not item.brand and not item.model %}&nbsp;{% endif %}</div>{% include "packing/_entry_hint.html" %}</div></div></td>
+    <div class="item-sub">{{ item.brand|default:"&nbsp;" }}</div>{% include "packing/_entry_hint.html" %}</div></div></td>
   <td class="toggles r">{% if trek.has_left %}{% include "packing/_unused_flag.html" %}{% endif %}</td>
   <td class="r"><b class="num">{{ e.weight_grams|weight:units }}</b>{% if e.quantity > 1 %}<div class="item-sub num">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</div>{% endif %}</td>
 </tr>

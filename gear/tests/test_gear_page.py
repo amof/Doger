@@ -39,9 +39,9 @@ def years_ago(n, days=0):
 
 # ---------- what is shown ----------
 
-def test_a_search_ignores_case_and_accents_and_looks_at_labels(signed_in, hiker, make_item):
+def test_a_search_ignores_case_and_accents_and_looks_at_labels_and_notes(signed_in, hiker, make_item):
     make_item("Réchaud", "Kitchen").labels.add(Label.objects.create(owner=hiker, name="été"))
-    make_item("Tarp", model="Écru")
+    make_item("Tarp", notes="Écru, 2023")
 
     assert names(signed_in.get("/gear/?q=RECHAUD")) == ["Réchaud"]
     assert names(signed_in.get("/gear/?q=ete")) == ["Réchaud"]

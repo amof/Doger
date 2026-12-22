@@ -126,8 +126,7 @@ def write(entries, categories):
         item = e.gear_item
         frozen = getattr(e, "frozen_weight_grams", None)
         writer.writerow([
-            _text_cell(item.name), _text_cell(str(item.category)),
-            _text_cell(" ".join(p for p in (item.brand, item.model) if p)), e.quantity,
+            _text_cell(item.name), _text_cell(str(item.category)), _text_cell(item.brand), e.quantity,
             item.weight_grams if frozen is None else frozen, "gram", _text_cell(item.product_url),
             f"{item.price:f}" if item.price is not None else "",
             "Worn" if e.worn else "", "Consumable" if e.consumable else "",

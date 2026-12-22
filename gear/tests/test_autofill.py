@@ -192,6 +192,15 @@ def test_saving_attaches_the_fetched_image_and_cleans_up(signed_in, hiker, rab, 
     assert not default_storage.exists(tmp_image_name(hiker, data["image_token"]))
 
 
+def test_a_refused_form_still_shows_the_fetched_image(signed_in, hiker, rab):
+    data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
+
+    page = signed_in.post("/gear/new/", {**data["fields"], "category": hiker.categories.first().pk, "quantity_owned": 0,
+                                         "fetched_image": data["image_token"]}).content.decode()
+
+    assert f'src="/gear/autofill/image/{data["image_token"]}/"' in page
+
+
 def test_another_users_fetched_image_cannot_be_used_or_seen(signed_in, client, hiker, other, rab):
     data = signed_in.post("/gear/autofill/", {"url": "https://www.rab.equipment/eu/microlight"}).json()
     client.force_login(other)

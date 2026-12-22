@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Doger\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 13:01+0000\n"
+"POT-Creation-Date: 2026-12-22 10:30+0000\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -544,11 +544,11 @@ msgstr "Impossible de lire cette page."
 msgid "Could not reach Doger. Try again."
 msgstr "Doger est injoignable. Réessayez."
 
-#: doger/js_texts.py
+#: doger/js_texts.py gear/templates/gear/item_form.html
 msgid "Product image"
 msgstr "Image du produit"
 
-#: doger/js_texts.py gear/forms.py gear/templates/gear/item_form.html
+#: doger/js_texts.py gear/forms.py
 msgid "Photo"
 msgstr "Photo"
 
@@ -600,21 +600,17 @@ msgctxt "price"
 msgid "%(symbol)s%(amount)s"
 msgstr "%(amount)s %(symbol)s"
 
-#: gear/forms.py packing/forms.py
-msgid "Name"
-msgstr "Nom"
+#: gear/forms.py
+msgid "Model"
+msgstr "Modèle"
 
-#: gear/forms.py gear/templates/gear/_inventory.html gear/templates/gear/_selection.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_inventory.html gear/templates/gear/_selection.html
 msgid "Status"
 msgstr "Statut"
 
 #: gear/forms.py
 msgid "Brand"
 msgstr "Marque"
-
-#: gear/forms.py
-msgid "Model"
-msgstr "Modèle"
 
 #: gear/forms.py gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html gear/templates/gear/categories.html packing/templates/packing/_summary.html
 msgid "Category"
@@ -640,9 +636,13 @@ msgstr "Adresse du produit"
 msgid "Notes"
 msgstr "Notes"
 
-#: gear/forms.py gear/templates/gear/_replaces.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_replaces.html
 msgid "Replaces"
 msgstr "Remplace"
+
+#: gear/forms.py
+msgid "optional; if this one is lighter, Pack Lists holding the other suggest a Swap"
+msgstr "facultatif ; si celui-ci est plus léger, les listes contenant l’autre proposent un échange"
 
 #: gear/forms.py
 msgid "e.g. Microlight Alpine jacket"
@@ -653,10 +653,6 @@ msgid "Start typing…"
 msgstr "Commencez à taper…"
 
 #: gear/forms.py
-msgid "Size, version, colour…"
-msgstr "Taille, version, couleur…"
-
-#: gear/forms.py
 msgid "Size M, re-proofed 2025, hood fits over helmet…"
 msgstr "Taille M, réimperméabilisée en 2025, la capuche passe sur le casque…"
 
@@ -664,9 +660,13 @@ msgstr "Taille M, réimperméabilisée en 2025, la capuche passe sur le casque�
 msgid "Weight per unit"
 msgstr "Poids unitaire"
 
-#: gear/forms.py gear/templates/gear/_facts.html gear/templates/gear/_overview.html gear/templates/gear/_selection.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_facts.html gear/templates/gear/_overview.html gear/templates/gear/_selection.html
 msgid "Labels"
 msgstr "Étiquettes"
+
+#: gear/forms.py
+msgid "optional, for filtering; never affect totals"
+msgstr "facultatif, pour filtrer ; ne changent jamais les totaux"
 
 #: gear/forms.py
 msgid "winter, rain…"
@@ -683,6 +683,10 @@ msgstr "Rien"
 #: gear/forms.py
 msgid "The fetched image has expired; fetch the details again."
 msgstr "L’image récupérée a expiré ; lisez de nouveau les détails."
+
+#: gear/forms.py packing/forms.py
+msgid "Name"
+msgstr "Nom"
 
 #: gear/forms.py
 #, python-format
@@ -1048,7 +1052,7 @@ msgstr "Ferait gagner %(weight)s"
 msgid "Deselect all"
 msgstr "Tout désélectionner"
 
-#: gear/templates/gear/_quantity.html
+#: gear/templates/gear/_quantity.html gear/templates/gear/item_form.html
 msgid "One less"
 msgstr "Un de moins"
 
@@ -1057,7 +1061,7 @@ msgstr "Un de moins"
 msgid "Quantity of %(name)s taken"
 msgstr "Quantité de %(name)s emportée"
 
-#: gear/templates/gear/_quantity.html
+#: gear/templates/gear/_quantity.html gear/templates/gear/item_form.html
 msgid "One more"
 msgstr "Un de plus"
 
@@ -1358,20 +1362,8 @@ msgid "Paste a manufacturer or shop URL…"
 msgstr "Collez l’adresse d’un fabricant ou d’une boutique…"
 
 #: gear/templates/gear/item_form.html
-msgid "Product page URL"
-msgstr "Adresse de la page produit"
-
-#: gear/templates/gear/item_form.html
 msgid "Fetch details"
 msgstr "Lire les détails"
-
-#: gear/templates/gear/item_form.html
-msgid "optional, for filtering; never affect totals"
-msgstr "facultatif, pour filtrer ; ne changent jamais les totaux"
-
-#: gear/templates/gear/item_form.html
-msgid "optional; if this one is lighter, Pack Lists holding the other suggest a Swap"
-msgstr "facultatif ; si celui-ci est plus léger, les listes contenant l’autre proposent un échange"
 
 #: gear/templates/gear/item_form.html
 #, python-format
@@ -1383,16 +1375,16 @@ msgid "No photo yet."
 msgstr "Pas encore de photo."
 
 #: gear/templates/gear/item_form.html
-msgid "Replace with"
-msgstr "Remplacer par"
+msgid "JPEG, PNG or WebP, up to 10 MB. Stored by Doger, resized to 1000 px."
+msgstr "JPEG, PNG ou WebP, 10 Mo au plus. Conservée par Doger, réduite à 1000 px."
+
+#: gear/templates/gear/item_form.html
+msgid "Replace the photo"
+msgstr "Remplacer la photo"
 
 #: gear/templates/gear/item_form.html
 msgid "Upload a photo"
 msgstr "Envoyer une photo"
-
-#: gear/templates/gear/item_form.html
-msgid "JPEG, PNG or WebP, up to 10 MB. Stored by Doger, resized to 1000 px."
-msgstr "JPEG, PNG ou WebP, 10 Mo au plus. Conservée par Doger, réduite à 1000 px."
 
 #: gear/templates/gear/item_form.html
 msgid "Save and add another"
@@ -2597,10 +2589,6 @@ msgstr "%(trek)s est maintenant dans %(list)s."
 msgid "%(name)s is Done. Its weights are frozen and it counts toward Usage."
 msgstr "%(name)s est terminé. Ses poids sont figés et il compte dans l’utilisation."
 
-#: templates/_footer.html
-msgid "Your trekking gear, what you pack, and how much it gets used."
-msgstr "Votre matériel de trek, ce que vous emportez et ce qui sert vraiment."
-
 #: templates/_about_links.html
 msgid "About Doger"
 msgstr "À propos de Doger"
@@ -2612,6 +2600,10 @@ msgstr "La version de ce Doger"
 #: templates/_about_links.html
 msgid "Source code"
 msgstr "Code source"
+
+#: templates/_footer.html
+msgid "Your trekking gear, what you pack, and how much it gets used."
+msgstr "Votre matériel de trek, ce que vous emportez et ce qui sert vraiment."
 
 #: templates/_snackbar.html
 msgid "Undo"

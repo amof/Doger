@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Doger\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 13:01+0000\n"
+"POT-Creation-Date: 2026-12-22 10:30+0000\n"
 "Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -541,11 +541,11 @@ msgstr "Die pagina kon niet worden gelezen."
 msgid "Could not reach Doger. Try again."
 msgstr "Doger is niet bereikbaar. Probeer het opnieuw."
 
-#: doger/js_texts.py
+#: doger/js_texts.py gear/templates/gear/item_form.html
 msgid "Product image"
 msgstr "Productafbeelding"
 
-#: doger/js_texts.py gear/forms.py gear/templates/gear/item_form.html
+#: doger/js_texts.py gear/forms.py
 msgid "Photo"
 msgstr "Foto"
 
@@ -597,21 +597,17 @@ msgctxt "price"
 msgid "%(symbol)s%(amount)s"
 msgstr "%(symbol)s %(amount)s"
 
-#: gear/forms.py packing/forms.py
-msgid "Name"
-msgstr "Naam"
+#: gear/forms.py
+msgid "Model"
+msgstr "Model"
 
-#: gear/forms.py gear/templates/gear/_inventory.html gear/templates/gear/_selection.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_inventory.html gear/templates/gear/_selection.html
 msgid "Status"
 msgstr "Status"
 
 #: gear/forms.py
 msgid "Brand"
 msgstr "Merk"
-
-#: gear/forms.py
-msgid "Model"
-msgstr "Model"
 
 #: gear/forms.py gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html gear/templates/gear/categories.html packing/templates/packing/_summary.html
 msgid "Category"
@@ -637,9 +633,13 @@ msgstr "Productadres"
 msgid "Notes"
 msgstr "Notities"
 
-#: gear/forms.py gear/templates/gear/_replaces.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_replaces.html
 msgid "Replaces"
 msgstr "Vervangt"
+
+#: gear/forms.py
+msgid "optional; if this one is lighter, Pack Lists holding the other suggest a Swap"
+msgstr "optioneel; is dit lichter, dan stellen paklijsten met het andere een wissel voor"
 
 #: gear/forms.py
 msgid "e.g. Microlight Alpine jacket"
@@ -650,10 +650,6 @@ msgid "Start typing…"
 msgstr "Begin te typen…"
 
 #: gear/forms.py
-msgid "Size, version, colour…"
-msgstr "Maat, versie, kleur…"
-
-#: gear/forms.py
 msgid "Size M, re-proofed 2025, hood fits over helmet…"
 msgstr "Maat M, in 2025 opnieuw geïmpregneerd, capuchon past over de helm…"
 
@@ -661,9 +657,13 @@ msgstr "Maat M, in 2025 opnieuw geïmpregneerd, capuchon past over de helm…"
 msgid "Weight per unit"
 msgstr "Gewicht per stuk"
 
-#: gear/forms.py gear/templates/gear/_facts.html gear/templates/gear/_overview.html gear/templates/gear/_selection.html gear/templates/gear/item_form.html
+#: gear/forms.py gear/templates/gear/_facts.html gear/templates/gear/_overview.html gear/templates/gear/_selection.html
 msgid "Labels"
 msgstr "Labels"
+
+#: gear/forms.py
+msgid "optional, for filtering; never affect totals"
+msgstr "optioneel, om te filteren; veranderen nooit de totalen"
 
 #: gear/forms.py
 msgid "winter, rain…"
@@ -680,6 +680,10 @@ msgstr "Niets"
 #: gear/forms.py
 msgid "The fetched image has expired; fetch the details again."
 msgstr "De opgehaalde afbeelding is verlopen; haal de gegevens opnieuw op."
+
+#: gear/forms.py packing/forms.py
+msgid "Name"
+msgstr "Naam"
 
 #: gear/forms.py
 #, python-format
@@ -1037,7 +1041,7 @@ msgstr "Zou %(weight)s besparen"
 msgid "Deselect all"
 msgstr "Alles deselecteren"
 
-#: gear/templates/gear/_quantity.html
+#: gear/templates/gear/_quantity.html gear/templates/gear/item_form.html
 msgid "One less"
 msgstr "Eén minder"
 
@@ -1046,7 +1050,7 @@ msgstr "Eén minder"
 msgid "Quantity of %(name)s taken"
 msgstr "Meegenomen aantal van %(name)s"
 
-#: gear/templates/gear/_quantity.html
+#: gear/templates/gear/_quantity.html gear/templates/gear/item_form.html
 msgid "One more"
 msgstr "Eén meer"
 
@@ -1344,20 +1348,8 @@ msgid "Paste a manufacturer or shop URL…"
 msgstr "Plak het adres van een fabrikant of winkel…"
 
 #: gear/templates/gear/item_form.html
-msgid "Product page URL"
-msgstr "Adres van de productpagina"
-
-#: gear/templates/gear/item_form.html
 msgid "Fetch details"
 msgstr "Gegevens ophalen"
-
-#: gear/templates/gear/item_form.html
-msgid "optional, for filtering; never affect totals"
-msgstr "optioneel, om te filteren; veranderen nooit de totalen"
-
-#: gear/templates/gear/item_form.html
-msgid "optional; if this one is lighter, Pack Lists holding the other suggest a Swap"
-msgstr "optioneel; is dit lichter, dan stellen paklijsten met het andere een wissel voor"
 
 #: gear/templates/gear/item_form.html
 #, python-format
@@ -1369,16 +1361,16 @@ msgid "No photo yet."
 msgstr "Nog geen foto."
 
 #: gear/templates/gear/item_form.html
-msgid "Replace with"
-msgstr "Vervangen door"
+msgid "JPEG, PNG or WebP, up to 10 MB. Stored by Doger, resized to 1000 px."
+msgstr "JPEG, PNG of WebP, tot 10 MB. Bewaard door Doger, verkleind tot 1000 px."
+
+#: gear/templates/gear/item_form.html
+msgid "Replace the photo"
+msgstr "De foto vervangen"
 
 #: gear/templates/gear/item_form.html
 msgid "Upload a photo"
 msgstr "Foto uploaden"
-
-#: gear/templates/gear/item_form.html
-msgid "JPEG, PNG or WebP, up to 10 MB. Stored by Doger, resized to 1000 px."
-msgstr "JPEG, PNG of WebP, tot 10 MB. Bewaard door Doger, verkleind tot 1000 px."
 
 #: gear/templates/gear/item_form.html
 msgid "Save and add another"
@@ -2571,10 +2563,6 @@ msgstr "%(trek)s staat nu in %(list)s."
 msgid "%(name)s is Done. Its weights are frozen and it counts toward Usage."
 msgstr "%(name)s is afgerond. De gewichten liggen vast en de tocht telt mee voor het gebruik."
 
-#: templates/_footer.html
-msgid "Your trekking gear, what you pack, and how much it gets used."
-msgstr "Je trekkinguitrusting, wat je inpakt en hoe vaak je het gebruikt."
-
 #: templates/_about_links.html
 msgid "About Doger"
 msgstr "Over Doger"
@@ -2586,6 +2574,10 @@ msgstr "De versie van deze Doger"
 #: templates/_about_links.html
 msgid "Source code"
 msgstr "Broncode"
+
+#: templates/_footer.html
+msgid "Your trekking gear, what you pack, and how much it gets used."
+msgstr "Je trekkinguitrusting, wat je inpakt en hoe vaak je het gebruikt."
 
 #: templates/_snackbar.html
 msgid "Undo"

@@ -42,6 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
     box.classList.add("chip-input");
     const typer = document.createElement("input");
     typer.type = "text";
+    if (field.id) { typer.id = field.id; field.removeAttribute("id"); }  // a click on the label starts typing
     typer.setAttribute("list", "label-list");
     typer.setAttribute("aria-label", t("Add a Label"));
     typer.placeholder = t("Add a Label…");
@@ -107,16 +108,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const input = form.querySelector(`[name="${name}"]`);
         if (!input) continue;
         input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
         const wrap = input.closest(".field");
         if (wrap) wrap.classList.add("is-autofilled");
-        filled.push(wrap?.querySelector("span")?.textContent || name);
+        filled.push(wrap?.querySelector("label, span")?.textContent || name);
       }
       if (data.image_token) {
-        form.querySelector("[name=fetched_image]").value = data.image_token;
-        const drop = form.querySelector("[data-image-drop]");
-        drop.innerHTML = `<img src="${box.dataset.preview.replace("TOKEN", data.image_token)}" alt="${esc(t("Product image"))}" style="width:100%;height:100%;object-fit:contain">`;
-        drop.classList.add("is-autofilled");
-        filled.push(t("Photo"));
+        const image = form.elements.fetched_image;
+        image.value = data.image_token;
+        image.dispatchEvent(new Event("change", { bubbles: true }));
+        if (!form.elements.new_image.files.length) filled.push(t("Photo"));  // else the User's own stays
       }
       const extra = (data.notes || []).map((n) => `<br><span class="muted">${esc(n)}</span>`).join("");
       const site = `<b>${esc(data.source)}</b>`;
@@ -131,6 +132,111 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // A field the User edits is no longer "auto-filled".
   form.addEventListener("input", (e) => { e.target.closest(".is-autofilled")?.classList.remove("is-autofilled"); });
+});
+
+// The Gear Item form: how many and what they weigh together, the photo to be saved, and a warning before losing changes.
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("[data-item-form]");
+  if (!form) return;
+  const { weight, quantity_owned: quantity, new_image: file, fetched_image: fetched, remove_image: remove } = form.elements;
+
+  // Written as doger/units.py does.
+  const number = (value, digits) => value.toLocaleString(document.documentElement.lang,
+    { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+  const written = (value) => form.dataset.itemForm === "imperial"
+    ? (value >= 16 ? `${number(value / 16, 2)} lb` : `${number(value, 1)} oz`)
+    : (value >= 1000 ? `${number(value / 1000, 2)} kg` : `${number(value, 0)} g`);
+  const count = () => {
+    const many = quantity.valueAsNumber > 1;
+    form.querySelector("[data-step='-1']").disabled = !many;
+    form.querySelector("[data-total]").textContent = many && weight.valueAsNumber > 0
+      ? `= ${written(quantity.valueAsNumber * weight.valueAsNumber)}` : "";
+  };
+  form.addEventListener("click", (e) => {
+    const step = e.target.closest("[data-step]")?.dataset.step;
+    if (!step) return;
+    quantity.value = Math.max(1, (quantity.valueAsNumber || 0) + Number(step));
+    quantity.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  form.addEventListener("input", count);
+  count();
+
+  // One click and one types the new weight. The number is as wide as its digits, to stay beside its unit in the middle.
+  weight.addEventListener("focus", () => weight.select());
+  if (!CSS.supports("field-sizing", "content")) {
+    let digits = 1;
+    const fit = () => {
+      digits = weight.validity.badInput ? digits + 1 : Math.max(1, weight.value.length);
+      weight.style.width = `${digits}ch`;
+    };
+    weight.addEventListener("input", fit);
+    fit();
+  }
+
+  // The photo: an uploaded one, else a fetched one, stands in front of the saved one until the form is saved.
+  const photo = form.querySelector("[data-photo]");
+  const frame = photo.querySelector("[data-image-drop]");
+  const bin = remove.closest("label");
+  const show = (src, alt, isFetched) => {
+    frame.querySelector("[data-preview]")?.remove();
+    photo.classList.toggle("is-autofilled", !!src && isFetched);
+    if (!src) return;
+    const img = Object.assign(new Image(), { src, alt });
+    img.dataset.preview = "";
+    img.addEventListener("error", () => img.remove());  // not one the browser reads: the server says what it makes of it
+    frame.append(img);
+  };
+  const changed = () => {
+    const picked = file.files[0];
+    photo.querySelector("[data-photo-name]").textContent = picked?.name || "";
+    bin.hidden = !picked && !fetched.value && !frame.querySelector("[data-saved]");
+    if (picked || fetched.value) remove.checked = false;
+    if (!picked) { show(fetched.value && photo.dataset.photo.replace("TOKEN", fetched.value), t("Product image"), true); return; }
+    // Not a blob: address, which the Content-Security-Policy refuses.
+    const reader = new FileReader();
+    reader.addEventListener("load", () => { if (file.files[0] === picked) show(reader.result, t("Photo"), false); });
+    reader.readAsDataURL(picked);
+  };
+  file.addEventListener("change", changed);
+  fetched.addEventListener("change", changed);
+  remove.addEventListener("change", () => {
+    if (!file.files.length && !fetched.value) return;
+    file.value = fetched.value = "";  // the bin takes back the photo to be saved, then removes the saved one
+    remove.checked = false;
+    changed();
+  });
+  if (fetched.value) bin.hidden = false;
+
+  const over = (on) => photo.classList.toggle("is-over", on);
+  addEventListener("dragover", (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();  // a photo let go beside the frame must not open in place of the form
+    const on = photo.contains(e.target);
+    e.dataTransfer.dropEffect = on ? "copy" : "none";
+    over(on);
+  });
+  addEventListener("dragleave", (e) => { if (!e.relatedTarget) over(false); });
+  addEventListener("drop", (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    over(false);
+    if (!photo.contains(e.target) || !e.dataTransfer.files.length) return;
+    const one = new DataTransfer();
+    one.items.add(e.dataTransfer.files[0]);
+    file.files = one.files;
+    changed();
+  });
+
+  const state = () => JSON.stringify([...new FormData(form)].map(([name, value]) => [name, value instanceof File ? value.name : value]));
+  const saved = "unsaved" in form.dataset ? null : state();
+  let sending = false;
+  form.addEventListener("submit", () => { sending = true; });
+  addEventListener("pageshow", () => { sending = false; });
+  addEventListener("beforeunload", (e) => {
+    if (sending || state() === saved) return;
+    e.preventDefault();
+    setTimeout(() => document.dispatchEvent(new Event("doger:stayed")));  // runs if the User stays
+  });
 });
 
 // Chart tooltips: any element with data-tip, on hover and keyboard focus.
@@ -285,6 +391,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (a.target === "_blank" || a.hasAttribute("download") || a.origin !== location.origin || a.hash && a.pathname === location.pathname) return;
     start();
   });
+  // One who stays on a form with changes is not going anywhere.
+  document.addEventListener("doger:stayed", () => stop(true));
   // Coming back with the browser's Back button shows the cached page: clear the line.
   window.addEventListener("pageshow", () => stop(true));
 })();
