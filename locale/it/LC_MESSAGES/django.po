@@ -609,7 +609,7 @@ msgstr "Stato"
 msgid "Brand"
 msgstr "Marca"
 
-#: gear/forms.py gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html gear/templates/gear/categories.html packing/templates/packing/_summary.html
+#: gear/forms.py gear/inventory.py gear/templates/gear/_facts.html gear/templates/gear/_selection.html packing/templates/packing/_summary.html
 msgid "Category"
 msgstr "Categoria"
 
@@ -629,7 +629,7 @@ msgstr "Data di acquisto"
 msgid "Product URL"
 msgstr "Indirizzo del prodotto"
 
-#: gear/forms.py packing/forms.py
+#: gear/forms.py gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/forms.py
 msgid "Notes"
 msgstr "Note"
 
@@ -859,10 +859,6 @@ msgstr "dal %(year)s"
 msgid "Product page"
 msgstr "Pagina del prodotto"
 
-#: gear/templates/gear/_facts.html packing/templates/packing/_share_box.html
-msgid "Open"
-msgstr "Apri"
-
 #: gear/templates/gear/_facts.html templates/_about_links.html
 msgid "opens in a new tab"
 msgstr "si apre in una nuova scheda"
@@ -1014,7 +1010,7 @@ msgstr "Mostra come schede"
 msgid "Select all"
 msgstr "Seleziona tutto"
 
-#: gear/templates/gear/_overview.html
+#: gear/templates/gear/_overview.html gear/templates/gear/categories.html
 #, python-format
 msgid "%(counter)s Gear Item"
 msgid_plural "%(counter)s Gear Items"
@@ -1107,10 +1103,6 @@ msgstr "Precedente"
 msgid "Next"
 msgstr "Successivo"
 
-#: gear/templates/gear/_sheet.html
-msgid "Open its page"
-msgstr "Apri la sua pagina"
-
 #: gear/templates/gear/_sheet.html packing/templates/packing/_choose.html packing/templates/packing/_share_dialog.html
 msgid "Close"
 msgstr "Chiudi"
@@ -1179,6 +1171,10 @@ msgstr "Non usato"
 msgid "All %(number)s Treks"
 msgstr "Tutti i %(number)s trek"
 
+#: gear/templates/gear/_sheet.html
+msgid "Open its page"
+msgstr "Apri la sua pagina"
+
 #: gear/templates/gear/categories.html gear/templates/gear/inventory.html gear/templates/gear/item.html gear/templates/gear/item_form.html packing/templates/packing/_shared_entries.html packing/templates/packing/import_review.html templates/_tabbar.html templates/base.html
 msgid "Gear"
 msgstr "Attrezzatura"
@@ -1188,12 +1184,9 @@ msgid "Each Gear Item is filed under one Category. The Gear page follows this or
 msgstr "Ogni articolo appartiene a una sola categoria. La pagina Attrezzatura segue questo ordine."
 
 #: gear/templates/gear/categories.html
-msgid "Gear Items"
-msgstr "Articoli"
-
-#: gear/templates/gear/categories.html
-msgid "Actions"
-msgstr "Azioni"
+#, python-format
+msgid "Move %(name)s: drag it, or press ↑ or ↓"
+msgstr "Sposta %(name)s: trascina, oppure premi ↑ o ↓"
 
 #: gear/templates/gear/categories.html
 #, python-format
@@ -1203,6 +1196,14 @@ msgstr "Nome di %(name)s"
 #: gear/templates/gear/categories.html
 msgid "Rename"
 msgstr "Rinomina"
+
+#: gear/templates/gear/categories.html gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html gear/templates/gear/item_form.html packing/templates/packing/_done_dialog.html packing/templates/packing/_plan_dialog.html packing/templates/packing/edit.html packing/templates/packing/import_review.html packing/templates/packing/import_source.html packing/templates/packing/overview.html packing/templates/packing/trek.html packing/templates/packing/trek_confirm_delete.html
+msgid "Cancel"
+msgstr "Annulla"
+
+#: gear/templates/gear/categories.html packing/templates/packing/_menu.html
+msgid "More"
+msgstr "Altro"
 
 #: gear/templates/gear/categories.html
 #, python-format
@@ -1254,10 +1255,6 @@ msgstr "Sposta gli articoli in"
 #: gear/templates/gear/category_confirm_delete.html
 msgid "No Gear Items are filed under it."
 msgstr "Non contiene nessun articolo."
-
-#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html gear/templates/gear/item_form.html packing/templates/packing/_done_dialog.html packing/templates/packing/_plan_dialog.html packing/templates/packing/edit.html packing/templates/packing/import_review.html packing/templates/packing/overview.html packing/templates/packing/trek.html packing/templates/packing/trek_confirm_delete.html
-msgid "Cancel"
-msgstr "Annulla"
 
 #: gear/templates/gear/category_confirm_delete.html
 msgid "Move and delete"
@@ -1753,10 +1750,6 @@ msgstr "Non usato in %(number)s trek su %(total)s"
 msgid "No Entries yet. Press “Add gear” to choose from your gear."
 msgstr "Ancora nessuna voce. Premi «Aggiungi attrezzatura» per scegliere dalla tua attrezzatura."
 
-#: packing/templates/packing/_menu.html
-msgid "More"
-msgstr "Altro"
-
 #: packing/templates/packing/_menu.html packing/templates/packing/compare.html
 msgid "Compare"
 msgstr "Confronta"
@@ -1936,6 +1929,10 @@ msgstr "Pianifica trek"
 #: packing/templates/packing/_share_box.html
 msgid "Off — not shared"
 msgstr "Disattivato: non condiviso"
+
+#: packing/templates/packing/_share_box.html
+msgid "Open"
+msgstr "Apri"
 
 #: packing/templates/packing/_share_box.html
 msgid "Copy"
@@ -2330,6 +2327,14 @@ msgstr "Nome della nuova lista"
 #: packing/templates/packing/import_source.html
 msgid "One list at a time. Doger reads the list's CSV export and lets you check every row before anything is saved."
 msgstr "Una lista alla volta. Doger legge l’esportazione CSV della lista e ti fa controllare ogni riga prima di salvare qualcosa."
+
+#: packing/templates/packing/import_source.html
+msgid "Choose a CSV file"
+msgstr "Scegli un file CSV"
+
+#: packing/templates/packing/import_source.html
+msgid "or drop it here"
+msgstr "o trascinalo qui"
 
 #: packing/templates/packing/import_source.html
 msgid "Read the list"

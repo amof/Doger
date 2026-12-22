@@ -239,6 +239,112 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+// [data-file-drop]: a file field over a dashed zone. It takes files let go on it by itself; this shows which one is
+// chosen, with a button to take it back.
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.querySelector("[data-file-drop]");
+  if (!box) return;
+  const input = box.querySelector("input[type=file]"), zone = input.parentElement, clear = box.querySelector("[data-file-clear]");
+  const changed = () => {
+    const name = input.files[0]?.name || "";
+    zone.classList.toggle("is-filled", !!name);
+    box.querySelector("[data-file-name]").textContent = name;
+    clear.hidden = !name;
+    clear.setAttribute("aria-label", t("Remove {name}", { name }));
+  };
+  input.addEventListener("change", changed);
+  clear.addEventListener("click", () => { input.value = ""; changed(); input.focus(); });
+  addEventListener("pageshow", changed);  // Back brings the file back in some browsers
+  for (const type of ["dragover", "dragleave", "drop"]) addEventListener(type, (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    zone.classList.toggle("is-over", type === "dragover" && e.target === input);
+    if (type !== "dragleave" && e.target !== input) {  // let go beside it, a file must not open in place of the page
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "none";
+    }
+  });
+});
+
+// The Categories page: a row is dragged by its handle with a mouse, a finger or a pen, or moved with the arrow keys
+// while its handle has the focus. The neighbours move around it: moved itself, it would lose the pointer or the focus.
+document.addEventListener("DOMContentLoaded", () => {
+  const list = document.querySelector("[data-reorder]");
+  if (!list) return;
+  const order = () => [...list.children];
+  let kept = order(), next = null, sending = false;
+  const up = (row) => row.previousElementSibling && row.after(row.previousElementSibling);
+  const down = (row) => row.nextElementSibling && row.before(row.nextElementSibling);
+  const send = (rows) => fetch(list.dataset.reorder, {
+    method: "POST", keepalive: true, body: new URLSearchParams(rows.map((r) => ["order", r.dataset.id])),
+    headers: { "X-CSRFToken": list.querySelector("[name=csrfmiddlewaretoken]").value },
+  });
+  const save = async (row) => {
+    next = order();
+    list.parentElement.querySelector("[data-reorder-said]").textContent =
+      `${row.dataset.name}: ${t("{number} of {total}", { number: next.indexOf(row) + 1, total: next.length })}`;
+    if (sending) return;  // one after the other, and of those that wait the last one alone
+    sending = true;
+    while (next) {
+      const now = next;
+      next = null;
+      const res = await send(now).catch(() => null);
+      if (res?.ok && !res.redirected) { kept = now; continue; }
+      next = null;
+      list.append(...kept);
+      document.dispatchEvent(new CustomEvent("doger:snackbar", { detail: { text: t("Could not reach Doger. Try again.") } }));
+    }
+    sending = false;
+  };
+  addEventListener("pagehide", () => { if (next) { send(next); next = null; } });
+
+  list.addEventListener("keydown", (e) => {
+    const row = e.target.closest("[data-grip]")?.closest("li");
+    if (!row || !["ArrowUp", "ArrowDown"].includes(e.key) || row.classList.contains("is-dragged")) return;
+    e.preventDefault();
+    const before = row.previousElementSibling;
+    (e.key === "ArrowUp" ? up : down)(row);
+    if (row.previousElementSibling !== before) save(row);
+    row.scrollIntoView({ block: "nearest" });
+  });
+
+  list.addEventListener("pointerdown", (e) => {
+    const grip = e.target.closest("[data-grip]"), row = grip?.closest("li");
+    if (!grip || e.button !== 0 || list.querySelector(".is-dragged")) return;
+    const start = order();
+    let y = e.clientY, frame;
+    const middle = (r) => { const box = r.getBoundingClientRect(); return box.top + box.height / 2; };
+    const follow = () => {
+      if (y < 90) scrollBy(0, -8); else if (y > innerHeight - 110) scrollBy(0, 8);  // to the rows out of sight
+      if (row.previousElementSibling && y < middle(row.previousElementSibling)) up(row);
+      else if (row.nextElementSibling && y > middle(row.nextElementSibling)) down(row);
+      frame = requestAnimationFrame(follow);
+    };
+    const move = (e) => { y = e.clientY; };
+    const end = (e) => {
+      cancelAnimationFrame(frame);
+      row.classList.remove("is-dragged");
+      grip.removeEventListener("pointermove", move);
+      for (const type of ["pointerup", "pointercancel"]) grip.removeEventListener(type, end);
+      if (e.type === "pointercancel") list.append(...start);
+      else if (order().some((r, i) => r !== start[i])) save(row);
+    };
+    grip.setPointerCapture(e.pointerId);
+    row.classList.add("is-dragged");
+    grip.addEventListener("pointermove", move);
+    for (const type of ["pointerup", "pointercancel"]) grip.addEventListener(type, end);
+    frame = requestAnimationFrame(follow);
+  });
+
+  // A name with changes keeps its buttons in sight; Escape takes them back.
+  list.addEventListener("input", (e) => e.target.form.classList.toggle("is-changed", e.target.value !== e.target.defaultValue));
+  list.addEventListener("reset", (e) => { e.target.classList.remove("is-changed"); document.activeElement.blur(); });
+  list.addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.matches("[data-rename] *")) e.target.form.reset(); });
+  list.addEventListener("click", (e) => {
+    const field = e.target.closest("[data-select]");
+    if (field) document.getElementById(field.dataset.select).select();
+  });
+});
+
 // Chart tooltips: any element with data-tip, on hover and keyboard focus.
 (function () {
   let tip;

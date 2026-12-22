@@ -38,6 +38,14 @@ def test_the_page_tells_what_doger_knows_and_leads_to_the_form(signed_in, tent):
     assert "<form" not in html[html.index("<main"):html.index("</main>")]
 
 
+@pytest.mark.parametrize("status, said", [("owned", "Owned"), ("wishlist", "✦ Wishlist"), ("retired", "Retired")])
+def test_its_status_stands_under_its_weight(signed_in, tent, status, said):
+    tent.status = status
+    tent.save()
+
+    assert f'852 g</b><span>{said}</span>' in page(signed_in, f"/gear/{tent.pk}/")
+
+
 def test_reading_is_all_one_can_do_at_its_address(signed_in, tent):
     # It was the address of the form: a page open since before an update must not seem to save.
     assert signed_in.post(f"/gear/{tent.pk}/", {"name": "Tarp"}).status_code == 405

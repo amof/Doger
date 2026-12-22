@@ -3,15 +3,21 @@
 {% block title %}{{ item.name }}{% endblock %}
 {% block content %}{# a Gear Item to read; its form is one click away. #}
 <div class="item-page is-{{ item.status }}">
-<a href="{% url 'gear:inventory' %}{% if item.status != "owned" %}?status={{ item.status }}{% endif %}#item-{{ item.pk }}" class="back-link">← {% translate "Gear" %}</a>
-<div class="item-top">
-  <div class="gear-card-photo card">{% include "gear/_photo.html" %}</div>
-  <div class="item-main">
-    <header><div class="grow"><h1>{{ item.name }}{% include "gear/_status_badge.html" %}</h1><p class="muted">{{ item.brand }}</p></div><a class="btn" href="{% url 'gear:item_edit' item.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit" %}</a></header>
-    <p class="item-weight"><b class="num">{{ item.weight_grams|weight:units }}</b></p>
-    {% include "gear/_facts.html" %}
-    {% if item.notes %}<p class="item-notes">{{ item.notes }}</p>{% endif %}
-    {% include "gear/_replaces.html" %}
+<header class="item-head">
+  <a href="{% url 'gear:inventory' %}{% if item.status != "owned" %}?status={{ item.status }}{% endif %}#item-{{ item.pk }}" class="back-link">← {% translate "Gear" %}</a>
+  <div class="grow"><h1>{{ item.name }}</h1>
+    <p>{% if item.brand %}<span>{{ item.brand }}</span>{% endif %}<a href="{% url 'gear:inventory' %}#shelf-{{ item.category.pk }}">{% include "_category_icon.html" with place=item.category.default_place %}{{ item.category }}</a></p></div>
+  <a class="btn btn-primary" href="{% url 'gear:item_edit' item.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit" %}</a>
+</header>
+<div class="item-cards">
+  <div class="card">
+    <p class="item-weight"><b class="num">{{ item.weight_grams|weight:units }}</b><span>{% if item.status == "wishlist" %}✦ {% endif %}{{ item.get_status_display }}</span></p>
+    <div class="gear-card-photo">{% include "gear/_photo.html" %}</div>
+  </div>
+  <div class="card">
+    {% include "gear/_facts.html" with titled=True %}
+    {% if item.notes %}<section><h2>{% translate "Notes" %}</h2><p class="item-notes">{{ item.notes }}</p></section>{% endif %}
+    {% if lighter or item.replaces %}<div class="item-swaps">{% include "gear/_replaces.html" %}</div>{% endif %}
   </div>
 </div>
 <div class="item-where">

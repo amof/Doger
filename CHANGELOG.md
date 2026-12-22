@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - That form is easier to read, and fits on one screen: the weight, how many you own, the status and the photo at the left, the rest at the right, in larger text. A click on the weight and you type the new one; + and − change how many, with what they weigh together. On phones Save stays at the bottom of the screen.
 - A photo can be dropped on the form, and shows before it is saved.
 - The form asks before you leave it with changes that are not saved.
+- The page of a Gear Item is laid out as its form: what it weighs on the colour of its status, which it now says when it is Owned too, and the photo at the left, the rest at the right.
+- The Categories page is calmer: a row is an icon, a name, how many Gear Items it holds and what the Owned ones weigh. A click on a name and you type the new one. Drag a Category by its handle to move it, or press ↑ and ↓ there; Rename, Move and Delete are under "⋯".
+- The import from LighterPack takes a CSV file dropped on it, and shows which one is chosen. On phones, what becomes of each row is chosen below it, over the whole width.
 - A Gear Item has a Category, a brand and a model, which is what was called its name. The former Model, for a size, a version or a colour, is gone: upgrading moves what it held to the first line of the Notes, and so does importing an older Archive. Pack Lists, Treks and shared pages show the brand alone under each Gear Item. Descriptions imported from LighterPack go to the Notes; the export has the brand alone as description.
 
 ### Fixed
@@ -41,7 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changing an Entry of a Pack List no longer adds the rows of the "Base Weight by Category" table among the Entries, until the page was loaded again.
 - Gear Items are links in statistics, comparisons, Pack Lists and Treks, where some were plain text.
 - The form of a Gear Item says why it refuses Labels, when they are too long together.
-- On phones, the buttons to add a Gear Item no longer run off the screen.
+- On phones, the buttons to add a Gear Item no longer run off the screen, nor does the form to import from LighterPack.
+- The Categories page shows Categories in their order. Moving one changed the Gear page alone.
+- The import from LighterPack says why it refuses an empty file.
 - A photo found by “Fetch details” still shows when the form is refused.
 
 ## [0.3.0] - 2026-12-18

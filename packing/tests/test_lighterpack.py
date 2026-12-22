@@ -150,6 +150,12 @@ def test_fetch_problems_are_shown(signed_in, fetched):
     assert "404" in response.content.decode()
 
 
+def test_an_empty_file_is_refused_with_a_reason(signed_in):
+    page = signed_in.post("/lists/import/", {"csv_file": SimpleUploadedFile("empty.csv", b"")}).content.decode()
+
+    assert "The submitted file is empty." in page
+
+
 def test_review_without_an_import_goes_back_to_the_start(signed_in):
     assert signed_in.get("/lists/import/review/").url == "/lists/import/"
 

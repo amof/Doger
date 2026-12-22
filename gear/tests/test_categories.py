@@ -73,6 +73,39 @@ def test_reordering_moves_a_category_and_the_gear_page_follows(signed_in, hiker,
     assert [g.category.name for g in groups] == ["Sleep System", "Shelter"]
 
 
+def test_the_page_shows_them_in_their_order(signed_in, hiker):
+    # The count of Gear Items made Django forget it: the page kept the order they were made in.
+    sleep = hiker.categories.get(name="Sleep System")
+
+    signed_in.post(f"/categories/{sleep.pk}/move/", {"direction": "up"})
+
+    shown = signed_in.get("/categories/").context["categories"]
+    assert [c.name for c in shown] == names(hiker) and shown[0] == sleep
+
+
+def test_dragging_saves_the_order_of_the_page(signed_in, hiker, other):
+    first, second, third, *rest = hiker.categories.all()
+    theirs = list(other.categories.values_list("pk", "position"))
+    # One made since in another tab is not named, and comes last; another User's, or what is no id, is left alone.
+    order = [third.pk, "x", first.pk, other.categories.last().pk, *(c.pk for c in rest)]
+
+    assert signed_in.post("/categories/order/", {"order": order}).status_code == 204
+
+    assert list(hiker.categories.all()) == [third, first, *rest, second]
+    assert list(other.categories.values_list("pk", "position")) == theirs
+
+
+def test_each_says_what_its_owned_gear_weighs(signed_in, make_item):
+    make_item("Tent", weight_grams=900)
+    make_item("Peg", weight_grams=10, quantity_owned=8)
+    make_item("Wish", weight_grams=400, status="wishlist")
+    make_item("Old", weight_grams=2000, status="retired")
+
+    shown = signed_in.get("/categories/").context["categories"]
+
+    assert [(c.item_count, c.owned_grams) for c in shown[:2]] == [(4, 980), (0, 0)]
+
+
 def test_moving_past_the_ends_does_nothing(signed_in, hiker):
     first = hiker.categories.first()
     before = names(hiker)

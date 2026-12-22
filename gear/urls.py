@@ -21,6 +21,7 @@ urlpatterns = [
     path("gear/autofill/", autofill.autofill, name="autofill"),
     path("gear/autofill/image/<str:token>/", autofill.autofill_image, name="autofill_image"),
     path("categories/", categories.category_list, name="categories"),
+    path("categories/order/", categories.category_order, name="category_order"),
     path("categories/<int:pk>/rename/", categories.category_rename, name="category_rename"),
     path("categories/<int:pk>/move/", categories.category_move, name="category_move"),
     path("categories/<int:pk>/delete/", categories.category_delete, name="category_delete"),
