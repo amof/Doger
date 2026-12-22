@@ -1069,39 +1069,79 @@ dialog.is-bare .card { border: 0; box-shadow: none; }
 .sheet-veil { display: none; }
 .sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; min-height: 52px; margin: 0 -20px 16px; padding: 0 10px 0 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .sheet-head > :first-child { margin-right: auto; }
-.sheet-head .btn-icon { font-size: 20px; }
-.sheet-walk { display: inline-flex; align-items: center; gap: 2px; margin-left: -12px; }
-.sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-.sheet-body > .gear-card-photo { aspect-ratio: 16 / 10; border: 1px solid var(--border); border-radius: 14px; }
-.sheet-body h2 { font-size: 21px; letter-spacing: -.015em; overflow-wrap: anywhere; }
-.sheet-body h2:focus { outline: none; }
-.sheet-body h3, .choose h3 { margin: 0 0 8px; color: var(--text-3); font-size: 12px; }
-.sheet-body p { margin: 2px 0 0; }
-.sheet-body > .btn { justify-self: start; }
-.item-weight b { font-size: 26px; letter-spacing: -.02em; }
-.sheet-body .item-weight { margin-top: 10px; }
-.sheet-place { padding: 14px; border-radius: 12px; background: var(--accent-weak); }
-.sheet-place h3 { color: var(--accent); }
-.sheet-place .segmented { display: flex; width: fit-content; max-width: 100%; background: var(--surface); }
-.sheet-place .segmented button { flex: 1 1 auto; min-width: 0; padding: 5px 8px; }
-.sheet-place .segmented button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.sheet-quantity { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-.sheet-line { display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid var(--border); text-decoration: none; }
-.sheet-line:hover { color: var(--accent); }
+.sheet-head .btn-icon { color: var(--text-2); }
+.sheet-head .btn-icon .ico { width: 20px; height: 20px; }
+.sheet-walk { display: inline-flex; align-items: center; gap: 2px; margin-left: -12px; font-size: 13px; }
+/* a Gear Item in it, in the order of its form: its name, its weight on the colour of its status, how the list or Trek
+   takes it, its photo, then what Doger knows. What one does with it stays at the bottom. */
+#sheet-content:has(> .sheet-foot) { display: flex; flex-direction: column; min-height: 100%; }
+.sheet:has(.sheet-foot) { padding-bottom: 0; }
+.sheet-body { flex: 1; margin: -16px -20px 0; }
+.sheet-body > * { margin: 0; padding: 16px 20px; }
+.sheet-body > * + * { border-top: 1px solid var(--border); }
+.sheet-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.sheet-title h2 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.sheet-title h2:focus { outline: none; }
+.sheet-title p { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 0 14px; margin: 0; color: var(--text-2); }
+.sheet-title a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.sheet-title a:hover { color: var(--accent); text-decoration: underline; }
+.sheet-title .ico { width: 16px; height: 16px; }
+.sheet-body > .sheet-weight { display: grid; justify-items: center; padding: 12px 20px 14px; border-top: 0; background: var(--accent-weak); }
+.is-wishlist > .sheet-weight { background: var(--wish-bg); }
+.is-retired > .sheet-weight { background: var(--surface-2); }
+.sheet-weight b { font-size: 32px; font-weight: 700; letter-spacing: -.025em; line-height: 40px; }
+.sheet-weight span { color: var(--text-2); font-size: 13px; }
+.sheet-body h3, .choose h3 { margin: 0 0 8px; font-size: 14px; }
+.sheet-body section > p { margin: 0; }
+.sheet-body section > p + p { margin-top: 4px; font-size: 13px; }
+.sheet-place .segmented { display: flex; border-radius: 10px; padding: 3px; }
+.sheet-place .segmented button { flex: 1 1 auto; min-width: 0; padding: 6px 8px; border-radius: 7px; }
+.sheet-place .segmented button:hover { color: var(--text); }
+.sheet-place .segmented button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; box-shadow: none; }
+.sheet-quantity { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.sheet-quantity .is-danger { margin: 0 -10px 0 auto; }
+.sheet-quantity .is-danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.sheet-quantity .stepper { height: 38px; border-color: var(--field-border); overflow: hidden; }
+.sheet-quantity .stepper button { width: 38px; height: 100%; font-size: 18px; }
+.sheet-quantity .stepper button:not(:disabled):hover { background: var(--surface-2); color: var(--text); }
+.sheet-quantity .stepper input[type=number] { height: 100%; font-size: 16px; font-weight: 650; }
+.sheet-body > .gear-card-photo { aspect-ratio: 16 / 9; padding: 0; }
+.sheet-body > .gear-card-photo img { padding: 16px; }
+.sheet-swaps { display: grid; gap: 8px; }
+.sheet-swaps .thumb { width: 44px; height: 44px; }
+.sheet-line { display: flex; align-items: center; gap: 10px; min-height: 42px; margin: 0 -20px; padding: 0 20px; text-decoration: none; }
+.sheet-line::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 2px; border: solid var(--text-3); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
+.sheet-line:hover { background: var(--surface-2); }
+.sheet-line .grow { overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-body h3:has(+ .sheet-line) { margin-bottom: 2px; }
+.sheet-body section:has(> .sheet-line:last-child) { padding-bottom: 8px; }
+.sheet-body .is-none { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.sheet-body .is-none h3 { margin: 0; }
+.sheet-foot { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; margin: 0 -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
+.sheet-foot .btn { flex: 1; height: 38px; justify-content: center; border-radius: 8px; }
+.sheet-foot .btn-primary { font-weight: 600; }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); }
 .stepper button { width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 16px; cursor: pointer; }
 .stepper button:disabled { opacity: .3; cursor: default; }
 .stepper input[type=number] { width: 44px; height: 30px; padding: 0; border: 0; border-radius: 4px; text-align: center; font-weight: 600; appearance: textfield; }
 .stepper input::-webkit-inner-spin-button { display: none; }
+.item-weight b { font-size: 26px; letter-spacing: -.02em; }
 .facts { display: grid; gap: 8px; margin: 0; }
 .facts div { display: flex; justify-content: space-between; gap: 16px; }
 .facts dt { color: var(--text-2); }
 .facts dd { margin: 0; font-weight: 550; text-align: right; }
+.facts dd { min-width: 0; overflow-wrap: anywhere; }
+.facts a { text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.facts a:hover { color: var(--accent); text-decoration-color: currentColor; }
 .facts a.chip { text-decoration: none; }
-.item-notes { margin: 0; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.sheet-body .facts { gap: 8px; }
+.sheet-body .facts div { align-items: baseline; line-height: 24px; }
+.sheet-body .chip { height: 24px; padding: 0 9px; font-size: 13px; }
+.item-notes { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .replaces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1.5px dashed color-mix(in srgb, var(--wish) 55%, transparent); border-radius: 12px; }
 .replaces .grow { flex: 1 1 130px; }
 .replaces .grow > * { display: block; margin: 0; }
+.replaces :is(.saving, .item-sub) { margin: 0; font-size: 13px; }
 .replaces .item-name { text-decoration: none; }
 .replaces .item-name:hover { text-decoration: underline; }
 .grow { flex: 1; min-width: 0; }
@@ -1153,7 +1193,12 @@ a.where-row:hover { background: var(--surface-2); }
   .list-head .menu { position: absolute; top: 0; right: 0; }
   .list-head .grow { flex-basis: 100%; }
 }
-@media (pointer: coarse) { .sheet-line, .menu > div :is(a, button) { min-height: 44px; } }
+@media (pointer: coarse) {
+  .sheet-line, .menu > div :is(a, button) { min-height: 44px; }
+  .sheet-place .segmented button { padding: 10px 8px; }
+  .sheet-quantity .stepper, .sheet-foot .btn { height: 44px; }
+  .sheet-quantity .stepper button { width: 44px; }
+}
 
 /* ---------- the form of a Gear Item: what it weighs and its photo at the left, the rest at the right ---------- */
 :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235f625c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); --chevron-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a2a89f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); }

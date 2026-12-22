@@ -1,11 +1,10 @@
-{% load doger_units i18n %}{% comment %}What Doger knows about a Gear Item, beside a page and on its own.{% endcomment %}
+{% load doger_units i18n %}{% comment %}What Doger knows about a Gear Item, beside a page and on its own. titled: its Category stands under its name already.{% endcomment %}
 <dl class="facts">
-  <div><dt>{% translate "Category" %}</dt><dd><a href="{% url 'gear:inventory' %}#shelf-{{ item.category.pk }}">{{ item.category }}</a></dd></div>
+  {% if not titled %}<div><dt>{% translate "Category" %}</dt><dd><a href="{% url 'gear:inventory' %}#shelf-{{ item.category.pk }}">{{ item.category }}</a></dd></div>{% endif %}
   <div><dt>{% translate "Usage" %}</dt><dd>{% if item.usage %}<a href="{% url 'packing:treks' %}?gear={{ item.pk }}">{% blocktranslate trimmed count counter=item.usage.treks %}{{ counter }} Trek{% plural %}{{ counter }} Treks{% endblocktranslate %}</a> · {% blocktranslate trimmed count counter=item.usage.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}{% if item.usage.km %} · {{ item.usage.km|floatformat:"-1" }} km{% endif %}{% else %}{% translate "Never used" %}{% endif %}</dd></div>
   {% if item.price is not None %}<div><dt>{% translate "Price" %}</dt><dd>{{ item.price|money:currency }}</dd></div>{% endif %}
   {% if item.purchase_date and item.status != "wishlist" %}<div><dt>{% translate "Age" %}</dt><dd>{% include "gear/_age.html" %}{% if item.status == "owned" %} · {% blocktranslate trimmed with year=item.purchase_date|date:"Y" %}since {{ year }}{% endblocktranslate %}{% endif %}</dd></div>{% endif %}
   {% if item.quantity_owned > 1 %}<div><dt>{% translate "Owned" %}</dt><dd class="num">{{ item.quantity_owned }} · {{ item.total_weight_grams|weight:units }}</dd></div>{% endif %}
   {% if item.labels.all %}<div><dt>{% translate "Labels" %}</dt><dd class="chips">{% for lb in item.labels.all %}<a class="chip" href="{% url 'gear:inventory' %}?label={{ lb.name|urlencode }}">{{ lb.name }}</a>{% endfor %}</dd></div>{% endif %}
-  {% if item.product_url %}<div><dt>{% translate "Product page" %}</dt><dd><a href="{{ item.product_url }}" target="_blank" rel="noopener noreferrer">{% translate "Open" %} <span aria-hidden="true">↗</span><span class="sr-only">({% translate "opens in a new tab" %})</span></a></dd></div>{% endif %}
+  {% if item.product_url %}<div><dt>{% translate "Product page" %}</dt><dd><a href="{{ item.product_url }}" target="_blank" rel="noopener noreferrer">{{ item.product_site }} <span aria-hidden="true">↗</span><span class="sr-only">({% translate "opens in a new tab" %})</span></a></dd></div>{% endif %}
 </dl>
-{% if item.notes %}<p class="item-notes">{{ item.notes }}</p>{% endif %}

@@ -1,5 +1,5 @@
 {% load doger_units i18n %}{% comment %}The sheet to add gear from. Each one adds an Entry to the list under it, and the sheet stays.{% endcomment %}
-<div class="sheet-head"><h2>{% translate "Add gear" %}</h2><button type="button" class="btn btn-ghost btn-icon" data-close-sheet aria-label="{% translate "Close" %}">×</button></div>
+<div class="sheet-head"><h2>{% translate "Add gear" %}</h2><button type="button" class="btn btn-ghost btn-icon" data-close-sheet aria-label="{% translate "Close" %}">{% include "_icon.html" with name="close" %}</button></div>
 <div class="choose" data-filter-scope hx-target="#entry-rows" hx-swap="outerHTML">
   <input type="search" data-filter data-autofocus placeholder="{% translate "Search your gear…" %}" aria-label="{% translate "Search" %}" autocomplete="off">
   {% if labels %}<div class="choose-labels"><span class="muted small">{% translate "Add all with Label" %}</span>{% for lb in labels %}<button type="button" class="filter-chip" hx-post="{{ entries_url }}label/" hx-vals='{"label": "{{ lb.name|escapejs }}"}'>#{{ lb.name }}</button>{% endfor %}</div>{% endif %}

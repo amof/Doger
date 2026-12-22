@@ -98,6 +98,23 @@ def test_the_sheet_is_not_a_whole_page(signed_in, tent):
     assert "<html" not in html and "Lunar Solo" in html and f'href="/gear/{tent.pk}/"' in html
 
 
+def test_the_product_page_is_told_by_its_site(signed_in, tent):
+    tent.product_url = "https://www.sixmoondesigns.com/products/lunar-solo?variant=1"
+    tent.save()
+
+    for url in (f"/gear/{tent.pk}/", f"/gear/{tent.pk}/sheet/"):
+        assert ">sixmoondesigns.com <" in page(signed_in, url)
+
+
+def test_several_in_a_list_say_what_they_weigh_together(signed_in, tent, summer):
+    url = f"/gear/{tent.pk}/sheet/?from=list-{summer.pk}"
+    assert "= 852 g" not in page(signed_in, url)
+
+    summer.entries.update(quantity=2)
+
+    assert "= 1.70 kg" in page(signed_in, url)
+
+
 def test_from_a_list_it_is_changed_there(signed_in, make_item, tent, summer):
     summer.entries.create(gear_item=make_item("Quilt", "Sleep System", weight_grams=852))
     summer.entries.create(gear_item=make_item("Shoes", "Clothing", weight_grams=600), worn=True)

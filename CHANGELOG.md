@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The age of each Gear Item, in years since it was bought, and the average of what you own. Retired gear shows the year it was bought instead.
 - The Gear page can be ordered by weight, name, nights out, price or age.
 - Each Gear Item has a page to read: its photo, what Doger knows about it, the lighter ones set to replace it, the Pack Lists that take it, where it can be added or removed, and the Treks it went on, with those where it was not used.
-- A click on a Gear Item, on any page, shows it beside that page (over it on phones). From a Pack List, or a Trek to mark Done, it is changed there: in the pack, Worn or Consumable, how many, removed, or swapped for a lighter one. Next and Previous, or J and K, go through the gear of the page.
+- A click on a Gear Item, on any page, shows it beside that page (over it on phones). From a Pack List, or a Trek to mark Done, it is changed there: in the pack, Worn or Consumable, how many, removed, or swapped for a lighter one. Next and Previous, or J and K, go through the gear of the page. It is laid out as the form: the weight stands out on the colour of the status, and Edit stays in sight at the bottom.
 - The rows of a Pack List say which Swap would save the most, and what often stays in the pack.
 - A Trek can be looked at without opening it: its gear, what it waits for, its weights, and what changed since the Trek before with the same Pack List.
 - "Mark Done" is on the page of Pack Lists and Treks, beside the Trek it is for.

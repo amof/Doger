@@ -10,6 +10,7 @@
     <header><div class="grow"><h1>{{ item.name }}{% include "gear/_status_badge.html" %}</h1><p class="muted">{{ item.brand }}</p></div><a class="btn" href="{% url 'gear:item_edit' item.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit" %}</a></header>
     <p class="item-weight"><b class="num">{{ item.weight_grams|weight:units }}</b></p>
     {% include "gear/_facts.html" %}
+    {% if item.notes %}<p class="item-notes">{{ item.notes }}</p>{% endif %}
     {% include "gear/_replaces.html" %}
   </div>
 </div>

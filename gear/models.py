@@ -1,4 +1,5 @@
 from functools import cache
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -154,6 +155,11 @@ class GearItem(models.Model):
     @property
     def total_weight_grams(self):
         return self.weight_grams * self.quantity_owned
+
+    @property
+    def product_site(self):
+        """Where its product page is, as one says it: "durstongear.com"."""
+        return (urlsplit(self.product_url).hostname or "").removeprefix("www.")
 
     @property
     def age(self):
