@@ -61,6 +61,8 @@ OIDC_DISCOVERY_URL = env("OIDC_DISCOVERY_URL")
 OIDC_CLIENT_ID = env("OIDC_CLIENT_ID")
 OIDC_CLIENT_SECRET = env("OIDC_CLIENT_SECRET")
 OIDC_SCOPES = env("OIDC_SCOPES", "openid email profile")
+# Only for a provider in authentik whose issuer is not the address the discovery URL is built from.
+OIDC_ISSUER = env("OIDC_ISSUER")
 _oidc = {
     "DOGER_OIDC_DISCOVERY_URL": OIDC_DISCOVERY_URL,
     "DOGER_OIDC_CLIENT_ID": OIDC_CLIENT_ID,

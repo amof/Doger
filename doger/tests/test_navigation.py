@@ -70,6 +70,17 @@ def test_an_older_link_to_filtered_gear_still_works(signed_in, hiker, make_item)
     assert "Dream pack" in signed_in.get("/?status=wishlist").content.decode()
 
 
+def test_all_on_a_page_opened_by_an_older_link_shows_gear_not_lists(signed_in, hiker, make_item):
+    """Its address is "?", which is "/" there: htmx put the page of Pack Lists where the gear was."""
+    hiker.pack_lists.create(name="Summer")
+    make_item("X-Mid 1")
+
+    response = signed_in.get("/", HTTP_HX_REQUEST="true")
+
+    assert response.status_code == 200 and "X-Mid 1" in response.content.decode()
+    assert response["HX-Push-Url"] == "/gear/?"
+
+
 def test_the_logo_goes_where_doger_opens_and_gear_to_the_gear(signed_in):
     page = signed_in.get("/auth/me/").content.decode()
 

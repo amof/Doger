@@ -196,3 +196,51 @@ def test_real_client_builds_an_authorize_url_with_pkce_state_and_nonce(client):
     assert set(params["scope"][0].split()) == {"openid", "email", "profile"}
     assert params["code_challenge_method"] == ["S256"]
     assert params["state"] and params["nonce"] and params["code_challenge"]
+
+
+AUTHENTIK = "https://auth.example.org"
+
+
+@pytest.fixture
+def discovery(monkeypatch):
+    """Uses Authlib for real; returns a function that fakes the discovery document, with this issuer."""
+    from accounts import oidc
+
+    monkeypatch.setattr(oidc, "_oauth", None)
+
+    def announce(issuer):
+        document = {"issuer": issuer, "authorization_endpoint": f"{AUTHENTIK}/authorize",
+                    "end_session_endpoint": f"{AUTHENTIK}/end"}
+        answer = mock.Mock(**{"json.return_value": document})
+        monkeypatch.setattr("requests.Session.request", lambda *args, **kwargs: answer)
+
+    return announce
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("issuer", "setting"), [
+    (f"{AUTHENTIK}/application/o/doger/", ""),  # authentik's default: an issuer for each provider
+    (f"{AUTHENTIK}/", f"{AUTHENTIK}/"),  # one issuer for all of them
+])
+def test_sign_in_and_out_with_either_issuer_mode_of_authentik(client, settings, discovery, issuer, setting):
+    from accounts import oidc
+
+    settings.OIDC_ISSUER = setting
+    discovery(issuer)
+
+    assert client.get("/auth/authentik/").url.startswith(f"{AUTHENTIK}/authorize?")
+    assert oidc.end_session_url("id-token").startswith(f"{AUTHENTIK}/end?")
+
+
+@pytest.mark.django_db
+def test_an_issuer_that_is_not_the_one_expected_is_refused_without_an_error_page(client, discovery, caplog):
+    from accounts import oidc
+
+    discovery(f"{AUTHENTIK}/")
+
+    response = client.get("/auth/authentik/")
+
+    assert response.status_code == 400
+    assert "could not be verified" in response.content.decode()
+    assert f"{AUTHENTIK}/" in caplog.text
+    assert oidc.end_session_url("id-token") == ""

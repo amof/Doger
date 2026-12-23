@@ -62,6 +62,9 @@ def oidc_start(request):
     redirect_uri = settings.BASE_URL + reverse("accounts:callback")
     try:
         return oidc.client().authorize_redirect(request, redirect_uri)
+    except OAuthError as exc:  # such as an issuer that is not the one expected: see DOGER_OIDC_ISSUER
+        logger.error("Sign-in could not start: %s", exc)
+        return _failed(request, _("The answer from authentik could not be verified."))
     except RequestException:
         logger.exception("Could not reach the OIDC provider")
         return render(request, "accounts/sign_in_failed.html",

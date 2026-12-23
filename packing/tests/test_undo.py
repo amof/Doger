@@ -154,3 +154,16 @@ def test_an_entry_does_not_come_back_into_a_trek_marked_done_meanwhile(signed_in
 
     assert "Too late to undo." in page
     assert [e.gear_item.name for e in planned.entries.all()] == ["X-Mid 1"]
+
+
+def test_an_entry_that_comes_back_into_a_list_comes_back_into_its_planned_treks(signed_in, pack_list, make_trek, make_item):
+    """From the page of a Gear Item: nothing then opens the list, which would have had them follow it."""
+    stove = make_item("Stove", "Kitchen")
+    entry = pack_list.entries.create(gear_item=stove)
+    trek = make_trek(start=10, source=pack_list, gear=[stove])
+    removed = signed_in.post(f"/lists/{pack_list.pk}/entries/{entry.pk}/remove/", {"elsewhere": "1"}, **HX)
+    assert not trek.entries.exists()
+
+    signed_in.post(json.loads(removed["HX-Trigger"])["doger:snackbar"]["undo"], {"next": f"/gear/{stove.pk}/"})
+
+    assert [e.gear_item for e in trek.entries.all()] == [stove]

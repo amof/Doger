@@ -102,3 +102,12 @@ def test_deleting_a_gear_item_forgets_labels_no_gear_item_carries_any_more(signe
 
     assert response.status_code == 302
     assert sorted(hiker.labels.values_list("name", flat=True)) == ["rain"]
+
+
+def test_no_label_holds_a_comma_wherever_it_is_typed(signed_in, hiker, make_item):
+    """The form of a Gear Item separates Labels with commas: one holding a comma became two when it was saved."""
+    tent = make_item("Tent")
+
+    signed_in.post("/gear/change/", {"items": tent.pk, "add_label": "winter, rain"}, HTTP_HX_REQUEST="true")
+
+    assert [label.name for label in tent.labels.all()] == ["winter-rain"]

@@ -2,7 +2,7 @@
 
 # ---- build: install dependencies and collect static files ----
 FROM python:3.15-slim AS build
-COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock ./

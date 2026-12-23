@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### Added
 
 - Several Gear Items can be changed at once, on the Gear page: select them, then move them to a Category, set their status, or add and remove Labels, all with Undo. On wide screens a panel beside the gear does it, and Gear Items can be dragged onto its Categories; on phones, a bar at the bottom. A selection stays while you search for more.
@@ -18,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The rows of a Pack List say which Swap would save the most, and what often stays in the pack.
 - A Trek can be looked at without opening it: its gear, what it waits for, its weights, and what changed since the Trek before with the same Pack List.
 - "Mark Done" is on the page of Pack Lists and Treks, beside the Trek it is for.
+- `DOGER_OIDC_ISSUER`, an optional setting for a provider in authentik whose Issuer mode is "Same identifier is used for all providers".
 
 ### Changed
 
@@ -41,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Titles have the same size on every page, and no text is smaller than 12 pixels.
 - The import from LighterPack takes a CSV file dropped on it, and shows which one is chosen. On phones, what becomes of each row is chosen below it, over the whole width.
 - A Gear Item has a Category, a brand and a model, which is what was called its name. The former Model, for a size, a version or a colour, is gone: upgrading moves what it held to the first line of the Notes, and so does importing an older Archive. Pack Lists, Treks and shared pages show the brand alone under each Gear Item. Descriptions imported from LighterPack go to the Notes; the export has the brand alone as description.
+- The issuer that authentik announces must be the one its address is built from, or `DOGER_OIDC_ISSUER`. Otherwise signing in through authentik is refused, and the log says which issuer it found.
 
 ### Fixed
 
@@ -51,6 +55,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Categories page shows Categories in their order. Moving one changed the Gear page alone.
 - The import from LighterPack says why it refuses an empty file.
 - A photo found by “Fetch details” still shows when the form is refused.
+- A Trek marked Done the day it starts, such as a day hike, no longer keeps a Wishlist Gear Item you chose to remove from it, when you had bought another one.
+- Undo of an Entry removed from a Pack List puts it back in the Planned Treks of that list too, without opening the list first.
+- A Planned Trek put in a Pack List shows what is in that list at once, on its Share Link too, rather than once it is opened.
+- Importing an Archive adds all of what has the same name in it, such as two Gear Items of the same brand and model, or two Pack Lists: the second one was left out, and its Entries went to the first. What you had before still stays as it is, and importing the same file twice still changes nothing.
+- Descriptions imported from LighterPack are no longer cut after 150 characters.
+- Enter, in the form of a new Gear Item, saves it, rather than saving it and opening an empty form.
+- Looking at the Treks of a Pack List no longer makes other Users' changes wait.
 
 ## [0.3.0] - 2026-12-18
 
@@ -160,7 +171,8 @@ The first release of Doger as a self-hosted web app, the successor of the Doger 
 - CSV exports neutralise cells that spreadsheets would run as formulas.
 - `compose.yaml` publishes port 8000 on `127.0.0.1` only by default.
 
-[Unreleased]: https://github.com/amof/Doger/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/amof/Doger/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/amof/Doger/releases/tag/v0.4.0
 [0.3.0]: https://github.com/amof/Doger/releases/tag/v0.3.0
 [0.2.0]: https://github.com/amof/Doger/releases/tag/v0.2.0
 [0.1.0]: https://github.com/amof/Doger/releases/tag/v0.1.0

@@ -756,8 +756,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const step = { j: 1, k: -1 }[e.key.toLowerCase()];
     if (step && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) walk(step);
   }, true);
+  // The address of what the page shows, which htmx changes with a filter, even while the sheet is open.
+  const address = () => location.pathname + location.search;
+  let here = address();
+  for (const name of ["htmx:pushedIntoHistory", "htmx:replacedInHistory"]) document.addEventListener(name, () => { here = address(); });
   // Back closes it. Before htmx, which would load the page again (this script comes first).
   addEventListener("popstate", (e) => {
+    if (address() !== here) { e.stopImmediatePropagation(); location.reload(); return; }  // back to other filters
     if (e.state?.sheet) { e.stopImmediatePropagation(); load(e.state.sheet); } else if (open) { e.stopImmediatePropagation(); hide(); }
   });
   // Back from the page of a Gear Item, to a page whose sheet was open.

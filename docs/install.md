@@ -68,7 +68,7 @@ Apart from the local admin, everyone signs in through authentik, and a Doger acc
 
    Copy the **Client ID** and **Client Secret** into `DOGER_OIDC_CLIENT_ID` and `DOGER_OIDC_CLIENT_SECRET`.
 2. Go to **Applications → Applications → Create**: name `Doger`, slug `doger`, provider `Doger`, launch URL your `DOGER_BASE_URL`.
-3. Set `DOGER_OIDC_DISCOVERY_URL` to `https://<your authentik>/application/o/doger/.well-known/openid-configuration` (replace `doger` if you chose another slug).
+3. Set `DOGER_OIDC_DISCOVERY_URL` to `https://<your authentik>/application/o/doger/.well-known/openid-configuration` (replace `doger` if you chose another slug). If the provider's **Issuer mode** is *Same identifier is used for all providers*, also set `DOGER_OIDC_ISSUER` to the `issuer` shown at that address, exactly as written there, usually `https://<your authentik>/`. Do not change the mode once people use Doger: it knows them by the issuer, and would give each a new, empty account.
 4. To limit who can use Doger, open the application's **Policy / Group / User Bindings** tab and bind the group (or users) allowed in. Without a binding, every authentik user can sign in.
 
 Restart Doger (`docker compose up -d`) after changing `.env`.

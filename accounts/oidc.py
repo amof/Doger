@@ -3,7 +3,7 @@
 import time
 from urllib.parse import urlencode
 
-from authlib.integrations.django_client import OAuth
+from authlib.integrations.django_client import OAuth, OAuthError
 from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
@@ -31,6 +31,7 @@ def client():
             client_id=settings.OIDC_CLIENT_ID,
             client_secret=settings.OIDC_CLIENT_SECRET,
             server_metadata_url=settings.OIDC_DISCOVERY_URL,
+            issuer=settings.OIDC_ISSUER or None,
             client_kwargs={"scope": settings.OIDC_SCOPES, "code_challenge_method": "S256"},
         )
     return _oauth.authentik
@@ -90,12 +91,12 @@ def needs_recheck(request):
 
 
 def end_session_url(id_token):
-    """authentik's address that ends its own sign-in too, or "" when it offers none or cannot be reached."""
+    """authentik's address that ends its own sign-in too, or "" when it offers none, or cannot be reached or trusted."""
     if not id_token:
         return ""
     try:
         endpoint = client().load_server_metadata().get("end_session_endpoint")
-    except (RequestException, ValueError):
+    except (OAuthError, RequestException, ValueError):
         return ""
     if not endpoint:
         return ""
