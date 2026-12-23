@@ -279,6 +279,20 @@ def test_another_users_treks_are_off_limits(client, hiker, other, summer, plan, 
     assert not other.treks.exists()
 
 
+@pytest.mark.django_db(transaction=True)
+def test_looking_at_the_treks_of_a_list_takes_no_write_lock(signed_in, pack_list, monkeypatch):
+    from django.db import connection
+
+    from packing.views import treks
+
+    locked = []
+    monkeypatch.setattr(treks, "story", lambda *args: locked.append(connection.in_atomic_block))
+
+    signed_in.get(f"/lists/{pack_list.pk}/treks/")
+
+    assert locked == [False]
+
+
 # ---------- Treks without a Pack List ----------
 
 def test_a_trek_without_a_list_is_put_in_one(signed_in, summer, make_trek, make_item):
@@ -291,6 +305,15 @@ def test_a_trek_without_a_list_is_put_in_one(signed_in, summer, make_trek, make_
     assert trek.source_pack_list == summer
     assert [e.gear_item.name for e in trek.entries.all()] == ["Old tent"]  # history does not change
     assert "without a Pack List" not in signed_in.get("/treks/").content.decode()
+
+
+def test_a_trek_ahead_put_in_a_list_shows_that_list_at_once(signed_in, pack_list, make_trek, make_item):
+    pack_list.entries.create(gear_item=make_item("New tent"))
+    trek = make_trek("GR 20", start=10, gear=[make_item("Old tent")])
+
+    response = signed_in.post(f"/treks/{trek.pk}/list/", {"list": pack_list.pk}, follow=True)
+
+    assert [e.gear_item.name for e in response.context["panel"].entries] == ["New tent"]
 
 
 def test_a_trek_without_a_list_makes_a_new_one(signed_in, hiker, make_trek, make_item):

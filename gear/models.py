@@ -93,8 +93,8 @@ def folded(name):
 
 
 def normalise_label(text):
-    """'#Winter Camping ' → 'winter-camping'"""
-    return "-".join(text.strip().lstrip("#").lower().split())[:40]
+    """'#Winter Camping ' → 'winter-camping'. No commas: they separate Labels in the form of a Gear Item."""
+    return "-".join(text.replace(",", " ").strip().lstrip("#").lower().split())[:40]
 
 
 class Label(models.Model):

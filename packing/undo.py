@@ -14,6 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import PackList, PackListEntry, Trek, TrekEntry
+from .outings import follow_all
 
 SESSION_KEY = "doger_undo"
 # The snackbar offers Undo for 8 seconds; the server allows some slack for a slow phone.
@@ -120,6 +121,8 @@ def restore_entry(user, data):
         return None
     fields = {k: v for k, v in data.items() if k not in ("kind", "container", "at", "user")}
     _restore_entries(user, TrekEntry if trek else PackListEntry, "trek" if trek else "pack_list", container, [fields])
+    if not trek:  # bulk_create() sends no signal
+        follow_all(source_pack_list=container)
     return container
 
 

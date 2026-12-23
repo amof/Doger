@@ -211,3 +211,11 @@ def test_a_category_differing_in_the_case_of_an_accented_letter_is_reused(hiker)
 
     assert _resolve_category(hiker, "équipement", "", created) == equipment
     assert created == []
+
+
+def test_a_long_description_goes_whole_to_the_notes():
+    """It was cut to 150 characters, the most the former Model held."""
+    text = "Warm. " * 60
+    rows = lp.parse((HEADER + f'Quilt,Sleep,"{text}",1,500,gram,,,,\n').encode())
+
+    assert rows[0].desc == text.strip()

@@ -18,9 +18,10 @@ from ..models import GearItem, Label
 def home(request):
     """Where Doger opens: Lists & Treks once the User has a Pack List, their gear until then.
 
-    The inventory used to be here: a link to it with a filter (/?status=wishlist) still shows it.
+    The inventory used to be here: a link to it with a filter (/?status=wishlist) still shows it. On that page "All"
+    leads to "?", which htmx asks for here.
     """
-    if not request.GET and request.user.pack_lists.exists():
+    if not request.GET and not request.headers.get("HX-Request") and request.user.pack_lists.exists():
         return redirect("packing:index")
     return inventory(request)
 

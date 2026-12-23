@@ -20,7 +20,6 @@ from ..weights import group_by_category, summarize, target_gap
 from .lists import _editor_context, _render_editor, _with_entries, pack_list_edit, plan_form
 
 
-@transaction.atomic
 def list_treks(request, pk):
     """A Pack List's Treks and how it evolved; a POST plans one more, which shows the list until it leaves."""
     pack_list = get_object_or_404(PackList, pk=pk, owner=request.user)
@@ -36,8 +35,9 @@ def list_treks(request, pk):
         return pack_list_edit(request, pk, planning=form)
     trek = form.save(commit=False)
     trek.owner, trek.source_pack_list = request.user, pack_list
-    trek.save()
-    follow(trek)  # also when it already left: a Trek noted down afterwards starts from the list as it is today
+    with transaction.atomic():
+        trek.save()
+        follow(trek)  # also when it already left: a Trek noted down afterwards starts from the list as it is today
     return redirect("packing:trek", pk=trek.pk)
 
 
@@ -56,6 +56,8 @@ def trek_file(request, pk):
         pack_list = get_object_or_404(request.user.pack_lists, pk=int_param(request.POST.get("list")))
     trek.source_pack_list = pack_list
     trek.save(update_fields=["source_pack_list"])
+    if trek.follows_list:
+        follow(trek)
     messages.success(request, _("%(trek)s is now in %(list)s.") % {"trek": trek.name, "list": pack_list.name})
     if request.POST.get("list") == "new":
         return redirect("packing:edit", pk=pack_list.pk)
@@ -154,12 +156,12 @@ def trek_delete(request, pk):
 
 @transaction.atomic
 def mark_done(trek, data, wishlist):
-    for item in wishlist:
-        if data[f"resolve_{item.pk}"] == "owned":
-            item.status = GearItem.Status.OWNED
-            item.save(update_fields=["status", "updated_at"])
-        else:
-            trek.entries.filter(gear_item=item).delete()
+    bought = [item for item in wishlist if data[f"resolve_{item.pk}"] == "owned"]
+    for item in bought:
+        item.status = GearItem.Status.OWNED
+        item.save(update_fields=["status", "updated_at"])
+    # Only now: on the day it starts a Trek still follows its list, and does so again when a Gear Item is saved.
+    trek.entries.filter(gear_item__in=[item for item in wishlist if item not in bought]).delete()
     # Freeze weights: later edits to Gear Items do not change a Done Trek.
     for entry in trek.entries.select_related("gear_item"):
         entry.frozen_weight_grams = entry.gear_item.weight_grams

@@ -18,7 +18,7 @@
 
 {% if mode == "edit" %}{% include "packing/_editor.html" %}
 {% else %}
-<div class="list-grid" data-from="trek-{{ trek.pk }}">
+<div class="list-grid" data-from="{% if mode == "pack" %}checklist{% else %}trek{% endif %}-{{ trek.pk }}">
   {% if mode == "pack" %}
   <section class="card hide-packed-scope" style="overflow:hidden">
     <div class="check-toolbar">{% include "packing/_checklist_progress.html" with oob=False %}<label class="muted small"><input type="checkbox" data-hide-packed> {% translate "Hide packed" %}</label></div>

@@ -8,6 +8,8 @@ everything else as it is, so importing the same file twice changes nothing:
 - a Gear Item with the same name and brand is kept as it is, and the file's Entries point to it;
 - a Pack List with the same name, or a Trek with the same name and start date, is left out.
 
+"The same" is said of what the User had before: two of a name in the file are both added.
+
 An imported file is untrusted: sizes are capped before reading, every value is checked as a form would, and
 photos go through the same checks as an upload. Share Links are not carried over.
 """
@@ -296,6 +298,7 @@ def _import(user, data, photos, used):
     categories = _by_name(user.categories.all(), lambda c: category_key(c.name))
     gear_items = _by_name(user.gear_items.order_by("name"), lambda i: _gear_key(i.name, i.brand))
     pack_lists = _by_name(user.pack_lists.all(), lambda p: folded(p.name))
+    lists_before = set(pack_lists)  # those added below join pack_lists, for the Treks that name them
     treks = {(folded(t.name), t.start_date) for t in user.treks.all()}
     for row in _list(data, "categories"):
         name = _text(row, "name")
@@ -334,7 +337,6 @@ def _import(user, data, photos, used):
         if created_at := _moment(row.get("created_at")):
             GearItem.objects.filter(pk=item.pk).update(created_at=created_at)
         gear[row["id"]] = item
-        gear_items.setdefault(_gear_key(name, brand), item)
         replaces[item] = row.get("replaces")
         result.gear_items += 1
     for item, ref in replaces.items():
@@ -364,7 +366,7 @@ def _import(user, data, photos, used):
     for row in _list(data, "pack_lists"):
         name = _text(row, "name")
         what = _("Pack List “%(name)s”") % {"name": name[:60]}
-        if name and folded(name) in pack_lists:
+        if name and folded(name) in lists_before:
             result.kept += 1
             continue
         pack_list = _checked(PackList(owner=user, name=name, description=_text(row, "description"),
@@ -399,7 +401,6 @@ def _import(user, data, photos, used):
             # with another list of that name: without a list it keeps it, and the User can put it in one.
             trek.source_pack_list = None
             trek.save(update_fields=["source_pack_list"])
-        treks.add((folded(name), trek.start_date))
         if created_at := _moment(row.get("created_at")):
             Trek.objects.filter(pk=trek.pk).update(created_at=created_at)
         result.treks += 1

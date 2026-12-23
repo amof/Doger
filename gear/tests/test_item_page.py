@@ -150,9 +150,10 @@ def test_from_a_list_without_it_it_can_be_added(signed_in, hiker, tent):
 
 
 @pytest.mark.parametrize("start, status, editable", [(9, "planned", False), (-9, "planned", True), (-9, "done", False)])
-def test_from_a_trek_it_is_changed_only_between_leaving_and_done(signed_in, hiker, tent, start, status, editable):
+def test_from_a_trek_it_is_changed_only_between_leaving_and_done(signed_in, hiker, tent, summer, start, status, editable):
     day = datetime.date.today() + datetime.timedelta(days=start)
-    trek = Trek.objects.create(owner=hiker, name="Queyras", start_date=day, end_date=day, status=status)
+    trek = Trek.objects.create(owner=hiker, name="Queyras", start_date=day, end_date=day, status=status,
+                               source_pack_list=summer)
     entry = trek.entries.create(gear_item=tent)
 
     html = page(signed_in, f"/gear/{tent.pk}/sheet/?from=trek-{trek.pk}")

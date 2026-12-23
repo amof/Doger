@@ -65,6 +65,9 @@ def _number(text, default=Decimal(0)):
     return value if value.is_finite() and 0 <= value <= MAX_NUMBER else default
 
 
+MAX_DESCRIPTION = 5000  # characters; it goes to the Notes of the Gear Item
+
+
 # A cell starting with one of these is run as a formula by spreadsheets; text Users typed could start so.
 _FORMULA = ("=", "+", "-", "@", "\t", "\r")
 
@@ -102,7 +105,7 @@ def parse(data):
         qty = int(_number(cells["qty"], Decimal(1))) or 1
         price = _number(cells["price"], None)
         rows.append(Row(
-            name=cells["item name"][:150], category=(cells["category"] or fallback_category_name())[:80], desc=cells["desc"][:150],
+            name=cells["item name"][:150], category=(cells["category"] or fallback_category_name())[:80], desc=cells["desc"][:MAX_DESCRIPTION],
             qty=min(max(qty, 1), MAX_QUANTITY), grams=int((weight * factor).quantize(Decimal(1))),
             original=f"{weight.normalize():f} {unit}", url=cells["url"][:500],
             price=str(price) if price is not None else "",

@@ -255,15 +255,15 @@ def test_photos_of_gear_items_left_as_they_were_are_not_kept(hiker, media, make_
     data = {**GOOD, "gear_items": [
         {"id": 1, "name": "Tent", "image": "images/1.webp"},  # the User has it already
         {"id": 2, "name": "Quilt", "image": "images/2.webp"},
-        {"id": 3, "name": "quilt", "image": "images/3.webp"},  # the same Gear Item twice in the archive
+        {"id": 3, "name": "quilt", "image": "images/3.webp"},  # two of a name in the archive are two Gear Items
     ]}
     photos = [(f"images/{i}.webp", webp(colour)) for i, colour in ((1, "red"), (2, "green"), (3, "blue"))]
 
     result = archive.import_(hiker, as_file(zip_with(data, photos)))
 
-    assert (result.gear_items, result.kept) == (1, 2)
+    assert (result.gear_items, result.kept) == (2, 1)
     on_disk = sorted(str(p.relative_to(media)) for p in media.rglob("*") if p.is_file())
-    assert on_disk == [hiker.gear_items.get(name="Quilt").image.name]
+    assert on_disk == sorted(hiker.gear_items.get(name=name).image.name for name in ("Quilt", "quilt"))
 
 
 def test_data_larger_than_allowed_is_refused_before_it_is_parsed(hiker, monkeypatch):
@@ -307,6 +307,24 @@ def test_names_differing_in_the_case_of_accented_letters_are_the_same(hiker, med
     assert hiker.categories.filter(name__in=["équipement", "ÉQUIPEMENT"]).count() == 0
     assert hiker.gear_items.get(name="Tarp").category.name == "Équipement"
     assert hiker.treks.get(name="Queyras").source_pack_list.name == "Été"
+
+
+def test_what_has_the_same_name_in_one_archive_is_all_moved(hiker, other, media, make_item):
+    """Two dry bags of a brand, two lists or two outings of a day: the second one was taken for the first."""
+    small, large = (make_item("Dry bag", "Pack", brand="Exped", weight_grams=grams) for grams in (30, 60))
+    for item in (small, large):
+        hiker.pack_lists.create(name="Summer").entries.create(gear_item=item)
+        trek = hiker.treks.create(name="Loop", start_date=D(2026, 7, 1), end_date=D(2026, 7, 1), status="done")
+        trek.entries.create(gear_item=item, frozen_weight_grams=item.weight_grams)
+    content = archive.export(hiker)
+
+    result = archive.import_(other, as_file(content))
+
+    assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (2, 2, 2, 0)
+    for held in (other.pack_lists, other.treks):
+        assert sorted(e.gear_item.weight_grams for x in held.all() for e in x.entries.all()) == [30, 60]
+    again = archive.import_(other, as_file(content))
+    assert (again.gear_items, again.pack_lists, again.treks, again.kept) == (0, 0, 0, 6)
 
 
 # ---------- Planned Treks, which show their Pack List as it is ----------

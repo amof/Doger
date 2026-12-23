@@ -4,6 +4,7 @@
 {% block content %}{# doger.js: the total, the photo and the warning before losing changes. data-unsaved: refused, so not saved yet. #}
 <form class="form item-form" method="post" enctype="multipart/form-data" novalidate data-item-form="{{ form.units }}"{% if form.is_bound %} data-unsaved{% endif %}>
   {% csrf_token %}{{ form.fetched_image }}
+  <button type="submit" hidden></button>{# Enter presses the first one: it saves, rather than "Save and add another" #}
   <header class="edit-head">
     <div>
       {% if item %}<a href="{% url 'gear:item' item.pk %}" class="back-link">← {{ item.name }}</a>{% else %}<a href="{% url 'gear:inventory' %}" class="back-link">← {% translate "Gear" %}</a>{% endif %}

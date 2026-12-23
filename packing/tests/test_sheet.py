@@ -173,3 +173,24 @@ def test_sharing_a_trek_from_its_page_swaps_the_box(signed_in, make_trek):
 
     trek.refresh_from_db()
     assert 'id="share-box"' in html and trek.share_url in html and "your packing checklist" in html
+
+
+# ---------- a Planned Trek without a Pack List ----------
+
+def test_the_entries_of_a_planned_trek_without_a_list_are_changed_in_the_sheet(signed_in, tent, make_trek):
+    trek = make_trek(start=9, gear=[tent])
+    entry = trek.entries.get()
+
+    assert f'data-from="trek-{trek.pk}"' in page(signed_in, f"/treks/{trek.pk}/entries/")
+    sheet = page(signed_in, f"/gear/{tent.pk}/sheet/?from=trek-{trek.pk}")
+
+    assert f'hx-post="/treks/{trek.pk}/entries/add/{entry.pk}/remove/"' in sheet
+
+
+def test_from_its_checklist_which_has_no_rows_to_swap_they_are_only_shown(signed_in, tent, make_trek):
+    trek = make_trek(start=9, gear=[tent])
+
+    assert f'data-from="checklist-{trek.pk}"' in page(signed_in, f"/treks/{trek.pk}/")
+    sheet = page(signed_in, f"/gear/{tent.pk}/sheet/?from=checklist-{trek.pk}")
+
+    assert "In Queyras" in sheet and "entries/add/" not in sheet

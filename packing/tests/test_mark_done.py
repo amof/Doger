@@ -124,3 +124,16 @@ def test_only_the_owner_can_mark_it_done(client, other, trek):
     client.force_login(other)
 
     assert done(client, trek).status_code == 404
+
+
+def test_wishlist_gear_removed_the_day_a_trek_starts_does_not_come_back(signed_in, hiker, pack_list, make_trek, make_item):
+    """A day hike marked Done the same evening still follows its list: "I bought it" had it take the list's Entries again."""
+    mug, tent = make_item("A mug", "Kitchen", status="wishlist"), make_item("Z tent", status="wishlist")
+    for item in (mug, tent):
+        pack_list.entries.create(gear_item=item)
+    trek = make_trek(start=0, nights=0, source=pack_list, gear=[mug, tent])
+
+    done(signed_in, trek, end_date=trek.end_date.isoformat(), **{f"resolve_{mug.pk}": "remove", f"resolve_{tent.pk}": "owned"})
+
+    trek.refresh_from_db()
+    assert trek.is_done and [e.gear_item for e in trek.entries.all()] == [tent]
