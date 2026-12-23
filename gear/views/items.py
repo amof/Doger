@@ -4,8 +4,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_safe
 
-from packing.usage import was_on_a_done_trek
+from packing.places import lighter_than, lists_for, place_of, treks_of
+from packing.usage import usage_by_gear_item, was_on_a_done_trek
 
 from ..forms import GearItemForm
 from ..images import open_card, open_thumbnail
@@ -59,15 +61,40 @@ def _edit(request, item, title):
         messages.success(request, _("Saved %(name)s.") % {"name": saved.name})
         if "add_another" in request.POST:
             return redirect("gear:item_create")
+        if item is not None:
+            return redirect("gear:item", pk=saved.pk)
         # The page opens on what is Owned or wished for; a Wishlist or Retired one is shown with its like.
         status = "" if saved.status == GearItem.Status.OWNED else f"?status={saved.status}"
         return redirect(f"{reverse('gear:inventory')}{status}#item-{saved.pk}")
     return render(request, "gear/item_form.html", {
         "nav": "gear", "form": form, "title": title, "item": item, "brands": _brands(request.user),
         "known_labels": request.user.labels.all(),
-        "in_lists": request.user.pack_lists.filter(entries__gear_item=item).distinct() if item else [],
-        "on_treks": list(request.user.treks.filter(entries__gear_item=item).distinct()) if item else [],
     })
+
+
+def _read(request, pk):
+    item = get_object_or_404(GearItem.objects.select_related("category", "replaces__category").prefetch_related("labels"),
+                             pk=pk, owner=request.user)
+    item.usage = usage_by_gear_item(request.user).get(item.pk)
+    lists = lists_for(item)
+    return item, {"nav": "gear", "item": item, "units": request.user.units, "currency": request.user.currency,
+                  "lists": lists, "listed": any(x.entries for x in lists), "outings": treks_of(item),
+                  "lighter": lighter_than(item)}
+
+
+@require_safe
+def item_page(request, pk):
+    """A Gear Item to read: what it is, the Pack Lists that take it and the Treks it went on."""
+    _item, context = _read(request, pk)
+    return render(request, "gear/item.html", context)
+
+
+@require_safe
+def item_sheet(request, pk):
+    """The same beside the page one is on; ?from= says which Pack List or Trek that is, where it can be changed."""
+    item, context = _read(request, pk)
+    place = place_of(request.user, request.GET.get("from"), item)
+    return render(request, "gear/_sheet.html", {**context, "place": place})
 
 
 def item_create(request):
@@ -87,7 +114,7 @@ def item_delete(request, pk):
         if request.method == "POST":
             messages.error(request, _("%(name)s went on a Done Trek, so it can't be deleted. Retire it instead.")
                            % {"name": item.name})
-            return redirect("gear:item_edit", pk=pk)
+            return redirect("gear:item", pk=pk)
         return render(request, "gear/item_confirm_delete.html", {"nav": "gear", "item": item, "used": True})
     if request.method == "POST":
         name = item.name

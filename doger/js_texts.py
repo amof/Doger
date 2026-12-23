@@ -22,6 +22,7 @@ def texts():
         "From {site}: {fields}. Check the highlighted fields before saving.":
             _("From {site}: {fields}. Check the highlighted fields before saving."),
         "Nothing useful found on {site}.": _("Nothing useful found on {site}."),
+        "{number} of {total}": _("{number} of {total}"),
         "Copied": _("Copied"),
         "Copy this link:": _("Copy this link:"),
         "Linked: {linked} · New Gear Items: {created} · Skipped: {skipped} · New Categories: up to {categories}":

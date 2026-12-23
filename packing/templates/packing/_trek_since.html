@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}Beside a Done Trek, under its weights: what became of its Pack List, and why these weights stay.{% endcomment %}<section class="card card-pad">
+  {% if trek.source_pack_list %}<p class="section-title" style="margin-bottom:6px">{% blocktranslate trimmed with name=trek.source_pack_list.name %}{{ name }} since this Trek{% endblocktranslate %}</p>
+  <div style="margin-bottom:10px">{% include "packing/_changes.html" with changes=since %}</div>{% endif %}
+  <p class="muted small" style="margin:0">{% blocktranslate trimmed with date=trek.done_at|date:_("j M Y") %}Weights frozen on {{ date }}. Later edits to your Gear Items don't change this Trek, and it counts toward their Usage.{% endblocktranslate %}</p>
+</section>

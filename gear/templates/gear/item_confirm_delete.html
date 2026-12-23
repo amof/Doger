@@ -8,13 +8,13 @@
   <h1>{% blocktranslate trimmed with name=item.name %}{{ name }} can't be deleted{% endblocktranslate %}</h1>
   <p class="muted" style="margin:0">{% blocktranslate trimmed %}It went on a Done Trek, so it is part of your history and Usage. If you sold, broke or lost it, set its status to <b>Retired</b>: it leaves your inventory but keeps its history.{% endblocktranslate %}</p>
   <div style="display:flex;gap:8px;justify-content:flex-end">
-    <a class="btn btn-primary" href="{% url 'gear:item_edit' item.pk %}">{% blocktranslate trimmed with name=item.name %}Back to {{ name }}{% endblocktranslate %}</a>
+    <a class="btn btn-primary" href="{% url 'gear:item' item.pk %}">{% blocktranslate trimmed with name=item.name %}Back to {{ name }}{% endblocktranslate %}</a>
   </div>
   {% else %}
   <h1>{% blocktranslate trimmed with name=item.name %}Delete {{ name }}?{% endblocktranslate %}</h1>
   <p class="muted" style="margin:0">{% blocktranslate trimmed %}Deleting is for Gear Items entered by mistake. If you sold, broke or lost it, set its status to <b>Retired</b> instead: it then keeps its history.{% endblocktranslate %}</p>
   <div style="display:flex;gap:8px;justify-content:flex-end">
-    <a class="btn btn-ghost" href="{% url 'gear:item_edit' item.pk %}">{% translate "Cancel" %}</a>
+    <a class="btn btn-ghost" href="{% url 'gear:item' item.pk %}">{% translate "Cancel" %}</a>
     <button type="submit" class="btn" style="color:var(--danger);border-color:var(--danger)">{% translate "Delete" %}</button>
   </div>
   {% endif %}

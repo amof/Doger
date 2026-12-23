@@ -98,7 +98,7 @@ def test_an_entry_that_becomes_worn_keeps_its_tick(signed_in, hiker, summer, pla
     trek.entries.filter(gear_item__name="X-Mid 1").update(packed=True)
     tent = summer.entries.get(gear_item__name="X-Mid 1")
 
-    signed_in.post(f"/lists/{summer.pk}/entries/{tent.pk}/", {"toggle": "worn"}, **HX)
+    signed_in.post(f"/lists/{summer.pk}/entries/{tent.pk}/", {"way": "worn"}, **HX)
 
     entry = trek.entries.get(gear_item__name="X-Mid 1")
     assert entry.worn and entry.packed
@@ -208,7 +208,7 @@ def test_a_trek_that_left_is_corrected_on_its_own_page(signed_in, hiker, summer,
 
     signed_in.post(f"/treks/{trek.pk}/entries/add/", {"gear_item": crampons.pk}, **HX)
     entry = trek.entries.get(gear_item=crampons)
-    signed_in.post(f"/treks/{trek.pk}/entries/add/{entry.pk}/", {"toggle": "worn"}, **HX)
+    signed_in.post(f"/treks/{trek.pk}/entries/add/{entry.pk}/", {"way": "worn"}, **HX)
     entry.refresh_from_db()
     assert entry.worn
     assert not summer.entries.filter(gear_item=crampons).exists()
@@ -254,7 +254,7 @@ def test_details_with_an_error_open_again(signed_in, make_trek, day):
 
     response = signed_in.post(f"/treks/{trek.pk}/", {"name": "", "start_date": day(10), "end_date": day(12)})
 
-    assert response.status_code == 200 and '<details class="title-edit" open>' in response.content.decode()
+    assert response.status_code == 200 and '<dialog id="edit-dialog" aria-labelledby="ed-title" data-open-now>' in response.content.decode()
 
 
 def test_deleting_a_trek_goes_back_to_its_list(signed_in, summer, hiker, plan):
@@ -284,13 +284,13 @@ def test_another_users_treks_are_off_limits(client, hiker, other, summer, plan, 
 def test_a_trek_without_a_list_is_put_in_one(signed_in, summer, make_trek, make_item):
     trek = make_trek("GR 20", gear=[make_item("Old tent")])
 
-    assert "1 Trek without a Pack List" in signed_in.get("/lists/").content.decode()
+    assert "1 Trek without a Pack List" in signed_in.get("/treks/").content.decode()
     signed_in.post(f"/treks/{trek.pk}/list/", {"list": summer.pk})
 
     trek.refresh_from_db()
     assert trek.source_pack_list == summer
     assert [e.gear_item.name for e in trek.entries.all()] == ["Old tent"]  # history does not change
-    assert "without a Pack List" not in signed_in.get("/lists/").content.decode()
+    assert "without a Pack List" not in signed_in.get("/treks/").content.decode()
 
 
 def test_a_trek_without_a_list_makes_a_new_one(signed_in, hiker, make_trek, make_item):
@@ -309,10 +309,10 @@ def test_a_trek_without_a_list_makes_a_new_one(signed_in, hiker, make_trek, make
 def test_the_page_warns_that_a_trek_ahead_takes_the_contents_of_the_list(signed_in, summer, make_trek):
     warning = "A Trek that has not left yet then shows what is in that list."
     make_trek("Past")
-    assert warning not in signed_in.get("/lists/").content.decode()
+    assert warning not in signed_in.get("/treks/").content.decode()
 
     make_trek("Ahead", start=10)
-    assert warning in signed_in.get("/lists/").content.decode()
+    assert warning in signed_in.get("/treks/").content.decode()
 
 
 @pytest.mark.parametrize("target", ["", "abc", "²", "9" * 30])

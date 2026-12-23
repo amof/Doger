@@ -153,15 +153,20 @@ def test_every_page_renders(signed_in, hiker, make_item, language):
         container.entries.create(gear_item=pin)
     TrekEntry.objects.filter(trek__in=(done, older)).update(unused=True)
 
-    pages = ["/gear/", "/gear/?status=retired", "/gear/new/", f"/gear/{tent.pk}/", f"/gear/{tent.pk}/delete/", "/categories/",
+    pages = ["/gear/", "/gear/?status=retired", "/gear/new/", f"/gear/{tent.pk}/", f"/gear/{tent.pk}/edit/", f"/gear/{tent.pk}/delete/",
+             "/categories/",
              f"/categories/{tent.category_id}/delete/", "/lists/", f"/lists/{pack_list.pk}/",
              f"/lists/{pack_list.pk}/stats/", f"/lists/{pack_list.pk}/treks/", "/lists/import/", "/treks/",
-             f"/treks/?gear={tent.pk}", "/treks/?q=nowhere", f"/treks/{ahead.pk}/", f"/treks/{back.pk}/",
+             f"/treks/?gear={tent.pk}", "/treks/?year=1999", *(f"/treks/?trek={t.pk}" for t in (ahead, back, done, unfiled)),
+             f"/treks/{ahead.pk}/", f"/treks/{back.pk}/",
              f"/treks/{unfiled.pk}/entries/", f"/treks/{done.pk}/", f"/treks/{done.pk}/delete/", "/auth/me/"]
     for url in pages:
         response = signed_in.get(url)
         assert response.status_code == 200, url
         assert f'<html lang="{language}">' in response.content.decode(), url
+    for url in (f"/gear/{tent.pk}/sheet/?from=list-{pack_list.pk}", f"/gear/{tent.pk}/sheet/?from=trek-{ahead.pk}",
+                f"/lists/{pack_list.pk}/entries/new/"):  # parts of a page
+        assert signed_in.get(url).status_code == 200, url
 
 
 @pytest.mark.django_db

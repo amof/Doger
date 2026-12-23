@@ -1,9 +1,10 @@
-"""Treks: planned from their Pack List, packed with a checklist, corrected once back, and kept in the journal."""
+"""Treks: planned from their Pack List, packed with a checklist, corrected once back."""
 
 from django.contrib import messages
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -14,7 +15,7 @@ from gear.models import GearItem
 from .. import undo
 from ..forms import MarkDoneForm, TrekForm
 from ..models import PackList, PackListEntry, Trek
-from ..outings import changes, follow, journal, story
+from ..outings import changes, follow, story
 from ..weights import group_by_category, summarize, target_gap
 from .lists import _editor_context, _render_editor, _with_entries, pack_list_edit, plan_form
 
@@ -40,29 +41,6 @@ def list_treks(request, pk):
     return redirect("packing:trek", pk=trek.pk)
 
 
-def trek_index(request):
-    """The journal, every Trek by year. Other pages open it on a Pack List, a Gear Item or a year."""
-    user = request.user
-    q = request.GET.get("q", "").strip()
-    pack_list = user.pack_lists.filter(pk=int_param(request.GET.get("list")) or 0).first()
-    item = user.gear_items.filter(pk=int_param(request.GET.get("gear")) or 0).first()
-    year = int_param(request.GET.get("year"))
-    treks = _with_entries(user.treks.select_related("source_pack_list"))
-    if pack_list:
-        treks = treks.filter(source_pack_list=pack_list)
-    if item:
-        treks = treks.filter(entries__gear_item=item).distinct()
-    ahead, years = journal(treks, q, year)
-    filtered = bool(q or pack_list or item or year)
-    for n, y in enumerate(years):
-        y.unfolded = filtered or n < 2
-    return render(request, "packing/treks.html", {
-        "nav": "lists", "ahead": ahead, "years": years, "q": q, "pack_list": pack_list, "item": item, "year": year,
-        "filtered": filtered, "pack_lists": user.pack_lists.all(), "units": user.units,
-        "count": len(ahead) + sum(len(y.steps) for y in years),
-    })
-
-
 @require_POST
 @transaction.atomic
 def trek_file(request, pk):
@@ -79,13 +57,14 @@ def trek_file(request, pk):
     trek.source_pack_list = pack_list
     trek.save(update_fields=["source_pack_list"])
     messages.success(request, _("%(trek)s is now in %(list)s.") % {"trek": trek.name, "list": pack_list.name})
-    return redirect("packing:edit" if request.POST.get("list") == "new" else "packing:index",
-                    **({"pk": pack_list.pk} if request.POST.get("list") == "new" else {}))
+    if request.POST.get("list") == "new":
+        return redirect("packing:edit", pk=pack_list.pk)
+    return redirect(f"{reverse('packing:treks')}?trek={trek.pk}")
 
 
 def _home(trek):
     """The page a Trek is on: its Pack List's."""
-    return redirect("packing:edit", pk=trek.source_pack_list_id) if trek.source_pack_list_id else redirect("packing:index")
+    return redirect("packing:edit", pk=trek.source_pack_list_id) if trek.source_pack_list_id else redirect("packing:treks")
 
 
 def _trek_page(request, trek, status=200, **extra):
@@ -129,7 +108,7 @@ def trek_detail(request, pk):
         return redirect("packing:trek", pk=pk)
     done_form = None if trek.is_done else MarkDoneForm(
         trek=trek, initial={"end_date": trek.end_date, "distance_km": trek.distance_km})
-    return _trek_page(request, trek, form=form, done_form=done_form)
+    return _trek_page(request, trek, form=form, done_form=done_form, open_done="done" in request.GET)
 
 
 @require_POST

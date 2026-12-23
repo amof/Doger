@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load doger_units i18n %}
+{% block title %}{{ item.name }}{% endblock %}
+{% block content %}{# a Gear Item to read; its form is one click away. #}
+<div class="item-page is-{{ item.status }}">
+<header class="item-head">
+  <div class="grow">
+    <a href="{% url 'gear:inventory' %}{% if item.status != "owned" %}?status={{ item.status }}{% endif %}#item-{{ item.pk }}" class="back-link">← {% translate "Gear" %}</a>
+    <h1>{{ item.name }}</h1>
+    <p>{% if item.brand %}<span>{{ item.brand }}</span>{% endif %}<a href="{% url 'gear:inventory' %}#shelf-{{ item.category.pk }}">{% include "_category_icon.html" with place=item.category.default_place %}{{ item.category }}</a></p></div>
+  <a class="btn btn-primary" href="{% url 'gear:item_edit' item.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit" %}</a>
+</header>
+<div class="item-cards">
+  <div class="card">
+    <p class="item-weight"><b class="num">{{ item.weight_grams|weight:units }}</b><span>{% if item.status == "wishlist" %}✦ {% endif %}{{ item.get_status_display }}</span></p>
+    <div class="gear-card-photo">{% include "gear/_photo.html" %}</div>
+  </div>
+  <div class="card">
+    {% include "gear/_facts.html" with titled=True %}
+    {% if item.notes %}<section><h2>{% translate "Notes" %}</h2><p class="item-notes">{{ item.notes }}</p></section>{% endif %}
+    {% if lighter or item.replaces %}<div class="item-swaps">{% include "gear/_replaces.html" %}</div>{% endif %}
+  </div>
+</div>
+<div class="item-where">
+  <section class="card" id="item-lists" aria-labelledby="item-lists-title" hx-get="{% url 'gear:item' item.pk %}" hx-trigger="doger:entries from:body" hx-select="#item-lists" hx-target="this" hx-swap="outerHTML" hx-vals='{"elsewhere": "1"}'><h2 id="item-lists-title">{% translate "In your Pack Lists" %}</h2>
+    {% for x in lists %}<div class="where-row{% if not x.entries %} is-out{% endif %}"><a class="item-name" href="{% url 'packing:edit' x.pack_list.pk %}">{{ x.pack_list.name }}</a>
+      {% for e in x.entries %}<span class="where-entry"><span class="muted small">{% include "gear/_way.html" %}</span>{% include "gear/_quantity.html" with url=x.entries_url %}<button type="button" class="btn btn-ghost btn-sm is-danger" hx-post="{{ x.entries_url }}{{ e.pk }}/remove/" hx-swap="none" hx-target="this" aria-label="{% blocktranslate trimmed with name=x.pack_list.name %}Remove from {{ name }}{% endblocktranslate %}">{% translate "Remove" %}</button></span>
+      {% empty %}{% if item.status != "retired" %}<button type="button" class="btn btn-sm" hx-post="{{ x.entries_url }}" hx-vals='{"gear_item": "{{ item.pk }}"}' hx-swap="none" hx-target="this" aria-label="{% blocktranslate trimmed with name=x.pack_list.name %}Add to {{ name }}{% endblocktranslate %}">{% include "_icon.html" with name="plus" %}{% translate "Add" %}</button>{% endif %}{% endfor %}</div>
+    {% empty %}<p class="muted card-pad">{% translate "No Pack List yet." %}</p>{% endfor %}</section>
+  <section class="card" aria-labelledby="item-treks-title"><h2 id="item-treks-title">{% translate "Where it has been" %}{% if item.usage %} <small class="muted">{% blocktranslate trimmed count counter=item.usage.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}</small>{% endif %}</h2>
+    {% for o in outings|slice:":8" %}<a class="where-row" href="{% url 'packing:trek' o.trek.pk %}"><span class="grow"><b>{{ o.trek.name }}</b><span class="item-sub">{{ o.trek.start_date|date:_("j M Y") }} · {% blocktranslate trimmed count counter=o.trek.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}</span></span>{% if o.unused %}<span class="badge badge-warn">{% translate "Not used" %}</span>{% endif %}{% if not o.trek.is_done %}<span class="badge pill-planned">{{ o.trek.get_status_display }}</span>{% endif %}</a>
+    {% empty %}<p class="muted card-pad">{% translate "On no Trek yet." %}</p>{% endfor %}
+    {% if outings|length > 8 %}<a class="where-row" href="{% url 'packing:treks' %}?gear={{ item.pk }}">{% blocktranslate trimmed with number=outings|length %}All {{ number }} Treks{% endblocktranslate %}</a>{% endif %}</section>
+</div></div>
+{% endblock %}

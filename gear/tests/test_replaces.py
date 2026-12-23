@@ -20,7 +20,7 @@ def test_a_gear_item_can_replace_another_one_of_any_category(signed_in, make_ite
     bag = make_item("Sleeping bag", "Sleep System", weight_grams=1100)
     quilt = make_item("Quilt", "Clothing", status="wishlist", weight_grams=600)
 
-    response = signed_in.post(f"/gear/{quilt.pk}/", form_data(quilt, replaces=bag.pk))
+    response = signed_in.post(f"/gear/{quilt.pk}/edit/", form_data(quilt, replaces=bag.pk))
 
     assert response.status_code == 302
     quilt.refresh_from_db()
@@ -41,7 +41,7 @@ def test_the_choices_leave_out_the_item_itself_retired_and_other_users_gear(sign
     make_item("Old bag", "Sleep System", status="retired")
     make_item("Someone else's bag", "Sleep System", owner=other)
 
-    page = signed_in.get(f"/gear/{item.pk}/").content.decode()
+    page = signed_in.get(f"/gear/{item.pk}/edit/").content.decode()
     select = re.search(r'<select name="replaces".*?</select>', page, re.S).group(0)
 
     assert "Sleeping bag" in select
@@ -55,7 +55,7 @@ def test_another_users_gear_item_cannot_be_chosen(signed_in, make_item, other):
     theirs = make_item("Their tent", owner=other)
     mine = make_item("My tent")
 
-    response = signed_in.post(f"/gear/{mine.pk}/", form_data(mine, replaces=theirs.pk))
+    response = signed_in.post(f"/gear/{mine.pk}/edit/", form_data(mine, replaces=theirs.pk))
 
     assert response.status_code == 200
     mine.refresh_from_db()
@@ -66,7 +66,7 @@ def test_a_retired_gear_item_already_chosen_stays_selectable(signed_in, make_ite
     old = make_item("Old tent", status="retired")
     new = make_item("New tent", replaces=old)
 
-    response = signed_in.post(f"/gear/{new.pk}/", form_data(new, replaces=old.pk, name="New tent 2"))
+    response = signed_in.post(f"/gear/{new.pk}/edit/", form_data(new, replaces=old.pk, name="New tent 2"))
 
     assert response.status_code == 302
     new.refresh_from_db()
@@ -87,8 +87,8 @@ def test_the_link_survives_a_change_of_status(signed_in, make_item):
     old = make_item("Old tent")
     new = make_item("New tent", status="wishlist", replaces=old)
 
-    signed_in.post(f"/gear/{new.pk}/", form_data(new, status="owned", replaces=old.pk))
-    signed_in.post(f"/gear/{old.pk}/", form_data(old, status="retired"))
+    signed_in.post(f"/gear/{new.pk}/edit/", form_data(new, status="owned", replaces=old.pk))
+    signed_in.post(f"/gear/{old.pk}/edit/", form_data(old, status="retired"))
 
     new.refresh_from_db()
     assert (new.status, new.replaces) == (GearItem.Status.OWNED, old)

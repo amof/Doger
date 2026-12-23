@@ -1,88 +1,78 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block title %}{{ title }}{% endblock %}
-{% block content %}
-<div class="page-head">
-  <div class="grow">
-    <a href="{% url 'gear:inventory' %}" class="muted small" style="text-decoration:none">← {% translate "Gear" %}</a>
-    <h1 style="margin-top:4px">{{ title }}</h1>
-  </div>
-</div>
-
-<form class="card" method="post" enctype="multipart/form-data" novalidate style="max-width:1000px">
-  {% csrf_token %}
-  <div class="card-pad" style="border-bottom:1px solid var(--border)" data-autofill="{% url 'gear:autofill' %}" data-preview="{% url 'gear:autofill_image' 'TOKEN' %}">
-    <p class="section-title">{% translate "Fill from a product page" %}</p>
-    <div class="autofill-bar">
-      <input type="url" data-autofill-url placeholder="{% translate "Paste a manufacturer or shop URL…" %}" aria-label="{% translate "Product page URL" %}">
-      <button type="button" class="btn" data-autofill-button>{% translate "Fetch details" %}</button>
+{% block content %}{# doger.js: the total, the photo and the warning before losing changes. data-unsaved: refused, so not saved yet. #}
+<form class="form item-form" method="post" enctype="multipart/form-data" novalidate data-item-form="{{ form.units }}"{% if form.is_bound %} data-unsaved{% endif %}>
+  {% csrf_token %}{{ form.fetched_image }}
+  <header class="edit-head">
+    <div>
+      {% if item %}<a href="{% url 'gear:item' item.pk %}" class="back-link">← {{ item.name }}</a>{% else %}<a href="{% url 'gear:inventory' %}" class="back-link">← {% translate "Gear" %}</a>{% endif %}
+      <h1>{{ title }}</h1>
     </div>
-    <div class="autofill-note" data-autofill-note hidden></div>
-  </div>
-  {{ form.fetched_image }}
-  {% if form.fetched_image.errors %}<div class="card-pad form-errors">{{ form.fetched_image.errors }}</div>{% endif %}
-  {% if form.non_field_errors %}<div class="card-pad form-errors">{{ form.non_field_errors }}</div>{% endif %}
-  <div class="card-pad form-grid">
-    <div class="fields">
-      {% include "gear/_field.html" with field=form.name span=6 %}
-      <div class="field span-6" role="group" aria-labelledby="status-label" style="display:grid;gap:4px">
-        <span id="status-label" style="font-size:12px;font-weight:600;color:var(--text-2)">{% translate "Status" %}</span>
-        <div class="segmented radio-segmented" style="justify-self:start">
-          {% for radio in form.status %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+    <div class="autofill" data-autofill="{% url 'gear:autofill' %}">
+      <label for="autofill-url">{% translate "Fill from a product page" %}</label>
+      <div class="autofill-bar">{% include "_icon.html" with name="link" %}<input type="url" id="autofill-url" data-autofill-url placeholder="{% translate "Paste a manufacturer or shop URL…" %}"><button type="button" class="btn" data-autofill-button>{% translate "Fetch details" %}</button></div>
+      <div class="autofill-note" data-autofill-note role="status" hidden></div>
+    </div>
+  </header>
+  {% if form.non_field_errors or form.fetched_image.errors %}<div class="card card-pad form-errors edit-errors">{{ form.non_field_errors }}{{ form.fetched_image.errors }}</div>{% endif %}
+  <div class="edit-cards">
+    <div class="edit-left">
+      <div class="edit-key">
+        <label class="field edit-weight{% if form.weight.errors %} has-error{% endif %}"><span>{{ form.weight.label }}</span>
+          <div class="input-suffix">{{ form.weight }}<em>{{ form.unit_label }}</em></div>
+          {% for error in form.weight.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        </label>
+        <div class="field edit-quantity{% if form.quantity_owned.errors %} has-error{% endif %}">
+          <div><label for="{{ form.quantity_owned.id_for_label }}">{{ form.quantity_owned.label }}</label><small class="num" data-total></small></div>
+          <div class="stepper"><button type="button" data-step="-1" aria-label="{% translate "One less" %}">−</button>{{ form.quantity_owned }}<button type="button" data-step="1" aria-label="{% translate "One more" %}">+</button></div>
+          {% for error in form.quantity_owned.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
         </div>
-        {% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        <div class="field" role="group" aria-label="{{ form.status.label }}">
+          <div class="segmented radio-segmented">{% for radio in form.status %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+          {% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        </div>
       </div>
-      {% include "gear/_field.html" with field=form.brand span=3 %}
-      {% include "gear/_field.html" with field=form.model span=3 %}
-      {% include "gear/_field.html" with field=form.category span=6 %}
-      {% include "gear/_field.html" with field=form.weight span=2 suffix=form.unit_label %}
-      {% include "gear/_field.html" with field=form.quantity_owned span=2 %}
-      {% include "gear/_field.html" with field=form.price span=2 suffix=form.currency_symbol %}
-      <div class="field span-6{% if form.labels_text.errors %} has-error{% endif %}" style="display:grid;gap:4px">
-        <label for="{{ form.labels_text.id_for_label }}" style="font-size:12px;font-weight:600;color:var(--text-2)">{% translate "Labels" %} <span style="font-weight:400;color:var(--text-3)">— {% translate "optional, for filtering; never affect totals" %}</span></label>
-        <div data-chip-input>{{ form.labels_text }}</div>
-        <datalist id="label-list">{% for lb in known_labels %}<option value="{{ lb.name }}">{% endfor %}</datalist>
+      <div class="edit-photo" data-photo="{% url 'gear:autofill_image' 'TOKEN' %}">
+        {# The photo to be saved, data-preview, stands in front of the one there is. #}
+        <div class="image-drop" data-image-drop>
+          {% if item.image %}<img src="{% url 'gear:item_image' item.pk %}?v={{ item.image.name|slugify }}" alt="{% blocktranslate trimmed with name=item.name %}Photo of {{ name }}{% endblocktranslate %}" data-saved>
+          {% else %}<div class="no-photo">{% include "_icon.html" with name="photo" %}{% translate "No photo yet." %}</div>{% endif %}
+          {% if form.fetched_image.value and not form.fetched_image.errors %}<img src="{% url 'gear:autofill_image' form.fetched_image.value %}" alt="{% translate "Product image" %}" data-preview>{% endif %}
+        </div>
+        <p class="edit-hint"><b data-photo-name></b>{% translate "JPEG, PNG or WebP, up to 10 MB. Stored by Doger, resized to 1000 px." %}</p>
+        {% for error in form.new_image.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        <div class="edit-photo-foot">
+          <label class="btn">{% include "_icon.html" with name="upload" %}{% if item.image %}{% translate "Replace the photo" %}{% else %}{% translate "Upload a photo" %}{% endif %}<input class="sr-only" type="file" name="new_image" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="btn photo-remove" title="{% translate "Remove the photo" %}"{% if not item.image %} hidden{% endif %}><input class="sr-only" type="checkbox" name="remove_image"{% if form.remove_image.value %} checked{% endif %}>{% include "_icon.html" with name="trash" %}<span>{% translate "Remove the photo" %}</span></label>
+        </div>
       </div>
-      <div class="field span-6{% if form.replaces.errors %} has-error{% endif %}" style="display:grid;gap:4px">
-        <label for="{{ form.replaces.id_for_label }}" style="font-size:12px;font-weight:600;color:var(--text-2)">{% translate "Replaces" %} <span style="font-weight:400;color:var(--text-3)">— {% translate "optional; if this one is lighter, Pack Lists holding the other suggest a Swap" %}</span></label>
-        {{ form.replaces }}
-        {% for error in form.replaces.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
-      </div>
-      {% include "gear/_field.html" with field=form.purchase_date span=3 %}
-      {% include "gear/_field.html" with field=form.product_url span=3 %}
-      {% include "gear/_field.html" with field=form.notes span=6 %}
-      <datalist id="brands">{% for b in brands %}<option value="{{ b }}">{% endfor %}</datalist>
     </div>
-    <aside>
-      <p class="section-title">{% translate "Photo" %}</p>
-      <div class="image-drop" data-image-drop>
-        {% if item.image %}<img src="{% url 'gear:item_image' item.pk %}?v={{ item.image.name|slugify }}" alt="{% blocktranslate trimmed with name=item.name %}Photo of {{ name }}{% endblocktranslate %}" style="width:100%;height:100%;object-fit:contain">
-        {% else %}<div class="muted small" style="padding:24px"><div style="font-size:40px;margin-bottom:8px" aria-hidden="true">🖼️</div>{% translate "No photo yet." %}</div>{% endif %}
+    <div class="edit-fields">
+      <div class="edit-what">
+        {% include "gear/_item_field.html" with field=form.category css="is-half" %}
+        {% include "gear/_item_field.html" with field=form.brand css="is-half" %}
+        {% include "gear/_item_field.html" with field=form.name css="" %}
+        {% include "gear/_item_field.html" with field=form.labels_text css="" chips=True %}
       </div>
-      <label class="field{% if form.new_image.errors %} has-error{% endif %}" style="margin-top:10px">
-        <span>{% if item.image %}{% translate "Replace with" %}{% else %}{% translate "Upload a photo" %}{% endif %}</span>
-        <input type="file" name="new_image" accept="image/jpeg,image/png,image/webp">
-        {% for e in form.new_image.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
-      </label>
-      {% if item.image %}<label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" name="remove_image"> {% translate "Remove the photo" %}</label>{% endif %}
-      <p class="muted small" style="margin-top:8px">{% translate "JPEG, PNG or WebP, up to 10 MB. Stored by Doger, resized to 1000 px." %}</p>
-    </aside>
+      <div class="edit-more">
+        {% include "gear/_item_field.html" with field=form.price css="is-half" suffix=form.currency_symbol %}
+        {% include "gear/_item_field.html" with field=form.purchase_date css="is-half" %}
+        {% include "gear/_item_field.html" with field=form.notes css="is-notes" %}
+        {% include "gear/_item_field.html" with field=form.product_url css="" %}
+        {% include "gear/_item_field.html" with field=form.replaces css="" %}
+        <div class="form-actions">
+          {% if item %}<a class="btn btn-ghost is-danger" href="{% url 'gear:item_delete' item.pk %}">{% translate "Delete…" %}</a>{% endif %}
+          <a class="btn" href="{% if item %}{% url 'gear:item' item.pk %}{% else %}{% url 'gear:inventory' %}{% endif %}">{% translate "Cancel" %}</a>
+          {% if not item %}<button type="submit" name="add_another" class="btn">{% translate "Save and add another" %}</button>{% endif %}
+          <button type="submit" class="btn btn-primary">{% translate "Save Gear Item" %}</button>
+        </div>
+      </div>
+    </div>
+    {# Phones: Cancel and Save alone stay at the bottom of the screen; what is done less often ends the page. #}
+    <div class="edit-end">{% if item %}<a class="btn is-danger" href="{% url 'gear:item_delete' item.pk %}">{% translate "Delete…" %}</a>{% else %}<button type="submit" name="add_another" class="btn">{% translate "Save and add another" %}</button>{% endif %}</div>
   </div>
-  <div class="form-actions">
-    {% if item %}<a class="btn btn-ghost" href="{% url 'gear:item_delete' item.pk %}" style="margin-right:auto;color:var(--danger)">{% translate "Delete…" %}</a>{% endif %}
-    <a class="btn btn-ghost" href="{% url 'gear:inventory' %}">{% translate "Cancel" %}</a>
-    {% if not item %}<button type="submit" name="add_another" class="btn">{% translate "Save and add another" %}</button>{% endif %}
-    <button type="submit" class="btn btn-primary">{% translate "Save Gear Item" %}</button>
-  </div>
+  <datalist id="label-list">{% for lb in known_labels %}<option value="{{ lb.name }}">{% endfor %}</datalist>
+  <datalist id="brands">{% for b in brands %}<option value="{{ b }}">{% endfor %}</datalist>
 </form>
-{% if item %}
-<section class="card" style="margin-top:16px;max-width:1000px">
-  <div class="card-pad"><h2 style="margin:0 0 4px">{% translate "Where it goes" %}</h2>
-    <p class="muted small" style="margin:0">{% if in_lists %}{% translate "In" %} {% for pl in in_lists %}<a href="{% url 'packing:edit' pl.pk %}">{{ pl.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% translate "In no Pack List" %}{% endif %}</p></div>
-  <table class="gear"><tbody>
-    {% for t in on_treks|slice:":3" %}<tr class="row"><td><a class="item-name row-link" href="{% url 'packing:trek' t.pk %}">{{ t.name }}</a></td><td class="r num muted">{{ t.start_date|date:_("j M Y") }}</td></tr>{% endfor %}
-    {% if on_treks|length > 3 %}<tr><td colspan="2"><a href="{% url 'packing:treks' %}?gear={{ item.pk }}">{% blocktranslate trimmed with number=on_treks|length %}All {{ number }} Treks{% endblocktranslate %}</a></td></tr>{% endif %}
-  </tbody></table>
-</section>
-{% endif %}
 {% endblock %}

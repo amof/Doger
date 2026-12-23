@@ -13,13 +13,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Got it", on a Wishlist Gear Item: it becomes Owned. When it replaces another one, a window shows both weights and offers to retire the old one and to put the new one in its place in your Pack Lists. Done Treks keep what was carried, and one Undo takes it all back.
 - The age of each Gear Item, in years since it was bought, and the average of what you own. Retired gear shows the year it was bought instead.
 - The Gear page can be ordered by weight, name, nights out, price or age.
+- Each Gear Item has a page to read: its photo, what Doger knows about it, the lighter ones set to replace it, the Pack Lists that take it, where it can be added or removed, and the Treks it went on, with those where it was not used.
+- A click on a Gear Item, on any page, shows it beside that page (over it on phones). From a Pack List, or a Trek to mark Done, it is changed there: in the pack, Worn or Consumable, how many, removed, or swapped for a lighter one. Next and Previous, or J and K, go through the gear of the page. It is laid out as the form: the weight stands out on the colour of the status, and Edit stays in sight at the bottom.
+- The rows of a Pack List say which Swap would save the most, and what often stays in the pack.
+- A Trek can be looked at without opening it: its gear, what it waits for, its weights, and what changed since the Trek before with the same Pack List.
+- "Mark Done" is on the page of Pack Lists and Treks, beside the Trek it is for.
 
 ### Changed
 
 - The Gear page shows cards with the whole photo, or the icon of the Category when there is none. The list is one click away, and Doger remembers which of the two you prefer.
 - The Gear page opens on what is Owned and on the Wishlist together. Wishes have a dashed outline, come last in their Category, do not count in the weights, and say how many grams they would save. Retired gear has its own tab; a search says when it would find some there too.
 - The panel beside the gear shows what it weighs by Category, and jumps to a Category. It takes the place of the four tiles; the number of Done Treks, their nights and distance are on the Profile.
-- Searching the Gear page shows results as you type, ignores accents, and looks at models and Labels too.
+- Searching the Gear page shows results as you type, ignores accents, and looks at notes and Labels too.
+- The pages of Pack Lists and Treks are calmer: a row says what is taken and what it weighs, and opens its Gear Item. "Add gear" opens your gear, with photos and a search, in place of a long menu. Edit, Compare, Share Link, Export, Duplicate and Delete are under "⋯".
+- Pack Lists and Treks, "All Treks" included, are one place. At the left stand the Pack Lists, each by a photo of gear the others do not take, then the Treks, each by its date: those ahead or to mark Done, then the latest ones. At the right, the chosen one: what it waits for, then its Treks by year. It opens on the list of the next Trek.
+- The search of "All Treks" shows results as you type and ignores accents.
+- Phones have no top bar and no footer any more: one moves around with the bar at the bottom, which has the logo too. The next Trek is on the page of Pack Lists and Treks, the version and the source code are at the end of the Profile.
+- Gear without a photo shows the icon of its Category everywhere, shared pages included, rather than a letter.
+- The form of a Gear Item has its own address, `/gear/<id>/edit/`, and leads back to its page once saved.
+- That form is easier to read, and fits on one screen: the weight, how many you own, the status and the photo at the left, the rest at the right, in larger text. A click on the weight and you type the new one; + and − change how many, with what they weigh together. On phones Save stays at the bottom of the screen.
+- A photo can be dropped on the form, and shows before it is saved.
+- The form asks before you leave it with changes that are not saved.
+- The page of a Gear Item is laid out as its form: what it weighs on the colour of its status, which it now says when it is Owned too, and the photo at the left, the rest at the right.
+- The Categories page is calmer: a row is an icon, a name, how many Gear Items it holds and what the Owned ones weigh. A click on a name and you type the new one. Drag a Category by its handle to move it, or press ↑ and ↓ there; Rename, Move and Delete are under "⋯".
+- The Profile opens on the preferences and your data; the numbers come after, in fewer and larger cards. The file to import can be dropped on it, and deleting the account is folded away.
+- On the Gear page, the cards of a row line up: their weights stand at the same height, whatever the length of the names. "Got it" is beside the weight, and the price of a wish beside its brand.
+- Titles have the same size on every page, and no text is smaller than 12 pixels.
+- The import from LighterPack takes a CSV file dropped on it, and shows which one is chosen. On phones, what becomes of each row is chosen below it, over the whole width.
+- A Gear Item has a Category, a brand and a model, which is what was called its name. The former Model, for a size, a version or a colour, is gone: upgrading moves what it held to the first line of the Notes, and so does importing an older Archive. Pack Lists, Treks and shared pages show the brand alone under each Gear Item. Descriptions imported from LighterPack go to the Notes; the export has the brand alone as description.
+
+### Fixed
+
+- Changing an Entry of a Pack List no longer adds the rows of the "Base Weight by Category" table among the Entries, until the page was loaded again.
+- Gear Items are links in statistics, comparisons, Pack Lists and Treks, where some were plain text.
+- The form of a Gear Item says why it refuses Labels, when they are too long together.
+- On phones, the buttons to add a Gear Item no longer run off the screen, nor does the form to import from LighterPack.
+- The Categories page shows Categories in their order. Moving one changed the Gear page alone.
+- The import from LighterPack says why it refuses an empty file.
+- A photo found by “Fetch details” still shows when the form is refused.
 
 ## [0.3.0] - 2026-12-18
 

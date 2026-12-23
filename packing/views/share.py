@@ -83,6 +83,8 @@ def toggle_trek_share(request, pk):
         trek.share()
     else:
         trek.unshare()
+    if request.headers.get("HX-Request"):
+        return render(request, "packing/_share_box.html", {"trek": trek, "pack_list": None})
     return redirect("packing:trek", pk=pk)
 
 

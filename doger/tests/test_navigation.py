@@ -1,4 +1,4 @@
-"""Ticket 25: the navigation bar at the bottom of the screen on phones."""
+"""Ticket 25: the navigation bar at the bottom of the screen on phones, where there is no top bar."""
 
 import datetime
 import re
@@ -38,8 +38,11 @@ def test_a_trek_page_highlights_lists_and_treks_and_a_gear_item_highlights_gear(
     assert current_tab(signed_in.get(f"/gear/{make_item().pk}/").content.decode()) == "Gear"
 
 
-def test_signed_out_pages_have_no_tabs(client):
-    assert 'class="tabbar"' not in client.get("/auth/login/").content.decode()
+def test_signed_out_pages_have_no_tabs_and_keep_the_top_bar(client):
+    page = client.get("/auth/login/").content.decode()
+
+    assert 'class="tabbar"' not in page and 'class="has-tabbar"' not in page
+    assert '<header class="topbar">' in page
 
 
 def test_sign_out_is_on_the_profile(signed_in):
@@ -71,4 +74,5 @@ def test_the_logo_goes_where_doger_opens_and_gear_to_the_gear(signed_in):
     page = signed_in.get("/auth/me/").content.decode()
 
     assert '<a class="brand" href="/">' in page
+    assert '<a class="tabbar-logo" href="/" aria-label="Doger">' in tabbar(page)
     assert '<a href="/gear/"' in tabbar(page)

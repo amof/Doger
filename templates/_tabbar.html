@@ -1,4 +1,5 @@
 {% load i18n %}<nav class="tabbar" aria-label="{% translate "Main" %}">
+  <a class="tabbar-logo" href="{% url 'gear:home' %}" aria-label="Doger">{% include "_logo.html" with width=24 height=32 %}</a>
   <a href="{% url 'gear:inventory' %}"{% if nav == "gear" %} aria-current="page"{% endif %}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1Z"/><path d="M9 6V4.5a3 3 0 0 1 6 0V6"/><path d="M8 21v-5h8v5"/></svg>
     <span>{% translate "Gear" %}</span>

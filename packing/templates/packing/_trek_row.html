@@ -1,8 +1,0 @@
-{% load doger_units i18n %}<tr class="row">
-  <td><a class="item-name row-link" href="{% url 'packing:trek' t.pk %}">{{ t.name }}</a>{% if t.has_left and not t.is_done %} <span class="badge badge-warn">{% translate "To mark Done" %}</span>{% endif %}
-    <div class="item-sub">{% if t.source_pack_list %}{{ t.source_pack_list.name }}{% else %}{% translate "No Pack List" %}{% endif %}</div></td>
-  <td class="r num muted trek-date">{{ t.start_date|date:_("j M") }}</td>
-  <td class="r num hide-sm trek-col">{% blocktranslate trimmed count counter=t.nights %}{{ counter }} night{% plural %}{{ counter }} nights{% endblocktranslate %}</td>
-  <td class="r num hide-sm trek-col">{% if t.distance_km is not None %}{{ t.distance_km }} km{% else %}–{% endif %}</td>
-  <td class="r num trek-col">{{ s.base|weight:units }}</td>
-</tr>

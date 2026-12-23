@@ -1,15 +1,18 @@
 from django.urls import path
 
-from .views import compare, lighterpack, lists, share, statistics, treks
+from .views import compare, lighterpack, lists, overview, share, statistics, treks
 
 app_name = "packing"
 
 urlpatterns = [
+    # Pack Lists and Treks, one beside the others
+    path("lists/", overview.lists, name="index"),
+    path("treks/", overview.treks, name="treks"),
     # Pack Lists and their editor
-    path("lists/", lists.pack_list_index, name="index"),
     path("lists/compare/", compare.compare_lists, name="compare"),
     path("lists/<int:pk>/", lists.pack_list_edit, name="edit"),
     path("lists/<int:pk>/entries/", lists.entry_add, name="entry_add"),
+    path("lists/<int:pk>/entries/new/", lists.entry_choose, name="entry_choose"),
     path("lists/<int:pk>/entries/label/", lists.entries_add_label, name="entries_add_label"),
     path("lists/<int:pk>/entries/<int:entry_pk>/", lists.entry_update, name="entry_update"),
     path("lists/<int:pk>/entries/<int:entry_pk>/remove/", lists.entry_remove, name="entry_remove"),
@@ -27,7 +30,6 @@ urlpatterns = [
     path("treks/<int:pk>/export.csv", lighterpack.export_trek, name="trek_export"),
     # Treks, their checklist and their Entries
     path("lists/<int:pk>/treks/", treks.list_treks, name="list_treks"),
-    path("treks/", treks.trek_index, name="treks"),
     path("treks/<int:pk>/list/", treks.trek_file, name="trek_file"),
     path("treks/<int:pk>/", treks.trek_detail, name="trek"),
     path("treks/<int:pk>/delete/", treks.trek_delete, name="trek_delete"),
@@ -36,6 +38,7 @@ urlpatterns = [
     path("treks/<int:pk>/unused/<int:entry_pk>/", treks.toggle_unused, name="trek_unused"),
     path("treks/<int:pk>/entries/", treks.trek_entries, name="trek_entries"),
     path("treks/<int:pk>/entries/add/", lists.entry_add, {"kind": "trek"}, name="trek_entry_add"),
+    path("treks/<int:pk>/entries/new/", lists.entry_choose, {"kind": "trek"}, name="trek_entry_choose"),
     path("treks/<int:pk>/entries/add/label/", lists.entries_add_label, {"kind": "trek"}, name="trek_entries_add_label"),
     path("treks/<int:pk>/entries/add/<int:entry_pk>/", lists.entry_update, {"kind": "trek"}, name="trek_entry_update"),
     path("treks/<int:pk>/entries/add/<int:entry_pk>/remove/", lists.entry_remove, {"kind": "trek"},

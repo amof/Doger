@@ -42,6 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
     box.classList.add("chip-input");
     const typer = document.createElement("input");
     typer.type = "text";
+    if (field.id) { typer.id = field.id; field.removeAttribute("id"); }  // a click on the label starts typing
     typer.setAttribute("list", "label-list");
     typer.setAttribute("aria-label", t("Add a Label"));
     typer.placeholder = t("Add a Label…");
@@ -107,16 +108,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const input = form.querySelector(`[name="${name}"]`);
         if (!input) continue;
         input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
         const wrap = input.closest(".field");
         if (wrap) wrap.classList.add("is-autofilled");
-        filled.push(wrap?.querySelector("span")?.textContent || name);
+        filled.push(wrap?.querySelector("label, span")?.textContent || name);
       }
       if (data.image_token) {
-        form.querySelector("[name=fetched_image]").value = data.image_token;
-        const drop = form.querySelector("[data-image-drop]");
-        drop.innerHTML = `<img src="${box.dataset.preview.replace("TOKEN", data.image_token)}" alt="${esc(t("Product image"))}" style="width:100%;height:100%;object-fit:contain">`;
-        drop.classList.add("is-autofilled");
-        filled.push(t("Photo"));
+        const image = form.elements.fetched_image;
+        image.value = data.image_token;
+        image.dispatchEvent(new Event("change", { bubbles: true }));
+        if (!form.elements.new_image.files.length) filled.push(t("Photo"));  // else the User's own stays
       }
       const extra = (data.notes || []).map((n) => `<br><span class="muted">${esc(n)}</span>`).join("");
       const site = `<b>${esc(data.source)}</b>`;
@@ -131,6 +132,217 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // A field the User edits is no longer "auto-filled".
   form.addEventListener("input", (e) => { e.target.closest(".is-autofilled")?.classList.remove("is-autofilled"); });
+});
+
+// The Gear Item form: how many and what they weigh together, the photo to be saved, and a warning before losing changes.
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("[data-item-form]");
+  if (!form) return;
+  const { weight, quantity_owned: quantity, new_image: file, fetched_image: fetched, remove_image: remove } = form.elements;
+
+  // Written as doger/units.py does.
+  const number = (value, digits) => value.toLocaleString(document.documentElement.lang,
+    { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+  const written = (value) => form.dataset.itemForm === "imperial"
+    ? (value >= 16 ? `${number(value / 16, 2)} lb` : `${number(value, 1)} oz`)
+    : (value >= 1000 ? `${number(value / 1000, 2)} kg` : `${number(value, 0)} g`);
+  const count = () => {
+    const many = quantity.valueAsNumber > 1;
+    form.querySelector("[data-step='-1']").disabled = !many;
+    form.querySelector("[data-total]").textContent = many && weight.valueAsNumber > 0
+      ? `= ${written(quantity.valueAsNumber * weight.valueAsNumber)}` : "";
+  };
+  form.addEventListener("click", (e) => {
+    const step = e.target.closest("[data-step]")?.dataset.step;
+    if (!step) return;
+    quantity.value = Math.max(1, (quantity.valueAsNumber || 0) + Number(step));
+    quantity.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  form.addEventListener("input", count);
+  count();
+
+  // One click and one types the new weight. The number is as wide as its digits, to stay beside its unit in the middle.
+  weight.addEventListener("focus", () => weight.select());
+  if (!CSS.supports("field-sizing", "content")) {
+    let digits = 1;
+    const fit = () => {
+      digits = weight.validity.badInput ? digits + 1 : Math.max(1, weight.value.length);
+      weight.style.width = `${digits}ch`;
+    };
+    weight.addEventListener("input", fit);
+    fit();
+  }
+
+  // The photo: an uploaded one, else a fetched one, stands in front of the saved one until the form is saved.
+  const photo = form.querySelector("[data-photo]");
+  const frame = photo.querySelector("[data-image-drop]");
+  const bin = remove.closest("label");
+  const show = (src, alt, isFetched) => {
+    frame.querySelector("[data-preview]")?.remove();
+    photo.classList.toggle("is-autofilled", !!src && isFetched);
+    if (!src) return;
+    const img = Object.assign(new Image(), { src, alt });
+    img.dataset.preview = "";
+    img.addEventListener("error", () => img.remove());  // not one the browser reads: the server says what it makes of it
+    frame.append(img);
+  };
+  const changed = () => {
+    const picked = file.files[0];
+    photo.querySelector("[data-photo-name]").textContent = picked?.name || "";
+    bin.hidden = !picked && !fetched.value && !frame.querySelector("[data-saved]");
+    if (picked || fetched.value) remove.checked = false;
+    if (!picked) { show(fetched.value && photo.dataset.photo.replace("TOKEN", fetched.value), t("Product image"), true); return; }
+    // Not a blob: address, which the Content-Security-Policy refuses.
+    const reader = new FileReader();
+    reader.addEventListener("load", () => { if (file.files[0] === picked) show(reader.result, t("Photo"), false); });
+    reader.readAsDataURL(picked);
+  };
+  file.addEventListener("change", changed);
+  fetched.addEventListener("change", changed);
+  remove.addEventListener("change", () => {
+    if (!file.files.length && !fetched.value) return;
+    file.value = fetched.value = "";  // the bin takes back the photo to be saved, then removes the saved one
+    remove.checked = false;
+    changed();
+  });
+  if (fetched.value) bin.hidden = false;
+
+  const over = (on) => photo.classList.toggle("is-over", on);
+  addEventListener("dragover", (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();  // a photo let go beside the frame must not open in place of the form
+    const on = photo.contains(e.target);
+    e.dataTransfer.dropEffect = on ? "copy" : "none";
+    over(on);
+  });
+  addEventListener("dragleave", (e) => { if (!e.relatedTarget) over(false); });
+  addEventListener("drop", (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    over(false);
+    if (!photo.contains(e.target) || !e.dataTransfer.files.length) return;
+    const one = new DataTransfer();
+    one.items.add(e.dataTransfer.files[0]);
+    file.files = one.files;
+    changed();
+  });
+
+  const state = () => JSON.stringify([...new FormData(form)].map(([name, value]) => [name, value instanceof File ? value.name : value]));
+  const saved = "unsaved" in form.dataset ? null : state();
+  let sending = false;
+  form.addEventListener("submit", () => { sending = true; });
+  addEventListener("pageshow", () => { sending = false; });
+  addEventListener("beforeunload", (e) => {
+    if (sending || state() === saved) return;
+    e.preventDefault();
+    setTimeout(() => document.dispatchEvent(new Event("doger:stayed")));  // runs if the User stays
+  });
+});
+
+// [data-file-drop]: a file field over a dashed zone. It takes files let go on it by itself; this shows which one is
+// chosen, with a button to take it back.
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.querySelector("[data-file-drop]");
+  if (!box) return;
+  const input = box.querySelector("input[type=file]"), zone = input.parentElement, clear = box.querySelector("[data-file-clear]");
+  const changed = () => {
+    const name = input.files[0]?.name || "";
+    zone.classList.toggle("is-filled", !!name);
+    box.querySelector("[data-file-name]").textContent = name;
+    clear.hidden = !name;
+    clear.setAttribute("aria-label", t("Remove {name}", { name }));
+  };
+  input.addEventListener("change", changed);
+  clear.addEventListener("click", () => { input.value = ""; changed(); input.focus(); });
+  addEventListener("pageshow", changed);  // Back brings the file back in some browsers
+  for (const type of ["dragover", "dragleave", "drop"]) addEventListener(type, (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    zone.classList.toggle("is-over", type === "dragover" && e.target === input);
+    if (type !== "dragleave" && e.target !== input) {  // let go beside it, a file must not open in place of the page
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "none";
+    }
+  });
+});
+
+// The Categories page: a row is dragged by its handle with a mouse, a finger or a pen, or moved with the arrow keys
+// while its handle has the focus. The neighbours move around it: moved itself, it would lose the pointer or the focus.
+document.addEventListener("DOMContentLoaded", () => {
+  const list = document.querySelector("[data-reorder]");
+  if (!list) return;
+  const order = () => [...list.children];
+  let kept = order(), next = null, sending = false;
+  const up = (row) => row.previousElementSibling && row.after(row.previousElementSibling);
+  const down = (row) => row.nextElementSibling && row.before(row.nextElementSibling);
+  const send = (rows) => fetch(list.dataset.reorder, {
+    method: "POST", keepalive: true, body: new URLSearchParams(rows.map((r) => ["order", r.dataset.id])),
+    headers: { "X-CSRFToken": list.querySelector("[name=csrfmiddlewaretoken]").value },
+  });
+  const save = async (row) => {
+    next = order();
+    list.parentElement.querySelector("[data-reorder-said]").textContent =
+      `${row.dataset.name}: ${t("{number} of {total}", { number: next.indexOf(row) + 1, total: next.length })}`;
+    if (sending) return;  // one after the other, and of those that wait the last one alone
+    sending = true;
+    while (next) {
+      const now = next;
+      next = null;
+      const res = await send(now).catch(() => null);
+      if (res?.ok && !res.redirected) { kept = now; continue; }
+      next = null;
+      list.append(...kept);
+      document.dispatchEvent(new CustomEvent("doger:snackbar", { detail: { text: t("Could not reach Doger. Try again.") } }));
+    }
+    sending = false;
+  };
+  addEventListener("pagehide", () => { if (next) { send(next); next = null; } });
+
+  list.addEventListener("keydown", (e) => {
+    const row = e.target.closest("[data-grip]")?.closest("li");
+    if (!row || !["ArrowUp", "ArrowDown"].includes(e.key) || row.classList.contains("is-dragged")) return;
+    e.preventDefault();
+    const before = row.previousElementSibling;
+    (e.key === "ArrowUp" ? up : down)(row);
+    if (row.previousElementSibling !== before) save(row);
+    row.scrollIntoView({ block: "nearest" });
+  });
+
+  list.addEventListener("pointerdown", (e) => {
+    const grip = e.target.closest("[data-grip]"), row = grip?.closest("li");
+    if (!grip || e.button !== 0 || list.querySelector(".is-dragged")) return;
+    const start = order();
+    let y = e.clientY, frame;
+    const middle = (r) => { const box = r.getBoundingClientRect(); return box.top + box.height / 2; };
+    const follow = () => {
+      if (y < 90) scrollBy(0, -8); else if (y > innerHeight - 110) scrollBy(0, 8);  // to the rows out of sight
+      if (row.previousElementSibling && y < middle(row.previousElementSibling)) up(row);
+      else if (row.nextElementSibling && y > middle(row.nextElementSibling)) down(row);
+      frame = requestAnimationFrame(follow);
+    };
+    const move = (e) => { y = e.clientY; };
+    const end = (e) => {
+      cancelAnimationFrame(frame);
+      row.classList.remove("is-dragged");
+      grip.removeEventListener("pointermove", move);
+      for (const type of ["pointerup", "pointercancel"]) grip.removeEventListener(type, end);
+      if (e.type === "pointercancel") list.append(...start);
+      else if (order().some((r, i) => r !== start[i])) save(row);
+    };
+    grip.setPointerCapture(e.pointerId);
+    row.classList.add("is-dragged");
+    grip.addEventListener("pointermove", move);
+    for (const type of ["pointerup", "pointercancel"]) grip.addEventListener(type, end);
+    frame = requestAnimationFrame(follow);
+  });
+
+  // A name with changes keeps its buttons in sight; Escape takes them back.
+  list.addEventListener("input", (e) => e.target.form.classList.toggle("is-changed", e.target.value !== e.target.defaultValue));
+  list.addEventListener("reset", (e) => { e.target.classList.remove("is-changed"); document.activeElement.blur(); });
+  list.addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.matches("[data-rename] *")) e.target.form.reset(); });
+  list.addEventListener("click", (e) => {
+    const field = e.target.closest("[data-select]");
+    if (field) document.getElementById(field.dataset.select).select();
+  });
 });
 
 // Chart tooltips: any element with data-tip, on hover and keyboard focus.
@@ -285,6 +497,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (a.target === "_blank" || a.hasAttribute("download") || a.origin !== location.origin || a.hash && a.pathname === location.pathname) return;
     start();
   });
+  // One who stays on a form with changes is not going anywhere.
+  document.addEventListener("doger:stayed", () => stop(true));
   // Coming back with the browser's Back button shows the cached page: clear the line.
   window.addEventListener("pageshow", () => stop(true));
 })();
@@ -463,4 +677,126 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("DOMContentLoaded", () => { mark(); look(); });
   // Back from another page, the browser may tick the boxes it remembers.
   addEventListener("pageshow", () => { if (page()) mark(); });
+})();
+
+// The sheet beside the page. A link with data-sheet opens its Gear Item there, where it can be changed for the Pack
+// List or Trek of the page (data-from); a button with data-sheet opens the address it holds. With Ctrl, Shift or the
+// middle button a link still opens its own page.
+(function () {
+  const sheet = () => document.getElementById("sheet");
+  const veil = () => document.querySelector(".sheet-veil");
+  const shown = (el) => el.offsetParent !== null;
+  const links = () => [...document.querySelectorAll("main a[data-sheet]")].filter(shown);
+  const order = () => [...new Set(links().map((a) => a.pathname))];  // a Gear Item may have several rows
+  let open = null;    // the address of the Gear Item or of the gear to add
+  let opener = null;  // where the focus goes back to
+
+  const mark = () => {
+    document.querySelectorAll("[data-sheet-row], .gear-card").forEach((row) => {
+      row.classList.toggle("is-open", !!open && row.querySelector("a[data-sheet]")?.pathname === open);
+    });
+    const all = order(), at = all.indexOf(open);
+    const where = sheet().querySelector("[data-walk-position]");
+    if (!where) return;
+    where.textContent = at < 0 ? "" : t("{number} of {total}", { number: at + 1, total: all.length });
+    sheet().querySelectorAll("[data-walk]").forEach((b) => { b.disabled = at < 0 || !all[at + Number(b.dataset.walk)]; });
+  };
+  const load = async (address) => {
+    const from = document.querySelector("main [data-from]")?.dataset.from;
+    const item = /^\/gear\/\d+\/$/.test(address);
+    open = address;
+    await htmx.ajax("GET", item ? `${address}sheet/${from ? `?from=${from}` : ""}` : address, "#sheet-content");
+    if (open !== address) return;  // closed, or another one opened, before the answer came
+    sheet().hidden = veil().hidden = false;
+    sheet().scrollTop = 0;
+    const typing = matchMedia("(hover: hover)").matches && sheet().querySelector("[data-autofocus]");
+    (typing || sheet().querySelector("h2"))?.focus({ preventScroll: true });
+    mark();
+  };
+  const show = (address) => {
+    if (open) history.replaceState({ sheet: address }, "");
+    else {
+      opener = document.activeElement;
+      history.scrollRestoration = "manual";  // Back closes the sheet, and leaves the page where it is by then
+      history.pushState({ sheet: address }, "");
+      history.scrollRestoration = "auto";
+    }
+    load(address);
+  };
+  const hide = () => {
+    open = null;
+    history.scrollRestoration = "auto";
+    sheet().hidden = veil().hidden = true;
+    mark();
+    document.getElementById("sheet-content").replaceChildren();
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  };
+  const close = () => { if (history.state?.sheet) history.back(); else hide(); };
+  const walk = (step) => {
+    const all = order(), next = all[all.indexOf(open) + step];
+    if (!next || !all.includes(open)) return;
+    show(next);
+    links().find((a) => a.pathname === next).scrollIntoView({ block: "nearest" });
+  };
+
+  // First, so that a click on a card does not also open the loading line for a page that does not come.
+  document.addEventListener("click", (e) => {
+    const on = (selector) => e.target.closest?.(selector);
+    if (on("[data-close-sheet]")) { close(); return; }
+    if (on("[data-walk]")) { walk(Number(on("[data-walk]").dataset.walk)); return; }
+    // A table row opens it too; in a checklist the row ticks.
+    const opens = on("[data-sheet]") || (!on("a, button, input") && on("tr[data-sheet-row]")?.querySelector("[data-sheet]"));
+    if (!opens || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || document.querySelector(".is-picking")) return;
+    e.preventDefault();
+    show(opens.dataset.sheet || opens.pathname);
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (!open || document.querySelector("dialog[open]")) return;
+    if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+    const step = { j: 1, k: -1 }[e.key.toLowerCase()];
+    if (step && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) walk(step);
+  }, true);
+  // Back closes it. Before htmx, which would load the page again (this script comes first).
+  addEventListener("popstate", (e) => {
+    if (e.state?.sheet) { e.stopImmediatePropagation(); load(e.state.sheet); } else if (open) { e.stopImmediatePropagation(); hide(); }
+  });
+  // Back from the page of a Gear Item, to a page whose sheet was open.
+  addEventListener("load", () => { if (sheet() && history.state?.sheet) load(history.state.sheet); });
+
+  document.addEventListener("htmx:afterSettle", () => { if (open) mark(); });
+  document.addEventListener("htmx:afterRequest", (e) => {
+    const adds = e.detail.elt.closest?.("[data-adds]");
+    if (adds && e.detail.successful) adds.classList.add("is-added");
+  });
+})();
+
+// [data-filter]: typing hides what does not match among the [data-text] of its [data-filter-scope], ignoring accents.
+document.addEventListener("input", (e) => {
+  if (!e.target.matches("[data-filter]")) return;
+  const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const words = plain(e.target.value).split(/\s+/), scope = e.target.closest("[data-filter-scope]");
+  scope.querySelectorAll("[data-text]").forEach((el) => { el.hidden = !words.every((w) => plain(el.dataset.text).includes(w)); });
+  scope.querySelectorAll("section").forEach((part) => { part.hidden = !part.querySelector("[data-text]:not([hidden])"); });
+});
+
+// A menu closes once one chose in it, or clicks elsewhere.
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("details.menu[open]").forEach((menu) => {
+    if (!menu.contains(e.target) || e.target.closest(".menu > div")) menu.open = false;
+  });
+});
+
+// Pack Lists and Treks: htmx changes what is chosen in place (hx-boost). The page then starts from its top, and on
+// phones, where the left side is a row, the chosen one is brought into sight.
+(function () {
+  const inSight = () => {
+    const chosen = document.querySelector(".browse-items > [aria-current]");
+    if (chosen) chosen.parentElement.scrollLeft += chosen.getBoundingClientRect().left - 24;
+  };
+  document.addEventListener("DOMContentLoaded", inSight);
+  document.addEventListener("htmx:afterSettle", (e) => {
+    if (e.detail.elt.id !== "browse") return;
+    inSight();
+    if (scrollY > 0) scrollTo({ top: 0 });
+  });
 })();

@@ -1,0 +1,1 @@
+{% comment %}The heaviest gear of a list or Trek at a glance; it leads to all of it (url), as the button beside its name does.{% endcomment %}{% if photos %}<a class="browse-photos" href="{{ url }}" tabindex="-1" aria-hidden="true">{% for item in photos %}<span>{% include "gear/_photo.html" %}</span>{% endfor %}</a>{% endif %}

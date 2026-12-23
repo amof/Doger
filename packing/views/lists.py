@@ -2,6 +2,8 @@
 
 import contextlib
 import datetime
+import json
+from collections import Counter
 
 from django.contrib import messages
 from django.db import transaction
@@ -9,12 +11,11 @@ from django.db.models import Prefetch
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 
 from doger.params import int_param
 from gear.models import GearItem
@@ -22,45 +23,10 @@ from gear.models import GearItem
 from .. import undo
 from ..forms import PackListForm, PlanTrekForm
 from ..models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
-from ..outings import Step, follow, story
-from ..statistics import suggestion_count
+from ..outings import follow
+from ..places import entries_url
+from ..statistics import hints, suggestion_count
 from ..weights import group_by_category, summarize, target_gap
-
-
-def pack_list_index(request):
-    form = PackListForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        pack_list = form.save(commit=False)
-        pack_list.owner = request.user
-        pack_list.save()
-        return redirect("packing:edit", pk=pack_list.pk)
-    # Every Entry of every Pack List in one query, not two queries per list. Same for the Treks.
-    entries = Prefetch("entries", queryset=PackListEntry.objects.select_related("gear_item__category"))
-    by_list = {}
-    for trek in _with_entries(request.user.treks):
-        by_list.setdefault(trek.source_pack_list_id, []).append(trek)
-    lists = []
-    for pl in request.user.pack_lists.prefetch_related(entries):
-        tale = story(list(pl.entries.all()), by_list.get(pl.pk, []))
-        lists.append({"pack_list": pl, "story": tale})
-    unfiled = by_list.get(None, [])
-    steps = [(s, row["pack_list"]) for row in lists for s in (*row["story"].planned, *row["story"].gone)]
-    steps += [(Step(trek=t, base=summarize(t.entries.all()).base), None) for t in unfiled]
-    steps.sort(key=lambda pair: (pair[0].trek.start_date, pair[0].trek.pk), reverse=True)
-    # Every Trek not Done yet, then the latest ones: about as many rows as there are lists, so both columns match.
-    room = min(max(len(lists), 4), 8) - sum(1 for s, _list in steps if not s.trek.is_done)
-    shown = []
-    for step, pack_list in steps:
-        if step.trek.is_done:
-            room -= 1
-        if not step.trek.is_done or room >= 0:
-            shown.append((step, pack_list))
-    return render(request, "packing/index.html", {
-        "nav": "lists", "lists": lists, "form": form, "units": request.user.units, "treks": shown,
-        "next": True,  # no Trek at hand in the top bar: this page shows it
-        "trek_count": len(steps), "unfiled": unfiled,
-        "unfiled_ahead": any(not t.is_done and not t.has_left for t in unfiled), "this_year": timezone.localdate().year,
-    })
 
 
 def _with_entries(treks):
@@ -101,23 +67,21 @@ def _editor_context(request, container, kind="list"):
     entries = list(container.entries.select_related("gear_item__category"))
     summary = summarize(entries)
     user = request.user
-    addable = (user.gear_items.exclude(status=GearItem.Status.RETIRED)
-               .select_related("category").order_by("category__position", "name"))
+    found = hints(container, entries) if kind == "list" else {}
+    for e in entries:
+        e.hint = found.get(e.pk)
     return {
         "nav": "lists",
         "kind": kind,
         "container": container,
         "pack_list": container if kind == "list" else None,
         "trek": container if kind == "trek" else None,
-        "entries_url": reverse("packing:trek_entry_add" if kind == "trek" else "packing:entry_add", args=[container.pk]),
+        "entries_url": entries_url(container),
         "groups": group_by_category(entries, user.categories.all()),
         "summary": summary,
         "target": target_gap(summary.base, container.target_base_weight_grams) if kind == "list" else None,
-        "addable": addable,
-        "labels": user.labels.all(),
         "units": user.units,
         "entry_count": len(entries),
-        "notice": getattr(request, "editor_notice", ""),
     }
 
 
@@ -128,6 +92,8 @@ def _render_editor(request, container, kind="list", part=None, entry=None):
     Entry an action changed or removed, the context also has that Entry, its Category and the Category's
     weight: None once the Category has no Entries left.
     """
+    if "elsewhere" in request.POST:  # from the page of a Gear Item, which shows nothing of the editor
+        return HttpResponse(status=204)
     context = _editor_context(request, container, kind)
     if request.headers.get("HX-Request"):
         if entry is not None:
@@ -167,6 +133,29 @@ def pack_list_edit(request, pk, planning=None):
     return render(request, "packing/edit.html", context)
 
 
+# How an Entry is taken. The sheet beside the page shows a Gear Item again when its Entries change.
+WAYS = ("packed", "worn", "consumable")
+ENTRIES_EVENT = "doger:entries"
+
+
+def _changed(response):
+    response["HX-Trigger"] = json.dumps({ENTRIES_EVENT: {}})
+    return response
+
+
+@require_safe
+def entry_choose(request, pk, kind="list"):
+    """The sheet to add Gear Items from: all that are not Retired, as the same one may have several Entries."""
+    container = _container(request, kind, pk)
+    held = Counter(container.entries.values_list("gear_item_id", flat=True))
+    items = list(request.user.gear_items.exclude(status=GearItem.Status.RETIRED).select_related("category")
+                 .prefetch_related("labels").order_by("category__position", "name"))
+    for item in items:
+        item.taken = held[item.pk]
+    return render(request, "packing/_choose.html", {
+        "items": items, "labels": request.user.labels.all(), "entries_url": entries_url(container), "units": request.user.units})
+
+
 @require_POST
 def entry_add(request, pk, kind="list"):
     container = _container(request, kind, pk)
@@ -174,7 +163,7 @@ def entry_add(request, pk, kind="list"):
     if item.status == GearItem.Status.RETIRED:
         return HttpResponseBadRequest(_("Retired Gear Items cannot be added."))
     container.entries.create(gear_item=item, quantity=1)
-    return _render_editor(request, container, kind, "_entries_added")
+    return _changed(_render_editor(request, container, kind, "_entries_added"))
 
 
 @require_POST
@@ -189,14 +178,14 @@ def entries_add_label(request, pk, kind="list"):
         container.entries.create(gear_item=i)
     if to_add:
         names = ", ".join(i.name for i in to_add)
-        request.editor_notice = ngettext(
+        text = ngettext(
             "Added %(count)s Gear Item labelled #%(label)s: %(names)s.",
             "Added %(count)s Gear Items labelled #%(label)s: %(names)s.", len(to_add),
         ) % {"count": len(to_add), "label": label.name, "names": names}
     else:
-        request.editor_notice = _("Every Gear Item labelled #%(label)s is already in this list.") % {
+        text = _("Every Gear Item labelled #%(label)s is already in this list.") % {
             "label": label.name}
-    return _render_editor(request, container, kind, "_entries_added")
+    return undo.hx_snackbar(_render_editor(request, container, kind, "_entries_added"), text, also={ENTRIES_EVENT: {}})
 
 
 @require_POST
@@ -205,13 +194,10 @@ def entry_update(request, pk, entry_pk, kind="list"):
     if "quantity" in request.POST:
         with contextlib.suppress(ValueError):  # not a number: the quantity stays as it was
             entry.quantity = min(max(1, int(request.POST["quantity"])), MAX_QUANTITY)
-    toggle = request.POST.get("toggle")
-    if toggle == "worn":
-        entry.worn, entry.consumable = not entry.worn, False
-    elif toggle == "consumable":
-        entry.consumable, entry.worn = not entry.consumable, False
+    if request.POST.get("way") in WAYS:
+        entry.worn, entry.consumable = (request.POST["way"] == way for way in ("worn", "consumable"))
     entry.save()
-    return _render_editor(request, container, kind, "_entry_changed", entry)
+    return _changed(_render_editor(request, container, kind, "_entry_changed", entry))
 
 
 @require_POST
@@ -221,7 +207,7 @@ def entry_remove(request, pk, entry_pk, kind="list"):
     name = entry.gear_item.name
     entry.delete()
     return undo.hx_snackbar(_render_editor(request, container, kind, "_entry_removed", entry),
-                            _("Removed %(name)s.") % {"name": name}, token)
+                            _("Removed %(name)s.") % {"name": name}, token, also={ENTRIES_EVENT: {}})
 
 
 @require_POST

@@ -187,6 +187,24 @@ def pack_list_statistics(pack_list):
     )
 
 
+@dataclass
+class Hint:
+    """What to look at on an Entry: the Swap that saves the most, or that it often stays in the pack."""
+
+    swap: object = None
+    unused: object = None
+
+
+def hints(pack_list, entries):
+    """{entry id: Hint}, for the Entries of a Pack List with something to look at."""
+    found = {}
+    for s in _swaps(pack_list, entries, Problems()):
+        found.setdefault(s.entry.pk, Hint(swap=s))
+    for u in _unused(pack_list, entries):
+        found.setdefault(u.entry.pk, Hint()).unused = u
+    return found
+
+
 def suggestion_count(pack_list):
     """The count on the editor's Statistics button, without the work the Treks take."""
     entries = _entries(pack_list)

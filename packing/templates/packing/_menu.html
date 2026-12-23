@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}What one does less often with a Pack List or a Trek.{% endcomment %}<details class="menu"><summary class="btn btn-icon" aria-label="{% translate "More" %}" title="{% translate "More" %}">⋯</summary><div>
+  <button type="button" data-open-dialog="edit-dialog">{% include "_icon.html" with name="edit" %}{% translate "Edit" %}</button>
+  {% if can_compare %}<a href="{% url 'packing:compare' %}?from={{ pack_list.pk }}">{% include "_icon.html" with name="compare" %}{% translate "Compare" %}</a>{% endif %}
+  <button type="button" data-open-dialog="share-dialog">{% include "_icon.html" with name="open" %}{% translate "Share Link" %}</button>
+  <a href="{% if trek %}{% url 'packing:trek_export' trek.pk %}{% else %}{% url 'packing:export' pack_list.pk %}{% endif %}" download title="{% translate "A CSV file LighterPack can import" %}">{% include "_icon.html" with name="export" %}{% translate "Export" %}</a>
+  {% if pack_list %}<form method="post" action="{% url 'packing:duplicate' pack_list.pk %}">{% csrf_token %}<button type="submit">{% include "_icon.html" with name="copy" %}{% translate "Duplicate" %}</button></form>
+  <form method="post" action="{% url 'packing:delete' pack_list.pk %}">{% csrf_token %}<button type="submit" class="is-danger">{% include "_icon.html" with name="trash" %}{% translate "Delete" %}</button></form>
+  {% elif trek.is_done %}<a class="is-danger" href="{% url 'packing:trek_delete' trek.pk %}">{% include "_icon.html" with name="trash" %}{% translate "Delete…" %}</a>
+  {% else %}<form method="post" action="{% url 'packing:trek_delete' trek.pk %}">{% csrf_token %}<button type="submit" class="is-danger">{% include "_icon.html" with name="trash" %}{% translate "Delete" %}</button></form>{% endif %}
+</div></details>

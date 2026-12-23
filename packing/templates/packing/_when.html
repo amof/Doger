@@ -1,0 +1,1 @@
+{% load i18n %}{% comment %}How far a Trek (s, a Step) is.{% endcomment %}{% if s.days > 0 %}{% blocktranslate trimmed count counter=s.days %}tomorrow{% plural %}in {{ counter }} days{% endblocktranslate %}{% elif s.days == 0 %}{% translate "today" %}{% else %}{% translate "now" %}{% endif %}

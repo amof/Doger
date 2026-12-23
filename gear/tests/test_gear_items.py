@@ -15,7 +15,7 @@ def test_a_new_user_starts_with_the_default_categories(hiker):
 
 def test_adding_a_gear_item(signed_in, hiker):
     response = signed_in.post("/gear/new/", {
-        "name": "Microlight Alpine jacket", "brand": "Rab", "model": "M",
+        "name": "Microlight Alpine jacket", "brand": "Rab",
         "category": hiker.categories.get(name="Clothing").pk,
         "weight": 390, "quantity_owned": 1, "price": "260",
         "purchase_date": "2025-03-01", "product_url": "https://www.rab.equipment/x", "notes": "Size M",
@@ -61,19 +61,32 @@ def test_cannot_file_a_gear_item_under_another_users_category(signed_in, other):
 def test_editing_a_gear_item(signed_in, make_item):
     item = make_item(weight_grams=800)
 
-    signed_in.post(f"/gear/{item.pk}/", {
+    response = signed_in.post(f"/gear/{item.pk}/edit/", {
         "name": "X-Mid 1", "category": item.category.pk, "weight": 794, "quantity_owned": 1,
     })
 
     item.refresh_from_db()
     assert item.weight_grams == 794
+    assert response.url == f"/gear/{item.pk}/"  # back to the page one came from
+
+
+def test_a_refused_form_says_so_where_it_is_and_is_not_saved_yet(signed_in, make_item):
+    item = make_item(weight_grams=800)
+    url = f"/gear/{item.pk}/edit/"
+    assert "data-unsaved" not in signed_in.get(url).content.decode()  # doger.js: leaving it loses nothing
+
+    page = signed_in.post(url, {"name": "X-Mid 1", "category": item.category.pk, "weight": "", "quantity_owned": 0,
+                                "labels_text": "x" * 501}).content.decode()
+
+    assert "data-unsaved" in page
+    assert page.count('class="field-error"') == 3  # the Labels too, which used to be refused without a word
 
 
 def test_another_users_gear_item_cannot_be_opened(signed_in, make_item, other):
     theirs = make_item(owner=other)
 
-    assert signed_in.get(f"/gear/{theirs.pk}/").status_code == 404
-    assert signed_in.post(f"/gear/{theirs.pk}/", {"name": "mine now"}).status_code == 404
+    assert signed_in.get(f"/gear/{theirs.pk}/edit/").status_code == 404
+    assert signed_in.post(f"/gear/{theirs.pk}/edit/", {"name": "mine now"}).status_code == 404
 
 
 def test_inventory_groups_by_category_in_category_order_with_subtotals(signed_in, make_item):

@@ -1,4 +1,5 @@
 from functools import cache
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -130,7 +131,6 @@ class GearItem(models.Model):
     name = models.CharField(max_length=150)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.OWNED)
     brand = models.CharField(max_length=100, blank=True)
-    model = models.CharField(max_length=150, blank=True)
     weight_grams = models.PositiveIntegerField("weight per unit (g)", default=0)
     quantity_owned = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     price = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True,
@@ -155,6 +155,11 @@ class GearItem(models.Model):
     @property
     def total_weight_grams(self):
         return self.weight_grams * self.quantity_owned
+
+    @property
+    def product_site(self):
+        """Where its product page is, as one says it: "durstongear.com"."""
+        return (urlsplit(self.product_url).hostname or "").removeprefix("www.")
 
     @property
     def age(self):

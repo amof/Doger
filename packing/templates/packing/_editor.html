@@ -1,55 +1,10 @@
-{% load doger_units i18n %}
-<div class="list-grid" id="editor">
-  <section class="card">
+{% load i18n %}{% comment %}What a Pack List takes, or a Trek that left took. kind-pk of data-from tells the sheet where it is opened from.{% endcomment %}
+<div class="list-grid" id="editor" data-from="{{ kind }}-{{ container.pk }}">
+  <section class="card entries">
     <table class="gear">
-      <thead>
-        <tr>
-          <th>{% translate "Entry" %}</th>
-          <th class="r"><span class="sr-only">{% translate "Worn or Consumable" %}</span></th>
-          <th class="r">{% translate "Qty" %}</th>
-          <th class="r">{% translate "Weight" %}</th>
-          <th><span class="sr-only">{% translate "Remove" %}</span></th>
-        </tr>
-      </thead>
+      <thead class="sr-only"><tr><th>{% translate "Entry" %}</th><th>{% if trek %}{% translate "Not used" %}{% endif %}</th><th>{% translate "Weight" %}</th></tr></thead>
       {% include "packing/_entry_rows.html" with oob=False %}
-      <tbody>
-        <tr class="add-row">
-          <td colspan="5">
-            <form style="display:flex;gap:8px;flex-wrap:wrap" hx-post="{{ entries_url }}" hx-target="#entry-rows" hx-swap="outerHTML">
-              <select name="gear_item" aria-label="{% translate "Gear Item to add" %}" style="flex:1;min-width:220px" required>
-                <option value="">+ {% translate "Add a Gear Item to this list…" %}</option>
-                {% regroup addable by category as by_cat %}
-                {% for g in by_cat %}<optgroup label="{{ g.grouper }}">{% for i in g.list %}<option value="{{ i.pk }}">{% if i.brand %}{{ i.brand }} {% endif %}{{ i.name }}{% if i.status == "wishlist" %} ({% translate "Wishlist" %}){% endif %} · {{ i.weight_grams|weight:units }}</option>{% endfor %}</optgroup>{% endfor %}
-              </select>
-              <button class="btn" type="submit">{% translate "Add" %}</button>
-            </form>
-            {% if labels %}
-            <form style="display:flex;gap:8px;margin-top:8px" hx-post="{{ entries_url }}label/" hx-target="#entry-rows" hx-swap="outerHTML" hx-trigger="change">
-              <select name="label" aria-label="{% translate "Add all Gear Items with a Label" %}" style="width:auto">
-                <option value="">+ {% translate "Add all with Label…" %}</option>
-                {% for lb in labels %}<option value="{{ lb.name }}">#{{ lb.name }}</option>{% endfor %}
-              </select>
-            </form>
-            {% endif %}
-            {% include "packing/_editor_notice.html" with oob=False %}
-          </td>
-        </tr>
-      </tbody>
     </table>
   </section>
-
-  <aside class="sticky" style="display:grid;gap:16px">
-    {% include "packing/_editor_summary.html" with oob=False %}
-    {% if pack_list %}
-    {% include "packing/_share_box.html" %}
-    <section class="card card-pad list-actions" aria-label="{% translate "Export, copy or delete this Pack List" %}">
-      <div class="list-actions-row">
-        <a class="btn btn-sm" href="{% url 'packing:export' pack_list.pk %}" download title="{% translate "A CSV file LighterPack can import" %}">{% include "_icon.html" with name="export" %}{% translate "Export" %}</a>
-        <form method="post" action="{% url 'packing:duplicate' pack_list.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% include "_icon.html" with name="copy" %}{% translate "Duplicate" %}</button></form>
-      </div>
-      <p class="muted small" style="margin:8px 0 0">{% translate "Export saves a CSV file LighterPack can import. Duplicate starts a copy you can change freely." %}</p>
-      <form method="post" action="{% url 'packing:delete' pack_list.pk %}" class="list-actions-delete">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger)">{% include "_icon.html" with name="trash" %}{% translate "Delete" %}</button></form>
-    </section>
-    {% else %}{% include "packing/_trek_aside.html" %}{% endif %}
-  </aside>
+  <aside class="sticky" style="display:grid;gap:16px">{% include "packing/_editor_summary.html" with oob=False %}</aside>
 </div>

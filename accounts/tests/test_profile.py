@@ -81,6 +81,7 @@ def test_the_profile_page_shows_statistics_preferences_and_version(signed_in, hi
     assert "<title>Profile · Doger</title>" in page
     assert "Owned Gear Items" in page and "X-Mid 1" in page and "Save preferences" in page
     assert "Usage is counted on Done Treks only" in page
+    assert page.index("Save preferences") < page.index("Owned Gear Items")  # what one comes for, before the numbers
 
 
 def test_the_theme_is_chosen_on_the_profile_only(signed_in):
@@ -95,7 +96,7 @@ def test_an_empty_profile_still_shows(signed_in):
 
     assert "No Owned Gear Items yet" in page and "Usage is counted on Done Treks only" in page
     assert "Every Owned Gear Item has been on a Done Trek" not in page
-    assert page.count(f"v{version.number()}") == 1  # in the footer only
+    assert page.count(f"v{version.number()}") == 2  # in the footer, and for phones, which hide it, at the end
 
 
 def test_never_used_waits_for_a_first_done_trek(signed_in, hiker, gear):
@@ -103,7 +104,7 @@ def test_never_used_waits_for_a_first_done_trek(signed_in, hiker, gear):
 
     assert profile_statistics(hiker)["never_used"] == []
     page = signed_in.get("/auth/me/").content.decode()
-    assert "Usage is counted on Done Treks only" in page and "Never used <span" not in page
+    assert "Usage is counted on Done Treks only" in page and 'id="never-used-title"' not in page
 
 
 def test_activity_shows_the_next_planned_trek(signed_in, hiker, gear):

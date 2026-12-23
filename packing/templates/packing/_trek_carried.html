@@ -1,20 +1,19 @@
 {% load doger_units i18n %}{% comment %}What a Done Trek carried: the Pack List's table, read-only.{% endcomment %}
-<section class="card" style="overflow:hidden">
+<section class="card entries">
   <table class="gear">
-    <thead><tr><th>{% translate "Entry" %}</th><th><span class="sr-only">{% translate "Not used" %}</span></th><th class="r">{% translate "Qty" %}</th><th class="r">{% translate "Weight" %}</th></tr></thead>
+    <thead class="sr-only"><tr><th>{% translate "Entry" %}</th><th>{% translate "Not used" %}</th><th>{% translate "Weight" %}</th></tr></thead>
     <tbody>
       {% for category, rows, done, grams in groups %}
-      <tr class="cat-head"><td colspan="3">{{ category }}</td><td class="r"><span class="num">{{ grams|weight:units }}</span></td></tr>
+      <tr class="cat-head"><td colspan="2">{% include "_category_icon.html" with place=category.default_place %}{{ category }}</td><td class="r"><span class="num">{{ grams|weight:units }}</span></td></tr>
       {% for e in rows %}
       {% with item=e.gear_item %}
-      <tr>
+      <tr class="entry" data-sheet-row>
         <td><div class="item-cell">
-          {% if item.image %}<img class="thumb" src="{% url 'gear:item_image_thumb' item.pk %}?v={{ item.image.name|slugify }}" alt="" loading="lazy">{% else %}<span class="thumb" aria-hidden="true">{{ category|make_list|first }}</span>{% endif %}
-          <div><div class="item-name">{{ item.name }}{% if e.worn %} <span class="tag-worn">{% translate "Worn" %}</span>{% elif e.consumable %} <span class="tag-cons">{% translate "Consumable" %}</span>{% endif %}</div><div class="item-sub">{{ item.brand|default:"&nbsp;" }}</div></div>
+          {% include "gear/_thumb.html" %}
+          <div><a class="item-name" data-sheet href="{% url 'gear:item' item.pk %}">{{ item.name }}</a>{% include "packing/_taken_as.html" %}<div class="item-sub">{{ item.brand|default:"&nbsp;" }}</div></div>
         </div></td>
         <td class="toggles r">{% include "packing/_unused_flag.html" %}</td>
-        <td class="r num">× {{ e.quantity }}</td>
-        <td class="r"><span class="num">{{ e.weight_grams|weight:units }}</span></td>
+        <td class="r"><b class="num">{{ e.weight_grams|weight:units }}</b>{% if e.quantity > 1 %}<div class="item-sub num">× {{ e.quantity }}</div>{% endif %}</td>
       </tr>
       {% endwith %}
       {% endfor %}

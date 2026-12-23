@@ -1,0 +1,4 @@
+{% load i18n %}<nav class="site-footer-links" aria-label="{% translate "About Doger" %}">
+  <a class="version-badge" href="{{ doger_version_url }}" target="_blank" rel="noopener noreferrer" title="{% translate "The version of this Doger" %}">v{{ doger_version }}</a>
+  <a href="{{ doger_repository_url }}" target="_blank" rel="noopener noreferrer">{% translate "Source code" %} <span aria-hidden="true">↗</span><span class="sr-only">({% translate "opens in a new tab" %})</span></a>
+</nav>

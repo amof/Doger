@@ -34,6 +34,13 @@ def test_signed_in_pages_show_the_version_in_the_footer(client, django_user_mode
     assert "https://github.com/amof/Doger/commit/abc1234" in page
 
 
+def test_the_profile_shows_the_version_where_phones_have_no_footer(signed_in):
+    page = signed_in.get("/auth/me/").content.decode()
+    main = page[page.index("<main"):page.index("</main>")]
+
+    assert f"v{pyproject_version()} · dev" in main and "Source code" in main
+
+
 def test_the_sign_in_page_shows_the_version_too(client):
     assert f"v{pyproject_version()} · dev" in client.get("/auth/login/").content.decode()
 

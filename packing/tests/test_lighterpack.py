@@ -129,7 +129,7 @@ def test_importing_creates_the_pack_list_categories_and_gear(signed_in, hiker, f
                        ("Toaks pot, 550 ml", 1, False, False), ("Houdini", 1, True, False), ("Food (per day)", 4, False, True)}
     assert hiker.gear_items.get(name="Quilt 350").weight_grams == 650                      # yours is kept
     pot = hiker.gear_items.get(name="Toaks pot, 550 ml")
-    assert (pot.category.name, pot.weight_grams, pot.price, pot.model) == ("Cook", 74, Decimal("35.50"), "titanium")
+    assert (pot.category.name, pot.weight_grams, pot.price, pot.notes) == ("Cook", 74, Decimal("35.50"), "titanium")
     assert hiker.categories.filter(name="Consumables").exists() and not hiker.categories.filter(name="Sleep").exists()
     assert not GearItem.objects.filter(name="Water").exists()
     assert "lighterpack_import" not in signed_in.session
@@ -148,6 +148,12 @@ def test_fetch_problems_are_shown(signed_in, fetched):
     response = signed_in.post("/lists/import/", {"link": "https://lighterpack.com/r/missing"})
 
     assert "404" in response.content.decode()
+
+
+def test_an_empty_file_is_refused_with_a_reason(signed_in):
+    page = signed_in.post("/lists/import/", {"csv_file": SimpleUploadedFile("empty.csv", b"")}).content.decode()
+
+    assert "The submitted file is empty." in page
 
 
 def test_review_without_an_import_goes_back_to_the_start(signed_in):

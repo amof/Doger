@@ -62,7 +62,7 @@ def test_imperial_users_type_weights_in_ounces(signed_in, hiker):
 
     item = hiker.gear_items.get()
     assert item.weight_grams == 794
-    form = signed_in.get(f"/gear/{item.pk}/").context["form"]
+    form = signed_in.get(f"/gear/{item.pk}/edit/").context["form"]
     assert form.initial["weight"] == Decimal("28.0")
     assert form.unit_label == "oz"
 

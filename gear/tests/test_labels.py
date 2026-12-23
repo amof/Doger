@@ -10,7 +10,7 @@ pytestmark = pytest.mark.django_db
 def post_item(client, hiker, item=None, **overrides):
     data = {"name": "Microlight Alpine", "category": hiker.categories.get(name="Clothing").pk,
             "weight": 390, "quantity_owned": 1}
-    url = f"/gear/{item.pk}/" if item else "/gear/new/"
+    url = f"/gear/{item.pk}/edit/" if item else "/gear/new/"
     return client.post(url, {**data, **overrides})
 
 
@@ -51,7 +51,7 @@ def test_edit_form_shows_current_labels(signed_in, hiker):
     post_item(signed_in, hiker, labels_text="winter, rain")
     item = hiker.gear_items.get()
 
-    form = signed_in.get(f"/gear/{item.pk}/").context["form"]
+    form = signed_in.get(f"/gear/{item.pk}/edit/").context["form"]
 
     assert form.initial["labels_text"] == "rain, winter"
 

@@ -6,7 +6,7 @@
   </div>
   {% if stats.unused %}
   <ul class="findings">
-    {% for u in stats.unused %}{% with e=u.entry %}<li class="finding-row"><span class="grow">{{ e.gear_item.name }}<div class="item-sub">{% blocktranslate trimmed with number=u.times total=u.treks %}Not used on {{ number }} of {{ total }} Treks{% endblocktranslate %} · {{ e.weight_grams|weight:units }}</div></span>
+    {% for u in stats.unused %}{% with e=u.entry %}<li class="finding-row"><span class="grow"><a class="item-name row-link" data-sheet href="{% url 'gear:item' e.gear_item.pk %}">{{ e.gear_item.name }}</a><div class="item-sub">{% blocktranslate trimmed with number=u.times total=u.treks %}Not used on {{ number }} of {{ total }} Treks{% endblocktranslate %} · {{ e.weight_grams|weight:units }}</div></span>
       <form method="post" action="{% url 'packing:statistics_remove' pack_list.pk e.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit" aria-label="{% blocktranslate trimmed with name=e.gear_item.name %}Remove {{ name }} from this list{% endblocktranslate %}">{% include "_icon.html" with name="minus" %}{% translate "Remove" %}</button></form></li>{% endwith %}{% endfor %}
   </ul>
   {% endif %}

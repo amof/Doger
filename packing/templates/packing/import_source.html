@@ -2,15 +2,32 @@
 {% load i18n %}
 {% block title %}{% translate "Import from LighterPack" %}{% endblock %}
 {% block content %}
-<a href="{% url 'packing:index' %}" class="muted small" style="text-decoration:none">← {% translate "Lists & Treks" context "navigation" %}</a>
-<h1 style="margin:4px 0 8px">{% translate "Import from LighterPack" %}</h1>
-<div class="steps"><span class="on">1 · {% translate "Source" %}</span><span>›</span><span>2 · {% translate "Review matches" %}</span><span>›</span><span>3 · {% translate "Done" context "import step" %}</span></div>
-<form class="card card-pad" method="post" enctype="multipart/form-data" novalidate style="max-width:640px;display:grid;gap:12px">
+<header class="short-head">
+  <a href="{% url 'packing:index' %}" class="back-link">← {% translate "Lists & Treks" context "navigation" %}</a>
+  <h1>{% translate "Import from LighterPack" %}</h1>
+  <div class="steps"><span class="on">1 · {% translate "Source" %}</span><span>›</span><span>2 · {% translate "Review matches" %}</span><span>›</span><span>3 · {% translate "Done" context "import step" %}</span></div>
+</header>
+<form class="card short-card form" method="post" enctype="multipart/form-data" novalidate>
   {% csrf_token %}
-  {% if form.non_field_errors %}<div class="field-error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
-  <p class="muted small" style="margin:0">{% translate "One list at a time. Doger reads the list's CSV export and lets you check every row before anything is saved." %}</p>
-  {% include "gear/_field.html" with field=form.link span=6 %}
-  <label class="field"><span>{{ form.csv_file.label }}</span><input type="file" name="csv_file" accept=".csv,text/csv"></label>
-  <div><button class="btn btn-primary" type="submit">{% translate "Read the list" %}</button></div>
+  <div class="short-fields">
+    <p class="muted">{% translate "One list at a time. Doger reads the list's CSV export and lets you check every row before anything is saved." %}</p>
+    {% for e in form.non_field_errors %}<p class="field-error" role="alert">{{ e }}</p>{% endfor %}
+    {% include "gear/_item_field.html" with field=form.link css="" %}
+    <div class="field file-drop{% if form.csv_file.errors %} has-error{% endif %}" data-file-drop>
+      <label for="{{ form.csv_file.id_for_label }}">{{ form.csv_file.label }}</label>
+      <div class="drop-zone">
+        <input type="file" name="csv_file" accept=".csv,text/csv" id="{{ form.csv_file.id_for_label }}">
+        {% include "_icon.html" with name="upload" %}
+        <span class="drop-ask"><b>{% translate "Choose a CSV file" %}</b> <span>{% translate "or drop it here" %}</span></span>
+        <b class="drop-name" data-file-name></b>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-file-clear hidden>{% include "_icon.html" with name="close" %}</button>
+      </div>
+      {% for e in form.csv_file.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn" href="{% url 'packing:index' %}">{% translate "Cancel" %}</a>
+    <button class="btn btn-primary" type="submit">{% translate "Read the list" %}</button>
+  </div>
 </form>
 {% endblock %}

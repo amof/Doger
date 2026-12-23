@@ -18,7 +18,7 @@ def filled(pack_list, make_item):
     jacket = make_item("Houdini", "Clothing", brand="Patagonia", weight_grams=102)
     pack_list.entries.create(gear_item=jacket, worn=True)
     pack_list.entries.create(gear_item=make_item("Food (per day)", "Food", weight_grams=750), quantity=4, consumable=True)
-    pack_list.entries.create(gear_item=make_item("X-Mid 1", brand="Durston", model="2023", weight_grams=794,
+    pack_list.entries.create(gear_item=make_item("X-Mid 1", brand="Durston", weight_grams=794,
                                                  price=Decimal("260"), product_url="https://durstongear.com/x-mid"))
     return pack_list
 
@@ -38,7 +38,7 @@ def test_exports_a_pack_list_with_lighterpack_columns_in_grams_and_category_orde
     assert response["X-Doger-Version"]
     assert rows(response) == [
         ["Item Name", "Category", "desc", "qty", "weight", "unit", "url", "price", "worn", "consumable"],
-        ["X-Mid 1", "Shelter", "Durston 2023", "1", "794", "gram", "https://durstongear.com/x-mid", "260.00", "", ""],
+        ["X-Mid 1", "Shelter", "Durston", "1", "794", "gram", "https://durstongear.com/x-mid", "260.00", "", ""],
         ["Houdini", "Clothing", "Patagonia", "1", "102", "gram", "", "", "Worn", ""],
         ["Food (per day)", "Food", "", "4", "750", "gram", "", "", "", "Consumable"],
     ]

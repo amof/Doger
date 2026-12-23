@@ -28,7 +28,7 @@ def test_adds_every_non_retired_gear_item_with_the_label(signed_in, pack_list, w
     assert names(pack_list) == ["Down jacket", "Dream quilt", "Quilt 450"]
     entry = pack_list.entries.first()
     assert (entry.quantity, entry.worn, entry.consumable) == (1, False, False)
-    assert "Added 3 Gear Items labelled #winter" in response.content.decode()
+    assert "Added 3 Gear Items labelled #winter" in response["HX-Trigger"]
 
 
 def test_skips_gear_already_in_the_list(signed_in, hiker, pack_list, winter):
@@ -38,7 +38,7 @@ def test_skips_gear_already_in_the_list(signed_in, hiker, pack_list, winter):
     response = signed_in.post(f"/lists/{pack_list.pk}/entries/label/", {"label": "winter"}, **HX)
 
     assert names(pack_list) == ["Down jacket", "Dream quilt", "Quilt 450"]
-    assert "already in this list" in response.content.decode()
+    assert "already in this list" in response["HX-Trigger"]
 
 
 def test_only_the_users_own_labels(signed_in, other, pack_list):
@@ -47,7 +47,7 @@ def test_only_the_users_own_labels(signed_in, other, pack_list):
     assert signed_in.post(f"/lists/{pack_list.pk}/entries/label/", {"label": "secret"}, **HX).status_code == 404
 
 
-def test_the_menu_lists_the_users_labels(signed_in, pack_list, winter):
-    html = signed_in.get(f"/lists/{pack_list.pk}/").content.decode()
+def test_the_sheet_to_add_gear_lists_the_users_labels(signed_in, pack_list, winter):
+    html = signed_in.get(f"/lists/{pack_list.pk}/entries/new/").content.decode()
 
-    assert "+ Add all with Label…" in html and '<option value="winter">#winter</option>' in html
+    assert "Add all with Label" in html and f'hx-post="/lists/{pack_list.pk}/entries/label/"' in html and "#winter</button>" in html

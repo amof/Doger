@@ -94,7 +94,7 @@ def export(user):
                     image = f"images/{item.pk}.webp"
                     zf.writestr(image, content, compress_type=zipfile.ZIP_STORED)  # WebP is compressed already
             data["gear_items"].append({
-                "id": item.pk, "name": item.name, "status": item.status, "brand": item.brand, "model": item.model,
+                "id": item.pk, "name": item.name, "status": item.status, "brand": item.brand,
                 "category": item.category.name, "weight_grams": item.weight_grams,
                 "quantity_owned": item.quantity_owned, "price": str(item.price) if item.price is not None else None,
                 "purchase_date": _iso(item.purchase_date), "product_url": item.product_url, "notes": item.notes,
@@ -312,13 +312,15 @@ def _import(user, data, photos, used):
             gear[row["id"]] = existing
             result.kept += 1
             continue
+        # Up to Doger 0.3 a Gear Item had a model apart, which is now the first line of its notes.
+        notes = "\n".join(text for text in (_text(row, "model"), _text(row, "notes")) if text)
         item = GearItem(
-            owner=user, name=name, brand=brand, model=_text(row, "model"),
+            owner=user, name=name, brand=brand,
             status=_text(row, "status", GearItem.Status.OWNED),
             category=_category(user, _text(row, "category") or fallback_category_name(), categories),
             weight_grams=row.get("weight_grams", 0), quantity_owned=row.get("quantity_owned", 1),
             price=row.get("price"), purchase_date=_date(row, "purchase_date"),
-            product_url=_text(row, "product_url"), notes=_text(row, "notes"),
+            product_url=_text(row, "product_url"), notes=notes,
         )
         if photo := photos.get(position):
             item.image = photo

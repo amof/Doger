@@ -40,7 +40,7 @@ def webp(colour="red"):
 @pytest.fixture
 def everything(hiker, make_item, media):
     hiker.categories.create(name="Climbing", position=20)
-    tent = make_item("X-Mid 1", brand="Durston", model="2023", weight_grams=794, price=Decimal("260.00"),
+    tent = make_item("X-Mid 1", brand="Durston", weight_grams=794, price=Decimal("260.00"),
                      purchase_date=D(2024, 5, 1), product_url="https://durstongear.com/x-mid", notes="Seam sealed")
     tent.image.save("image.webp", SimpleUploadedFile("t.webp", webp()))
     tent.labels.set([Label.objects.create(owner=hiker, name="winter")])
@@ -77,7 +77,7 @@ def snapshot(user):
     return {
         "categories": sorted(user.categories.values_list("name", flat=True)),
         "gear": sorted(
-            (i.name, i.brand, i.model, i.status, i.category.name, i.weight_grams, i.quantity_owned, i.price,
+            (i.name, i.brand, i.status, i.category.name, i.weight_grams, i.quantity_owned, i.price,
              i.purchase_date, i.product_url, i.notes, bool(i.image), tuple(i.labels.values_list("name", flat=True)),
              i.replaces.name if i.replaces else None)
             for i in user.gear_items.all()
@@ -113,6 +113,15 @@ def test_importing_into_the_same_user_changes_nothing(everything):
     assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (0, 0, 0, 6)
     assert snapshot(everything) == before
     assert "already there were left as they were" in str(result)
+
+
+def test_the_model_an_older_doger_exported_is_kept_in_the_notes(hiker, media):
+    gear = [{"id": 1, "name": "X-Mid 1", "model": "2023", "notes": "Seam sealed"}, {"id": 2, "name": "Tarp", "model": "Solo"},
+            {"id": 3, "name": "Stake", "model": None, "notes": "Alu"}]
+
+    archive.import_(hiker, as_file(zip_with({**GOOD, "gear_items": gear})))
+
+    assert dict(hiker.gear_items.values_list("name", "notes")) == {"X-Mid 1": "2023\nSeam sealed", "Tarp": "Solo", "Stake": "Alu"}
 
 
 def test_replaces_points_to_the_imported_gear_item(everything, other):
