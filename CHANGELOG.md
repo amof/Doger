@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The rows of a Pack List say which Swap would save the most, and what often stays in the pack.
 - A Trek can be looked at without opening it: its gear, what it waits for, its weights, and what changed since the Trek before with the same Pack List.
 - "Mark Done" is on the page of Pack Lists and Treks, beside the Trek it is for.
+- `DOGER_OIDC_ISSUER`, an optional setting for a provider in authentik whose Issuer mode is "Same identifier is used for all providers".
 
 ### Changed
 
@@ -43,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Titles have the same size on every page, and no text is smaller than 12 pixels.
 - The import from LighterPack takes a CSV file dropped on it, and shows which one is chosen. On phones, what becomes of each row is chosen below it, over the whole width.
 - A Gear Item has a Category, a brand and a model, which is what was called its name. The former Model, for a size, a version or a colour, is gone: upgrading moves what it held to the first line of the Notes, and so does importing an older Archive. Pack Lists, Treks and shared pages show the brand alone under each Gear Item. Descriptions imported from LighterPack go to the Notes; the export has the brand alone as description.
+- The issuer that authentik announces must be the one its address is built from, or `DOGER_OIDC_ISSUER`. Otherwise signing in through authentik is refused, and the log says which issuer it found.
 
 ### Fixed
 

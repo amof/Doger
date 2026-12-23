@@ -10,6 +10,7 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 | `DOGER_OIDC_CLIENT_ID` | no¹ | — | Client ID of the authentik provider. |
 | `DOGER_OIDC_CLIENT_SECRET` | no¹ | — | Client Secret of the authentik provider. |
 | `DOGER_OIDC_SCOPES` | no | `openid email profile` | Scopes requested at sign-in. |
+| `DOGER_OIDC_ISSUER` | no | — | The `issuer` in authentik's OpenID configuration. Needed only when the provider's Issuer mode is *Same identifier is used for all providers*. |
 | `DOGER_TIME_ZONE` | no | `UTC` | Time zone pre-selected on the setup page; afterwards the one chosen there applies. |
 | `DOGER_DEFAULT_UNITS` | no | `metric` | Units for new Users: `metric` or `imperial`. Each User can change theirs. |
 | `DOGER_DEFAULT_CURRENCY` | no | `EUR` | Currency for new Users' prices (EUR, USD, GBP, CHF, CAD, AUD, SEK, NOK). |
