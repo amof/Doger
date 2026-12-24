@@ -41,9 +41,36 @@ def test_reads_json_ld_product():
 @pytest.mark.parametrize("weight, grams", [
     ({"value": 0.79, "unitCode": "KGM"}, 790), ({"value": "28", "unitText": "oz"}, 794),
     ("390 g", 390), ("Weight: 1,2 kg", 1200), ({"value": 12, "unitCode": "XYZ"}, None),
+    # Thousands, as each language writes them. With three decimals, a kilogram is one all the same.
+    ("1,200 g", 1200), ("1.200 g", 1200), ("Poids : 1 200 g", 1200), ("1\u202f200,5 g", 1200), ("1,250 kg", 1250),
+    ("0.850 kg", 850), ("850.000 g", 850), ({"value": "1,200", "unitCode": "GRM"}, 1200),
+    ({"value": "850.000", "unitCode": "GRM"}, 850), ({"value": "1,250", "unitCode": "KGM"}, 1250),
+    # Two units for one weight, but not the same weight said twice.
+    ("2 lb 3 oz", 992), ("2 lbs. 3.5 oz. (1006 g)", 1006), ("1 kg 200 g", 1200), ("2 lb / 907 g", 907), ("2 lb 32 oz", 907),
 ])
 def test_weight_units(weight, grams):
     assert extract(page({**PRODUCT, "weight": weight}), "https://x.org/")["weight_grams"] == grams
+
+
+@pytest.mark.parametrize("price, amount", [
+    ("1,299", "1299"), ("1,299.00", "1299.00"), ("1.299,00", "1299.00"), ("1 299,50", "1299.50"), ("1'299.00", "1299.00"),
+    ("1,234,567.89", "1234567.89"), ("12,5", "12.5"), ("259.95", "259.95"), (1299.5, "1299.5"), ("0,125", "0.125"),
+    ("1,2,3", None), ("1,299.00.00", None),
+])
+def test_prices_are_read_however_they_are_written(price, amount):
+    found = extract(page({**PRODUCT, "offers": {"price": price, "priceCurrency": "EUR"}}), "https://x.org/")
+
+    assert found["price"] == (amount and Decimal(amount))
+
+
+@pytest.mark.parametrize("image", [
+    {"@type": "ImageObject", "name": "Front view", "url": "/img/tent.jpg"},
+    [{"@type": "ImageObject", "name": "Front view", "contentUrl": "/img/tent.jpg", "url": "/photos/1"}, "/img/back.jpg"],
+    {"@type": "ImageObject", "url": ["/img/tent.jpg"]},
+])
+def test_an_image_with_a_name_is_found_by_its_address(image):
+    # Its name was taken for its address.
+    assert extract(page({**PRODUCT, "image": image}), "https://x.org/p")["image_url"] == "https://x.org/img/tent.jpg"
 
 
 def test_finds_the_product_inside_a_graph_and_offer_lists():

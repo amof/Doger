@@ -16,9 +16,17 @@ _UNIT_GRAMS = {
     "lb": u.GRAMS_PER_OUNCE * 16, "lbs": u.GRAMS_PER_OUNCE * 16, "lbr": u.GRAMS_PER_OUNCE * 16,
     "pound": u.GRAMS_PER_OUNCE * 16, "pounds": u.GRAMS_PER_OUNCE * 16,
 }
+_GO_TOGETHER = {(_UNIT_GRAMS["lb"], _UNIT_GRAMS["oz"]), (_UNIT_GRAMS["kg"], _UNIT_GRAMS["g"])}
 # Above this a weight or price is a page error; it would not fit the Gear Item form either.
 _MAX_AMOUNT = Decimal("9999999.99")
-_WEIGHT_TEXT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|g|gr|grams?|oz|ounces?|lbs?|pounds?)\b", re.I)
+# Heavier than any Gear Item, in grams: "850.000 g" has three decimals, "1.200 g" has none.
+_TOO_HEAVY = 50_000
+# A number whose digits are in groups of three, then its decimals after another sign: 1,299.00 or 1.299,00 or 1 299.
+_IN_GROUPS = re.compile(r"(\d{1,3}(?:([.,\s'’])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d+))?")
+_WEIGHT_TEXT = re.compile(r"(?<![\d.,])(\d{1,3}(?:[\s'’]\d{3}){1,2}(?:[.,]\d+)?|\d+(?:[.,]\d+)*)\s*"
+                          r"(kg|g|gr|grams?|oz|ounces?|lbs?|pounds?)\b", re.I)
+# The rest of a weight in two units, right after the first: 2 lb 3 oz, 1 kg 200 g.
+_THEN = re.compile(r"[\s.,]*")
 # How deep the page's data is read. Real product pages nest a few levels; a hostile one can nest thousands,
 # which JSON parses fine but would exhaust Python's recursion limit here.
 _MAX_DEPTH = 20
@@ -110,19 +118,63 @@ def _text(value, depth=0):
     return str(value).strip() if value is not None else ""
 
 
-def _amount(value):
-    """A weight or price written on the page, or None when it is not a real one (NaN, negative, absurdly large)."""
+def _address(value, depth=0):
+    """The address of an image, given as such, or as an ImageObject, whose name is not one."""
+    if depth > _MAX_TEXT_DEPTH:
+        return ""
+    if isinstance(value, dict):
+        return _address(value.get("contentUrl") or value.get("url") or value.get("@id"), depth + 1)
+    if isinstance(value, list):
+        return _address(value[0], depth + 1) if value else ""
+    return _text(value)
+
+
+def _amount(value, thousands=","):
+    """A weight or price written on the page, or None when it is not a real one (NaN, negative, absurdly large).
+
+    thousands: the signs that separate thousands when all that follows is three digits, as in 1,299. A point there
+    is for decimals, as schema.org asks. With more to go by, any sign is understood: 1.299,00 or 1,234,567.
+    """
+    text = str(value).strip()
+    if (m := _IN_GROUPS.fullmatch(text)) and not text.startswith("0"):
+        whole, sign, decimals = m.groups()
+        if decimals or whole.count(sign) > 1 or sign not in ".," or sign in thousands:
+            text = f"{whole.replace(sign, '')}.{decimals or 0}"
     try:
-        number = Decimal(str(value).strip().replace(",", "."))
+        number = Decimal(text.replace(",", "."))
     except InvalidOperation:
         return None
     return number if number.is_finite() and 0 <= number <= _MAX_AMOUNT else None
 
 
-def _grams(value, unit):
-    number = _amount(value)
+def _weight(value, unit, thousands=","):
+    """In grams, not rounded. Only grams come in thousands: 1,250 kg is a kilogram and a quarter."""
     factor = _UNIT_GRAMS.get(str(unit or "g").strip().lower())
-    return int((number * factor).quantize(Decimal(1))) if number is not None and factor else None
+    if factor is None:
+        return None
+    number = _amount(value, thousands if factor == 1 else "")
+    if factor == 1 and number is not None and number > _TOO_HEAVY:
+        number = _amount(value, "")
+    return None if number is None else number * factor
+
+
+def _rounded(grams):
+    return None if grams is None else int(grams.quantize(Decimal(1)))
+
+
+def _weight_in_text(text):
+    """The first weight of a text, in grams, not rounded; in two units when the second goes on: 2 lb 3 oz."""
+    m = _WEIGHT_TEXT.search(text)
+    if not m:
+        return None
+    grams, factor = _weight(*m.groups(), thousands=".,"), _UNIT_GRAMS[m.group(2).lower()]
+    more = _WEIGHT_TEXT.match(text, _THEN.match(text, m.end()).end())
+    if grams is not None and more:
+        rest, smaller = _weight(*more.groups(), thousands=".,"), _UNIT_GRAMS[more.group(2).lower()]
+        # Ounces after pounds, grams after kilograms, and less than one of those: else it is the weight said again.
+        if rest is not None and rest < factor and (factor, smaller) in _GO_TOGETHER:
+            grams += rest
+    return grams
 
 
 def _weight_from(node):
@@ -130,10 +182,9 @@ def _weight_from(node):
     if isinstance(weight, list):
         weight = weight[0] if weight else None
     if isinstance(weight, dict):
-        return _grams(weight.get("value"), weight.get("unitCode") or weight.get("unitText"))
+        return _rounded(_weight(weight.get("value"), weight.get("unitCode") or weight.get("unitText")))
     if isinstance(weight, (str, int, float)):
-        m = _WEIGHT_TEXT.search(str(weight))
-        return _grams(m.group(1), m.group(2)) if m else None
+        return _rounded(_weight_in_text(str(weight)))
     return None
 
 
@@ -163,7 +214,7 @@ def extract(html, page_url):
             found["brand"] = _text(product.get("brand") or product.get("manufacturer"))
             found["weight_grams"] = _weight_from(product)
             found["price"], found["currency"] = _price_from(product)
-            found["image_url"] = _text(product.get("image"))
+            found["image_url"] = _address(product.get("image"))
             break
 
     m = parser.meta
@@ -173,7 +224,7 @@ def extract(html, page_url):
         found["price"] = _amount(m["product:price:amount"])
         found["currency"] = m.get("product:price:currency", "")
     if found["weight_grams"] is None and m.get("product:weight:value"):
-        found["weight_grams"] = _grams(m["product:weight:value"], m.get("product:weight:units"))
+        found["weight_grams"] = _rounded(_weight(m["product:weight:value"], m.get("product:weight:units")))
     found["image_url"] = found["image_url"] or m.get("og:image") or m.get("twitter:image", "")
     if found["image_url"]:
         found["image_url"] = urljoin(page_url, found["image_url"])

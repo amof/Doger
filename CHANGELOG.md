@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When authentik hangs, Doger gives up after 10 seconds, rather than being unavailable to everyone, those with a password included.
 - Importing a file that is not a LighterPack list, such as a spreadsheet, gets a message rather than an error page. A list with the line ends of old Macs is read.
 - "Fetch details" reads pages whose address has accents, and those that declare an encoding that is not one for text.
+- "Fetch details" reads weights and prices with thousands, such as 1,200 g or 1.299,00, and weights in two units, such as 2 lb 3 oz. It finds a photo that the page gives a name.
 
 ## [0.4.0] - 2026-12-23
 
