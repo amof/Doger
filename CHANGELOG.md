@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 
 - Doger can be used without authentik by more than the local admin: people sign in with a username and a password, beside authentik or instead of it. [The reasons](docs/adr/0007-doger-lets-people-in-too.md).
@@ -209,7 +211,8 @@ The first release of Doger as a self-hosted web app, the successor of the Doger 
 - CSV exports neutralise cells that spreadsheets would run as formulas.
 - `compose.yaml` publishes port 8000 on `127.0.0.1` only by default.
 
-[Unreleased]: https://github.com/amof/Doger/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/amof/Doger/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/amof/Doger/releases/tag/v0.5.0
 [0.4.0]: https://github.com/amof/Doger/releases/tag/v0.4.0
 [0.3.0]: https://github.com/amof/Doger/releases/tag/v0.3.0
 [0.2.0]: https://github.com/amof/Doger/releases/tag/v0.2.0
