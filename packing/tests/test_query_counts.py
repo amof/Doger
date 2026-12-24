@@ -1,9 +1,11 @@
 """Pages whose length grows with the account must not make more queries as it grows."""
 
 import datetime
+from collections import Counter
 
 import pytest
 from django.db import connection
+from django.db.models.signals import post_init
 from django.test.utils import CaptureQueriesContext
 
 from packing.models import Trek
@@ -75,3 +77,28 @@ def test_the_pack_lists_page_shows_base_weights(signed_in, hiker, make_item):
     pack_list.entries.create(gear_item=tent, worn=True)
 
     assert "794 g" in signed_in.get("/lists/").content.decode()
+
+
+def rows_read(client, url):
+    """How many objects of each kind a page makes from the database."""
+    made = Counter()
+
+    def count(sender, **kwargs):
+        made[sender.__name__] += 1
+
+    post_init.connect(count)
+    try:
+        assert client.get(url).status_code == 200
+    finally:
+        post_init.disconnect(count)
+    return made
+
+
+def test_the_pack_lists_page_leaves_the_entries_of_past_treks_alone(signed_in, hiker, pack_list, make_item, make_trek):
+    # It read all of them to add up their weights: most of its time.
+    tent = make_item("Tent")
+    treks = [make_trek(f"Trek {n}", start=-10 - n, source=pack_list, gear=[tent] * 5) for n in range(6)]
+
+    assert rows_read(signed_in, "/lists/")["TrekEntry"] == 0
+    assert rows_read(signed_in, f"/treks/?gear={tent.pk}")["TrekEntry"] == 0
+    assert rows_read(signed_in, f"/treks/?trek={treks[0].pk}")["TrekEntry"] == 10  # its own, and those of the one before

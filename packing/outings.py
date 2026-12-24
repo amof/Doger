@@ -5,9 +5,11 @@ import datetime
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from django.db.models import Count, F, Q, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from .models import Trek
+from .models import Trek, TrekEntry
 from .weights import summarize
 
 
@@ -40,12 +42,6 @@ class Step:
     packed: int = 0
     total: int = 0
 
-    @classmethod
-    def of(cls, trek):
-        """A Trek on its own, with its Entries prefetched."""
-        rows = trek.entries.all()
-        return cls(trek=trek, base=summarize(rows).base, packed=sum(1 for e in rows if e.packed), total=len(rows))
-
     @property
     def state(self):
         """"ahead", "back" (it left, and is to mark Done) or "done"."""
@@ -63,6 +59,17 @@ class Step:
     @property
     def heavier(self):
         return max(self.difference, 0)
+
+
+def steps_of(user):
+    """Every Trek of a User on its own, the latest first. SQL adds up their Entries, as TrekEntry.weight_grams() and
+    summarize() do: reading those of years of Treks takes far longer than the page that shows them."""
+    grams = F("quantity") * Coalesce("frozen_weight_grams", "gear_item__weight_grams")
+    totals = {row.pop("trek_id"): row for row in
+              TrekEntry.objects.filter(trek__owner=user).order_by().values("trek_id").annotate(
+                  base=Sum(grams, filter=Q(worn=False, consumable=False), default=0),
+                  packed=Count("pk", filter=Q(packed=True)), total=Count("pk"))}
+    return [Step(trek=t, **totals.get(t.pk, {"base": 0})) for t in user.treks.select_related("source_pack_list")]
 
 
 @dataclass

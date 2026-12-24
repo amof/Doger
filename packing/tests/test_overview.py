@@ -3,6 +3,9 @@
 import re
 
 import pytest
+from django.db.models import F
+
+from packing.weights import summarize
 
 pytestmark = pytest.mark.django_db
 
@@ -101,6 +104,25 @@ def test_what_is_chosen_is_marked_at_the_left(signed_in, pack_list, make_trek):
     assert marked("/treks/") == marked("/treks/?year=2020") == ["browse-all"]
     assert marked(f"/treks/?trek={recent.pk}") == [f"browse-trek-{recent.pk}"]
     assert marked(f"/treks/?trek={old.pk}") == ["browse-all"]  # not among the few at the left
+
+
+def test_the_weights_of_treks_count_as_everywhere_else(signed_in, hiker, pack_list, gear, make_trek):
+    # SQL adds them up on this page, Python on the others.
+    done = make_trek("Done", source=pack_list, gear=[gear["Old tent"], gear["Tarp"]])
+    done.entries.create(gear_item=gear["New tent"], quantity=3, frozen_weight_grams=0)
+    ahead = make_trek("Ahead", start=9, gear=[gear["New tent"]])
+    ahead.entries.create(gear_item=gear["Tarp"], quantity=2, packed=True)
+    for way in ("worn", "consumable"):
+        ahead.entries.create(gear_item=gear["Old tent"], packed=True, **{way: True})
+    make_trek("Empty", start=20)
+    hiker.gear_items.update(weight_grams=F("weight_grams") + 1)  # Done Treks keep their weights
+
+    steps = signed_in.get("/treks/").context["outings"].steps
+
+    assert [(s.trek.name, s.base, s.packed, s.total) for s in steps] == [
+        ("Empty", 0, 0, 0), ("Ahead", 801 + 2 * 301, 3, 4), ("Done", 1800, 0, 3)]
+    for s in steps:
+        assert s.base == summarize(s.trek.entries.select_related("gear_item__category")).base
 
 
 # ---------- one Trek ----------

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Usernames ignore capitals at sign-in, unless two of them differ by capitals alone. A new one that differs from another only by capitals is refused, in Django's admin pages too.
 - The Share Links of someone who is disabled stop working, until they are enabled again.
 - Adding everything with a Label to a Pack List is faster, the more so when several Treks are planned from it.
+- Lists & Treks opens much faster for someone with many Treks.
 - An Archive to import can be as large as the photos a User may have, and 20 MB more, rather than 200 MB. That of the local admin has no limit. If your reverse proxy limits upload sizes, see [Your data](docs/install.md#your-data).
 
 ### Removed
