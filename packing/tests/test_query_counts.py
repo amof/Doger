@@ -8,6 +8,7 @@ from django.db import connection
 from django.db.models.signals import post_init
 from django.test.utils import CaptureQueriesContext
 
+from packing import contents
 from packing.models import Trek
 
 pytestmark = pytest.mark.django_db
@@ -102,3 +103,43 @@ def test_the_pack_lists_page_leaves_the_entries_of_past_treks_alone(signed_in, h
     assert rows_read(signed_in, "/lists/")["TrekEntry"] == 0
     assert rows_read(signed_in, f"/treks/?gear={tent.pk}")["TrekEntry"] == 0
     assert rows_read(signed_in, f"/treks/?trek={treks[0].pk}")["TrekEntry"] == 10  # its own, and those of the one before
+
+
+def test_the_editor_of_a_pack_list_reads_its_entries_once(signed_in, pack_list, make_item):
+    pack_list.entries.create(gear_item=make_item("Tent"))
+
+    with CaptureQueriesContext(connection) as captured:
+        assert signed_in.get(f"/lists/{pack_list.pk}/").status_code == 200
+
+    asked = [q["sql"] for q in captured if q["sql"].startswith("SELECT") and 'FROM "packing_packlistentry"' in q["sql"]]
+    assert len(asked) == 1
+
+
+def test_a_change_to_a_list_makes_as_many_queries_for_2_treks_as_for_7(signed_in, pack_list, make_item, make_trek):
+    [entry] = contents.add(pack_list, [contents.Line(make_item("Tent"))])
+
+    def change(quantity):
+        with CaptureQueriesContext(connection) as captured:
+            contents.change(entry, quantity=quantity)
+        return len([q for q in captured if q["sql"].startswith("SELECT")])
+
+    for n in range(2):
+        make_trek(f"Few {n}", start=5 + n, source=pack_list)
+    contents.change(entry, quantity=2)  # they hold the Tent from here on
+    few = change(3)
+    for n in range(5):
+        make_trek(f"Many {n}", start=9 + n, source=pack_list)
+    contents.change(entry, quantity=4)
+
+    assert change(5) == few
+    assert all(t.entries.get().quantity == 5 for t in pack_list.treks.all())
+
+
+def test_marking_a_trek_done_freezes_all_its_weights_at_once(signed_in, make_item, make_trek):
+    trek = make_trek(start=-3, status="planned", gear=[make_item(f"Item {n}", weight_grams=n) for n in range(8)])
+
+    with CaptureQueriesContext(connection) as captured:
+        signed_in.post(f"/treks/{trek.pk}/done/", {"end_date": trek.end_date})
+
+    assert len([q for q in captured if q["sql"].startswith('UPDATE "packing_trekentry"')]) == 1
+    assert [e.frozen_weight_grams for e in trek.entries.all()] == list(range(8))

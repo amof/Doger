@@ -2,6 +2,7 @@
 
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import OuterRef, Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -167,9 +168,8 @@ def mark_done(trek, data, wishlist):
     for entry in trek.entries.filter(gear_item__in=[item for item in wishlist if item not in bought]):
         contents.remove(entry)
     # Freeze weights: later edits to Gear Items do not change a Done Trek.
-    for entry in trek.entries.select_related("gear_item"):
-        entry.frozen_weight_grams = entry.gear_item.weight_grams
-        entry.save(update_fields=["frozen_weight_grams"])
+    trek.entries.update(frozen_weight_grams=Subquery(
+        GearItem.objects.filter(pk=OuterRef("gear_item")).values("weight_grams")))
 
 
 @require_POST

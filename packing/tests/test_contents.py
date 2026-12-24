@@ -121,10 +121,10 @@ def test_treks_follow_once_per_change_however_many_entries(pack_list, make_trek,
 
 
 def test_a_change_and_its_treks_are_saved_together_or_not_at_all(pack_list, ahead, tent, monkeypatch):
-    def fail(trek):
+    def fail(*args):
         raise RuntimeError
 
-    monkeypatch.setattr(contents, "follow", fail)
+    monkeypatch.setattr(contents, "take", fail)
     with pytest.raises(RuntimeError):
         contents.add(pack_list, [Line(tent)])
 
