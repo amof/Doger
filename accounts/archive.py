@@ -31,9 +31,10 @@ from django.utils.translation import ngettext
 
 from doger import version
 from doger.names import folded
+from gear.categories import Categories
 from gear.images import process_upload
 from gear.storage import StorageFull, check_room, used as storage_used
-from gear.models import GearItem, Label, category_key, fallback_category_name, normalise_label
+from gear.models import GearItem, Label, fallback_category_name, normalise_label
 from packing.contents import fill, same_contents
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
 
@@ -296,18 +297,9 @@ def _save_photos(user, zf, data, photos):
             photos[position] = field.storage.save(path, image, max_length=field.max_length)
 
 
-def _category(user, name, categories):
-    """The User's Category of this name, added if there is none; categories: theirs by category_key."""
-    key = category_key(name)
-    if key not in categories:
-        last = user.categories.order_by("-position").first()
-        categories[key] = user.categories.create(name=name[:80], position=last.position + 1 if last else 0)
-    return categories[key]
-
-
 def _import(user, data, photos, used):
     result = Imported()
-    categories = _by_name(user.categories.all(), lambda c: category_key(c.name))
+    categories = Categories(user)
     gear_items = _by_name(user.gear_items.order_by("name"), lambda i: _gear_key(i.name, i.brand))
     pack_lists = _by_name(user.pack_lists.all(), lambda p: folded(p.name))
     lists_before = set(pack_lists)  # those added below join pack_lists, for the Treks that name them
@@ -315,7 +307,7 @@ def _import(user, data, photos, used):
     for row in _list(data, "categories"):
         name = _text(row, "name")
         if name:
-            _category(user, name, categories)
+            categories.find_or_add(name)
 
     gear = {}  # the archive's Gear Item ids → this User's Gear Items
     replaces = {}  # Gear Items added here → the archive id of the Gear Item they replace
@@ -332,7 +324,7 @@ def _import(user, data, photos, used):
         item = GearItem(
             owner=user, name=name, brand=brand,
             status=_text(row, "status", GearItem.Status.OWNED),
-            category=_category(user, _text(row, "category") or fallback_category_name(), categories),
+            category=categories.find_or_add(_text(row, "category") or fallback_category_name()),
             weight_grams=row.get("weight_grams", 0), quantity_owned=row.get("quantity_owned", 1),
             price=row.get("price"), purchase_date=_date(row, "purchase_date"),
             product_url=_text(row, "product_url"), notes=notes,

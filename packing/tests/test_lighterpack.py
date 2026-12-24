@@ -97,23 +97,29 @@ def test_csv_upload_works_too(signed_in, mine):
 def test_review_defaults(signed_in, hiker, fetched, mine):
     signed_in.post("/lists/import/", {"link": "https://lighterpack.com/r/q3k9vd"})
 
-    context = signed_in.get("/lists/import/review/").context
+    page = signed_in.get("/lists/import/review/")
+    review, html = page.context["review"], page.content.decode()
 
-    cats = {c["name"]: (c["match"].name if c["match"] else None) for c in context["lp_categories"]}
+    cats = {c.name: (c.match.name if c.match else None) for c in review.categories}
     assert cats == {"Shelter": "Shelter", "Sleep": None, "Cook": None, "Clothing": "Clothing", "Consumables": None}
-    rows = {r["row"]["name"]: r for r in context["rows"]}
-    assert rows["X-Mid 1"]["exact"].name == "X-Mid 1"                       # same name
-    assert rows["Cumulus Quilt 350"]["exact"].name == "Quilt 350"           # brand + name
-    assert rows["Cumulus Quilt 350"]["weight_differs"]                      # 660 g vs 650 g
-    assert rows["Groundhog stakes"]["exact"] is None
-    assert rows["Groundhog stakes"]["similar"].name == "Groundhog stake"    # hint, not linked
-    assert rows["Groundhog stakes"]["default"] == "new"
+    rows = {r.row.name: r for r in review.rows}
+    assert rows["X-Mid 1"].exact.name == "X-Mid 1"                       # same name
+    assert rows["Cumulus Quilt 350"].exact.name == "Quilt 350"           # brand + name
+    assert rows["Cumulus Quilt 350"].weight_differs                      # 660 g vs 650 g
+    assert rows["Groundhog stakes"].exact is None
+    assert rows["Groundhog stakes"].similar.name == "Groundhog stake"    # hint, not linked
+    assert rows["Groundhog stakes"].default == lp.NEW
+    assert [f'name="row_{n}"' in html for n in range(8)] == [True] * 7 + [False]
+    assert [f'name="cat_{n}"' in html for n in range(6)] == [True] * 5 + [False]
+    quilt, stake = rows["Cumulus Quilt 350"].exact, rows["Groundhog stakes"].similar
+    assert f'<option value="link:{quilt.pk}" selected>' in html and f'<option value="link:{stake.pk}">' in html
+    assert "yours is 650 g: yours is kept." in html and "Similar to your <b>Groundhog stake</b>" in html
 
 
 def test_importing_creates_the_pack_list_categories_and_gear(signed_in, hiker, fetched, mine):
     signed_in.post("/lists/import/", {"link": "https://lighterpack.com/r/q3k9vd"})
-    context = signed_in.get("/lists/import/review/").context
-    rows = {r["row"]["name"]: r["i"] for r in context["rows"]}
+    review = signed_in.get("/lists/import/review/").context["review"]
+    rows = {r.row.name: place for place, r in enumerate(review.rows)}
     stake = hiker.gear_items.get(name="Groundhog stake")
 
     response = signed_in.post("/lists/import/review/", {
@@ -160,16 +166,6 @@ def test_review_without_an_import_goes_back_to_the_start(signed_in):
     assert signed_in.get("/lists/import/review/").url == "/lists/import/"
 
 
-def test_another_users_gear_cannot_be_linked(signed_in, client, hiker, other, fetched, make_item):
-    theirs = make_item("X-Mid 1", owner=other)
-    signed_in.post("/lists/import/", {"link": "https://lighterpack.com/r/q3k9vd"})
-
-    signed_in.post("/lists/import/review/", {"list_name": "x", "row_0": f"link:{theirs.pk}"})
-
-    entry = hiker.pack_lists.get().entries.select_related("gear_item").get(gear_item__name="X-Mid 1")
-    assert entry.gear_item.owner == hiker
-
-
 HEADER = "Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable\n"
 
 
@@ -202,20 +198,74 @@ def test_a_list_with_odd_numbers_and_choices_still_imports(signed_in, hiker):
     assert (pot.name, pot.weight_grams, pot.quantity_owned) == ("Pot", 0, 2)
 
 
-def test_a_category_differing_in_the_case_of_an_accented_letter_is_reused(hiker):
-    # SQLite folds the case of ASCII letters only, while the review page matched it.
-    from packing.views.lighterpack import _resolve_category
-
-    equipment = hiker.categories.create(name="Équipement", position=50)
-    created = []
-
-    assert _resolve_category(hiker, "équipement", "", created) == equipment
-    assert created == []
-
-
 def test_a_long_description_goes_whole_to_the_notes():
     """It was cut to 150 characters, the most the former Model held."""
     text = "Warm. " * 60
     rows = lp.parse((HEADER + f'Quilt,Sleep,"{text}",1,500,gram,,,,\n').encode())
 
     assert rows[0].desc == text.strip()
+
+
+# ---------- importing, without the pages ----------
+
+def taken(imported):
+    return {(e.gear_item.name, e.gear_item.category.name) for e in imported.pack_list.entries.all()}
+
+
+@pytest.fixture
+def reviewed(hiker, mine):
+    return lp.review(hiker, lp.parse(CSV.encode()))
+
+
+def test_what_is_left_open_goes_as_suggested(hiker, reviewed):
+    done = lp.import_list(reviewed, "PCT")
+
+    assert (done.linked, done.new, done.skipped) == (2, 5, 0)
+    assert [c.name for c in done.categories] == ["Cook", "Consumables"]  # not "Sleep": its only row is linked
+    assert {("X-Mid 1", "Shelter"), ("Quilt 350", "Sleep System"), ("Toaks pot, 550 ml", "Cook")} < taken(done)
+
+
+def test_skipped_rows_leave_nothing_behind(hiker, reviewed):
+    before = hiker.gear_items.count(), hiker.categories.count()
+
+    done = lp.import_list(reviewed, "Empty", dict.fromkeys(range(7), lp.SKIP))
+
+    assert (done.linked, done.new, done.skipped, done.categories) == (0, 0, 7, [])
+    assert (hiker.gear_items.count(), hiker.categories.count()) == before
+
+
+def test_new_gear_goes_in_the_category_chosen_for_its_own(hiker, reviewed):
+    kitchen = hiker.categories.get(name="Kitchen")
+
+    done = lp.import_list(reviewed, "PCT", categories={"Cook": kitchen.pk})
+
+    assert ("Toaks pot, 550 ml", "Kitchen") in taken(done)
+    assert [c.name for c in done.categories] == ["Consumables"]
+
+
+@pytest.mark.parametrize("whose", ["theirs", "retired", "gone"])
+def test_gear_that_cannot_be_taken_makes_a_new_one(hiker, other, reviewed, make_item, whose):
+    if whose == "theirs":
+        chosen = make_item("X-Mid 1", owner=other).pk
+    else:
+        chosen = hiker.gear_items.get(name="Old pot").pk if whose == "retired" else 999_999
+
+    done = lp.import_list(reviewed, "PCT", {0: chosen})
+
+    entry = done.pack_list.entries.get(gear_item__name="X-Mid 1")
+    assert entry.gear_item.owner == hiker and entry.gear_item_id != chosen
+    assert done.linked == 1  # the quilt
+
+
+def test_a_category_of_someone_else_is_not_used(other, reviewed):
+    done = lp.import_list(reviewed, "PCT", categories={"Cook": other.categories.first().pk})
+
+    assert {e.gear_item.category.owner_id for e in done.pack_list.entries.all()} == {done.pack_list.owner_id}
+
+
+def test_names_match_whatever_the_case_of_their_accents(hiker, make_item):
+    stove = make_item("RÉCHAUD")
+
+    [suggestion] = lp.review(hiker, lp.parse((HEADER + "réchaud,Cook,,1,80,gram,,,,\n").encode())).rows
+
+    assert suggestion.exact == stove

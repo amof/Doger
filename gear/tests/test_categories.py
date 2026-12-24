@@ -2,6 +2,7 @@
 
 import pytest
 
+from gear.categories import Categories
 from gear.models import Category
 
 pytestmark = pytest.mark.django_db
@@ -192,3 +193,30 @@ def test_names_are_unique_ignoring_case_beyond_ascii_letters(signed_in, hiker, n
 
     assert "name" in response.context["form"].errors
     assert not hiker.categories.filter(name=name).exists()
+
+
+# ---------- for an import ----------
+
+def test_a_category_is_found_whatever_its_capitals_or_language(hiker):
+    equipment = hiker.categories.create(name="Équipement", position=50)
+    own = Categories(hiker)
+
+    assert own.find_or_add("équipement") == equipment
+    assert own.find("Abri") == hiker.categories.get(name="Shelter")  # the default one, in French
+    assert own.find("Climbing") is None and own.added == []
+
+
+def test_a_category_that_is_missing_is_added_once_and_last(hiker):
+    hiker.categories.create(name="Climbing", position=50)
+    own = Categories(hiker)
+
+    ice = own.find_or_add("Ice")
+
+    assert own.find_or_add("ICE") == ice and own.added == [ice]
+    assert list(hiker.categories.all())[-1] == ice
+
+
+def test_the_first_category_of_someone_who_has_none(hiker):
+    hiker.categories.all().delete()
+
+    assert Categories(hiker).find_or_add("Ice").position == 0
