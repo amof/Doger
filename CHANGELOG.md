@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Gear Items and Categories are no longer in Django's admin pages: what a User has is private to them, from the local admin too.
 
+### Fixed
+
+- A first sign-in through authentik no longer fails when the username has an accent that authentik writes as a separate character, and someone else has the same one. Nor can anyone join any more with a username that only looks the same.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added
