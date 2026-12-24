@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from doger.params import int_param
 
-from .. import undo
+from .. import contents, undo
 from ..models import PackList
 from ..statistics import SMALL_GRAMS, pack_list_statistics, swap_candidates
 from .lists import ENTRIES_EVENT, _render_editor
@@ -37,8 +37,7 @@ def swap(request, pk, entry_pk):
         raise Http404("Not a lighter Gear Item that replaces this one.")
     token = undo.remember(request, undo.snapshot_swap(pack_list, entry))
     old = entry.gear_item
-    entry.gear_item = lighter
-    entry.save(update_fields=["gear_item"])
+    contents.change(entry, gear_item=lighter)
     text = _("Swapped %(old)s for %(new)s.") % {"old": old.name, "new": lighter.name}
     if request.headers.get("HX-Request"):  # from the sheet beside the Pack List, which stays open
         return undo.hx_snackbar(_render_editor(request, pack_list, part="_entries_added"), text, token, also={ENTRIES_EVENT: {}})
@@ -51,7 +50,7 @@ def remove(request, pk, entry_pk):
     """Take an Entry that is carried but not used out of the list."""
     pack_list = _pack_list(request, pk)
     entry = get_object_or_404(pack_list.entries.select_related("gear_item"), pk=entry_pk)
-    token = undo.remember(request, undo.snapshot_entry(pack_list, entry))
-    entry.delete()
+    token = undo.remember(request, undo.snapshot_entry(entry))
+    contents.remove(entry)
     undo.snackbar(request, _("Removed %(name)s.") % {"name": entry.gear_item.name}, token)
     return redirect("packing:statistics", pk=pack_list.pk)

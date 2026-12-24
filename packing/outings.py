@@ -1,75 +1,14 @@
-"""A Pack List is the reference a User keeps improving; a Trek is one time they took it out.
-
-Until the day after it starts, a Trek shows its Pack List as it is: its Entries are kept equal to the list's
-(follow), by signals.py when the list changes. From then on it keeps what it had, whatever becomes of the list.
+"""A Pack List is the reference a User keeps improving; a Trek is one time they took it out (see contents.py).
 From both come the story of a list (how it evolved) and its outings: what is ahead, what to close, the past by year."""
 
 import datetime
-from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.db import transaction
 from django.utils import timezone
 
-from gear.models import GearItem
-
-from .models import PackListEntry, Trek, TrekEntry
+from .models import Trek
 from .weights import summarize
-
-
-def _line(e):
-    return e.gear_item_id, e.quantity, e.worn, e.consumable
-
-
-def _listed(trek):
-    """The Entries of a Trek's Pack List; Retired gear stays home."""
-    return list(PackListEntry.objects.filter(pack_list_id=trek.source_pack_list_id)
-                .exclude(gear_item__status=GearItem.Status.RETIRED))
-
-
-def same_contents(trek):
-    """Whether a Trek holds what its Pack List does, whatever is Retired."""
-    own = trek.entries.exclude(gear_item__status=GearItem.Status.RETIRED)
-    return Counter(map(_line, own)) == Counter(map(_line, _listed(trek)))
-
-
-def _take(entries, wanted):
-    """Remove and return the first of these Entries that matches."""
-    found = next((e for e in entries if wanted(e)), None)
-    if found:
-        entries.remove(found)
-    return found
-
-
-def follow(trek):
-    """Make a Trek's Entries those of its Pack List, keeping what is ticked as packed."""
-    left, listed = list(trek.entries.all()), _listed(trek)
-    if Counter(map(_line, left)) == Counter(map(_line, listed)):
-        return  # most often: opening a Trek then takes no write lock
-    with transaction.atomic():
-        unmatched = []
-        for e in listed:  # the same line first, so that socks worn and socks packed keep their own tick
-            same = _take(left, lambda t, e=e: (t.gear_item_id, t.worn, t.consumable) == (e.gear_item_id, e.worn, e.consumable))
-            if same is None:
-                unmatched.append(e)
-            elif same.quantity != e.quantity:
-                same.quantity = e.quantity
-                same.save(update_fields=["quantity"])
-        for e in unmatched:
-            same = (_take(left, lambda t, e=e: t.gear_item_id == e.gear_item_id)
-                    or TrekEntry(trek=trek, gear_item_id=e.gear_item_id))
-            same.quantity, same.worn, same.consumable = e.quantity, e.worn, e.consumable
-            same.save()
-        for gone in left:
-            gone.delete()
-
-
-def follow_all(**of):
-    """Every Trek of these Pack Lists that has not left yet follows its list."""
-    for trek in Trek.objects.filter(status=Trek.Status.PLANNED, **of).distinct():
-        if trek.follows_list:
-            follow(trek)
 
 
 @dataclass

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.db import transaction
 from django.utils import timezone
 
-from packing.swaps import swap_everywhere
+from packing.contents import swap_everywhere
 from packing.undo import snapshot_gear
 
 from .models import GearItem, Label
@@ -65,8 +65,9 @@ def remove_label(owner, items, name):
 def got(wish, *, retire=False, swap=False):
     """A wish arrived: it is Owned. The Gear Item it replaces may leave the Pack Lists to it, and be Retired."""
     old = wish.replaces
-    entries, lists = swap_everywhere(old, wish) if old and swap else ([], 0)
-    change = Change([wish], snapshot_gear([wish, old] if old and retire else [wish], entries), lists)
+    entries = swap_everywhere(old, wish) if old and swap else []
+    change = Change([wish], snapshot_gear([wish, old] if old and retire else [wish], entries),
+                    swapped=len({e.pack_list_id for e in entries}))
     _set_status(wish, GearItem.Status.OWNED)
     if old and retire:
         _set_status(old, GearItem.Status.RETIRED)

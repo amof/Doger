@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from django.db.models import Count
 from django.urls import reverse
 
 from doger.params import int_param
@@ -15,6 +16,12 @@ def entries_url(container):
     """Where the Entries of a Pack List or Trek are added; each one's own address is under it."""
     name = "entry_add" if isinstance(container, PackList) else "trek_entry_add"
     return reverse(f"packing:{name}", args=[container.pk])
+
+
+def pack_lists_holding(user):
+    """{gear item id: number of Pack Lists it is in}"""
+    return dict(PackListEntry.objects.filter(pack_list__owner=user).order_by().values_list("gear_item_id")
+                .annotate(Count("pack_list", distinct=True)))
 
 
 @dataclass

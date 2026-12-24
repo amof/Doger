@@ -80,6 +80,10 @@ The status of a Trek that happened; only Done Treks count toward Usage.
 One line of a Pack List or Trek: a Gear Item, how many of it are taken, and whether it is Worn or Consumable; the same Gear Item may have several Entries in one list (one pair of socks Worn, two packed).
 _Avoid_: Line item, row
 
+**Contents**:
+The Entries of a Pack List or Trek, taken together. Until it leaves, a Trek has the Contents of its Pack List.
+_Avoid_: Items, gear
+
 **Base Weight**:
 The weight of everything carried in the pack that is neither Worn nor Consumable.
 _Avoid_: Pack weight, dry weight

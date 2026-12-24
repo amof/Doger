@@ -10,6 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from gear.models import GearItem, Label
+from packing import contents
 from packing.models import PackList, Trek
 
 pytestmark = pytest.mark.django_db
@@ -255,7 +256,7 @@ def test_retired_gear_leaves_the_planned_treks_and_comes_back(signed_in, hiker, 
     pack_list = hiker.pack_lists.create(name="Solo")
     soon = timezone.localdate() + datetime.timedelta(days=9)
     trek = Trek.objects.create(owner=hiker, name="Next", start_date=soon, end_date=soon, source_pack_list=pack_list)
-    pack_list.entries.create(gear_item=tent)
+    contents.add(pack_list, [contents.Line(tent)])
     assert trek.entries.count() == 1
 
     response = change(signed_in, tent, to_status="retired")

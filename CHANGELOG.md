@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A click on a Gear Item of the Gear page shows it beside the page on wide screens too, as on every other page, rather than selecting it. To select it, use its tick, or Ctrl- or Shift-click. With one selected, the panel leads to its page as well as to its form.
 - Usernames ignore capitals at sign-in, unless two of them differ by capitals alone. A new one that differs from another only by capitals is refused, in Django's admin pages too.
 - The Share Links of someone who is disabled stop working, until they are enabled again.
+- Adding everything with a Label to a Pack List is faster, the more so when several Treks are planned from it.
 
 ### Removed
 

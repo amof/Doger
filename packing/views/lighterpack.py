@@ -19,9 +19,10 @@ from doger.fetch import FetchError, fetch
 from doger.params import int_param
 from gear.models import Category, GearItem, category_key
 
+from .. import contents
 from .. import lighterpack as lp
 from ..forms import SourceForm
-from ..models import PackList, PackListEntry, Trek
+from ..models import PackList, Trek
 
 SESSION_KEY = "lighterpack_import"
 CSV_MAX_BYTES = 2_000_000
@@ -97,7 +98,7 @@ def import_review(request):
         allowed = {item.pk: item for item in user.gear_items.exclude(status=GearItem.Status.RETIRED)}
         url_ok = URLValidator(schemes=["http", "https"])
         with transaction.atomic():
-            created_categories, mapping = [], {}
+            created_categories, mapping, lines = [], {}, []
             for n, c in enumerate(context["lp_categories"]):
                 mapping[c["name"]] = (request.POST.get(f"cat_{n}", ""), c["name"])
             pack_list = PackList.objects.create(owner=user, name=(request.POST.get("list_name") or data["name"])[:120])
@@ -128,8 +129,8 @@ def import_review(request):
                         price=Decimal(row["price"]) if row["price"] else None,
                     )
                     new += 1
-                PackListEntry.objects.create(pack_list=pack_list, gear_item=item, quantity=row["qty"],
-                                             worn=row["worn"], consumable=row["consumable"])
+                lines.append(contents.Line(item, row["qty"], row["worn"], row["consumable"]))
+            contents.add(pack_list, lines)
         del request.session[SESSION_KEY]
         counts = {"name": pack_list.name, "linked": linked, "new": new, "skipped": skipped}
         if created_categories:

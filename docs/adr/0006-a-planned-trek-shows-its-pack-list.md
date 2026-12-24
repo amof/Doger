@@ -11,5 +11,5 @@ Starting a Trek used to copy the Pack List's Entries, after which the two were i
 ## Consequences
 
 - Something taken only once is added to the list, then removed from it, or noted once the Trek has left: its contents can be corrected until it is marked Done.
-- A Trek's Entries are still rows of their own, kept equal to the list's when the list changes (`packing/outings.py`), so that ticks, Share Links and exports work as before and the Trek keeps its contents by simply no longer following.
+- A Trek's Entries are still rows of their own, kept equal to the list's when the list changes (`packing/contents.py`), so that ticks, Share Links and exports work as before and the Trek keeps its contents by simply no longer following.
 - A Planned Trek whose contents differ from its list, from an older Doger or an older Archive, leaves its list rather than lose them.

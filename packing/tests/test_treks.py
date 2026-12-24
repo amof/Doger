@@ -7,6 +7,7 @@ from django.apps import apps
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from packing import contents as pack_contents
 from packing.models import Trek
 
 pytestmark = pytest.mark.django_db
@@ -68,7 +69,7 @@ def test_the_plan_dialog_can_be_opened_from_a_link(signed_in, summer):
 
 def test_a_trek_noted_down_afterwards_starts_from_the_list_as_it_is_today(hiker, summer, plan):
     plan(start=-5)
-    summer.entries.filter(gear_item__name="X-Mid 1").delete()
+    pack_contents.remove(summer.entries.get(gear_item__name="X-Mid 1"))
 
     assert contents(hiker.treks.get()) == SUMMER
 
@@ -122,7 +123,7 @@ def test_gear_retired_after_planning_stays_home_until_it_is_back(hiker, summer, 
 def test_a_trek_follows_its_list_up_to_the_day_it_starts(hiker, summer, plan, start, follows):
     """The first morning included: the User may still be packing."""
     plan(start=start)
-    summer.entries.filter(gear_item__name="Food").delete()
+    pack_contents.remove(summer.entries.get(gear_item__name="Food"))
 
     assert hiker.treks.get().entries.filter(gear_item__name="Food").exists() is not follows
 
@@ -132,7 +133,8 @@ def test_a_done_trek_ahead_of_its_date_keeps_what_it_had(signed_in, hiker, summe
     trek = hiker.treks.get()
     signed_in.post(f"/treks/{trek.pk}/done/", {"end_date": day(0)})
 
-    summer.entries.all().delete()
+    for entry in summer.entries.all():
+        pack_contents.remove(entry)
 
     assert contents(trek) == SUMMER
 

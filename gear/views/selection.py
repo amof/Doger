@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 
 from doger.params import int_param
 from packing import undo
-from packing.swaps import pack_lists_holding
+from packing.places import pack_lists_holding
 
 from .. import changes
 from ..inventory import Filters, Inventory, Selection

@@ -13,8 +13,10 @@ from django.contrib import messages
 from django.db import transaction
 from django.utils import timezone
 
-from .models import PackList, PackListEntry, Trek, TrekEntry
-from .outings import follow_all
+from gear.models import Label
+
+from .contents import change, restore
+from .models import PackList, PackListEntry, Trek
 
 SESSION_KEY = "doger_undo"
 # The snackbar offers Undo for 8 seconds; the server allows some slack for a slow phone.
@@ -65,21 +67,12 @@ def snapshot_trek(trek):
     }
 
 
-def snapshot_entry(container, entry):
-    trek = isinstance(container, Trek)
-    return {"kind": "trek_entry" if trek else "list_entry", "container": container.pk, **_entry_fields(entry, trek)}
+def snapshot_entry(entry):
+    trek = isinstance(entry.container, Trek)
+    return {"kind": "trek_entry" if trek else "list_entry", "container": entry.container.pk, **_entry_fields(entry, trek)}
 
 
 # ---------- restoring ----------
-
-def _restore_entries(user, model, owner_field, container, entries):
-    gear = set(user.gear_items.filter(pk__in=[e["gear_item"] for e in entries]).values_list("pk", flat=True))
-    taken = set(model.objects.filter(pk__in=[e["pk"] for e in entries]).values_list("pk", flat=True))
-    model.objects.bulk_create(
-        model(**{owner_field: container}, **{k: v for k, v in e.items() if k != "gear_item"}, gear_item_id=e["gear_item"])
-        for e in entries if e["gear_item"] in gear and e["pk"] not in taken  # a Gear Item deleted meanwhile is skipped
-    )
-
 
 def _free_token(model, token):
     return token if token and not model.objects.filter(share_token=token).exists() else None
@@ -93,8 +86,9 @@ def restore_pack_list(user, data):
                                         share_token=_free_token(PackList, data["share_token"]))
     PackList.objects.filter(pk=pack_list.pk).update(created_at=_datetime(data["created_at"]),
                                                     updated_at=_datetime(data["updated_at"]))
-    _restore_entries(user, PackListEntry, "pack_list", pack_list, data["entries"])
+    # First, so that they follow the list again as soon as its Entries are back.
     user.treks.filter(pk__in=data["treks"], source_pack_list__isnull=True).update(source_pack_list=pack_list)
+    restore(pack_list, data["entries"])
     return pack_list
 
 
@@ -108,22 +102,23 @@ def restore_trek(user, data):
         done_at=_datetime(data["done_at"]), source_pack_list=source, share_token=_free_token(Trek, data["share_token"]),
     )
     Trek.objects.filter(pk=trek.pk).update(created_at=_datetime(data["created_at"]))
-    _restore_entries(user, TrekEntry, "trek", trek, data["entries"])
+    restore(trek, data["entries"])
     return trek
 
 
 def restore_entry(user, data):
-    trek = data["kind"] == "trek_entry"
     # A Trek marked Done meanwhile is history: its Entries and their frozen weights stay as they are.
-    containers = user.treks.filter(status=Trek.Status.PLANNED) if trek else user.pack_lists
+    containers = user.treks.filter(status=Trek.Status.PLANNED) if data["kind"] == "trek_entry" else user.pack_lists
     container = containers.filter(pk=data["container"]).first()
     if container is None:
         return None
-    fields = {k: v for k, v in data.items() if k not in ("kind", "container", "at", "user")}
-    _restore_entries(user, TrekEntry if trek else PackListEntry, "trek" if trek else "pack_list", container, [fields])
-    if not trek:  # bulk_create() sends no signal
-        follow_all(source_pack_list=container)
+    restore(container, [_row(data)])
     return container
+
+
+def _row(data):
+    """Only the fields of the Entry, from what was remembered of it."""
+    return {k: v for k, v in data.items() if k not in ("kind", "container", "at", "user")}
 
 
 def snapshot_swap(pack_list, entry):
@@ -131,22 +126,18 @@ def snapshot_swap(pack_list, entry):
     return {"kind": "swap_entry", "container": pack_list.pk, "pk": entry.pk, "gear_item": entry.gear_item_id}
 
 
-def _list_entry(user, data):
-    return PackListEntry.objects.filter(pk=data["pk"], pack_list_id=data["container"], pack_list__owner=user).first()
-
-
 def restore_swap(user, data):
-    entry = _list_entry(user, data)
-    if entry is None or not user.gear_items.filter(pk=data["gear_item"]).exists():
+    entry = PackListEntry.objects.filter(pk=data["pk"], pack_list=data["container"], pack_list__owner=user).first()
+    item = user.gear_items.filter(pk=data["gear_item"]).first()
+    if entry is None or item is None:
         return None
-    entry.gear_item_id = data["gear_item"]
-    entry.save(update_fields=["gear_item"])
+    change(entry, gear_item=item)
     return entry.pack_list
 
 
 def snapshot_gear(items, entries=()):
-    """Before a change to many Gear Items; entries as packing.swaps.swap_everywhere() returns them."""
-    return {"kind": "gear", "entries": list(entries), "items": [
+    """Before a change to many Gear Items; entries as contents.swap_everywhere() returns them."""
+    return {"kind": "gear", "entries": [snapshot_entry(e) for e in entries], "items": [
         {"pk": i.pk, "category": i.category_id, "status": i.status, "labels": [lb.name for lb in i.labels.all()]}
         for i in items]}
 
@@ -164,14 +155,12 @@ def restore_gear(user, data):
             item.category_id = row["category"]
         item.save(update_fields=["status", "category", "updated_at"])
         item.labels.set([user.labels.get_or_create(name=name)[0] for name in row["labels"]])
-    user.labels.filter(gear_items=None).delete()
+    Label.forget_unused(user)
+    rows = {}
     for row in data["entries"]:
-        entry = _list_entry(user, row)
-        if entry is None:
-            restore_entry(user, row)
-        elif user.gear_items.filter(pk=row["gear_item"]).exists():
-            entry.gear_item_id = row["gear_item"]
-            entry.save(update_fields=["gear_item"])
+        rows.setdefault(row["container"], []).append(_row(row))
+    for pack_list in user.pack_lists.filter(pk__in=rows):
+        restore(pack_list, rows[pack_list.pk])
     return user if items else None
 
 
