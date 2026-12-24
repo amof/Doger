@@ -341,11 +341,12 @@ def test_fetch_details_forgets_every_users_old_fetched_images(signed_in, other, 
     assert not old.exists() and fresh.exists()
 
 
-def test_deleting_a_user_deletes_their_fetched_images(hiker, other, media):
+def test_deleting_a_user_deletes_their_fetched_images(hiker, other, media, django_capture_on_commit_callbacks):
     theirs = fetched_image(media, other, "a" * 32, hours_old=1)
     mine = fetched_image(media, hiker, "b" * 32, hours_old=1)
 
-    other.delete()
+    with django_capture_on_commit_callbacks(execute=True):
+        other.delete()
 
     assert not theirs.parent.exists()
     assert mine.exists()

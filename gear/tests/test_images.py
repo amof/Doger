@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import transaction
 from PIL import Image
 
 from gear import images
@@ -96,14 +97,27 @@ def test_editing_other_fields_keeps_the_photo(signed_in, hiker):
     assert item.image.name == name
 
 
-def test_deleting_the_gear_item_deletes_its_photo(signed_in, hiker, media):
+def test_deleting_the_gear_item_deletes_its_photo(signed_in, hiker, media, django_capture_on_commit_callbacks):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
     signed_in.get(f"/gear/{item.pk}/image/thumb/")
 
-    signed_in.post(f"/gear/{item.pk}/delete/")
+    with django_capture_on_commit_callbacks(execute=True):
+        signed_in.post(f"/gear/{item.pk}/delete/")
 
     assert stored_files(media) == []
+
+
+def test_a_gear_item_that_is_not_deleted_after_all_keeps_its_photo(signed_in, hiker, media):
+    # Its file went at once: when the rest failed, the database went back and the photo did not.
+    post(signed_in, hiker, new_image=png())
+    item = hiker.gear_items.get()
+
+    with pytest.raises(ZeroDivisionError), transaction.atomic():
+        item.delete()
+        raise ZeroDivisionError
+
+    assert stored_files(media) == [Path(hiker.gear_items.get().image.path)]
 
 
 def test_only_the_owner_can_see_the_photo(signed_in, hiker, other, client):
@@ -200,7 +214,8 @@ def test_lists_get_a_small_square_thumbnail_made_once(signed_in, hiker, media):
 
 
 @pytest.mark.parametrize("size, shown", [((900, 600), (480, 320)), ((300, 400), (300, 400))])
-def test_cards_get_the_whole_photo_smaller_but_never_larger(signed_in, hiker, media, size, shown):
+def test_cards_get_the_whole_photo_smaller_but_never_larger(signed_in, hiker, media, size, shown,
+                                                            django_capture_on_commit_callbacks):
     post(signed_in, hiker, new_image=png(*size))
     item = hiker.gear_items.get()
 
@@ -210,7 +225,8 @@ def test_cards_get_the_whole_photo_smaller_but_never_larger(signed_in, hiker, me
         assert img.size == shown
     assert Path(images.card_name(item.image.path)) in stored_files(media)
 
-    signed_in.post(f"/gear/{item.pk}/delete/")
+    with django_capture_on_commit_callbacks(execute=True):
+        signed_in.post(f"/gear/{item.pk}/delete/")
     assert stored_files(media) == []
 
 

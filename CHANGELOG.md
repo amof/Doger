@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Fetch details" reads pages whose address has accents, and those that declare an encoding that is not one for text.
 - "Fetch details" reads weights and prices with thousands, such as 1,200 g or 1.299,00, and weights in two units, such as 2 lb 3 oz. It finds a photo that the page gives a name.
 - When the new dates of a Trek are refused, its page stays as it was, with the checklist, rather than showing the Trek as if it had those dates.
+- Photos are deleted only once their Gear Item is: when that failed halfway, they were lost.
 
 ## [0.4.0] - 2026-12-23
 
