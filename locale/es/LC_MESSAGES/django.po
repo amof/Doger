@@ -1380,7 +1380,7 @@ msgstr[0] "%(counter)s año de media"
 msgstr[1] "%(counter)s años de media"
 msgstr[2] "%(counter)s años de media"
 
-#: gear/templates/gear/_overview.html gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_menu.html
+#: gear/templates/gear/_overview.html gear/templates/gear/_selection.html gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_menu.html
 msgid "Edit"
 msgstr "Editar"
 
@@ -1449,9 +1449,9 @@ msgstr "Listas de equipo"
 msgid "Add"
 msgstr "Añadir"
 
-#: gear/templates/gear/_selection.html
-msgid "Edit everything"
-msgstr "Editar todo"
+#: gear/templates/gear/_selection.html gear/templates/gear/_sheet.html
+msgid "Open its page"
+msgstr "Abrir su página"
 
 #: gear/templates/gear/_sheet.html
 msgid "Previous"
@@ -1528,10 +1528,6 @@ msgstr "No usado"
 #, python-format
 msgid "All %(number)s Treks"
 msgstr "Las %(number)s travesías"
-
-#: gear/templates/gear/_sheet.html
-msgid "Open its page"
-msgstr "Abrir su página"
 
 #: gear/templates/gear/categories.html gear/templates/gear/inventory.html gear/templates/gear/item.html gear/templates/gear/item_form.html packing/templates/packing/_shared_entries.html packing/templates/packing/import_review.html templates/_tabbar.html templates/base.html
 msgid "Gear"

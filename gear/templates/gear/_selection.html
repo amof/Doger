@@ -32,6 +32,6 @@
       <form hx-post="{% url 'gear:change' %}">{% csrf_token %}{% for lb in labels %}<button role="checkbox" aria-checked="{{ lb.checked }}" name="{% if lb.checked == "true" %}remove_label{% else %}add_label{% endif %}" value="{{ lb.name }}" id="label-{{ lb.name }}"><span class="box"></span>#{{ lb.name }}{% if lb.checked == "mixed" %} <small>{{ lb.count }} / {{ selection.items|length }}</small>{% endif %}</button>{% endfor %}</form>{% endwith %}
     </div>
   </section>
-  {% if selection.one %}<a class="btn selection-edit" href="{% url 'gear:item_edit' selection.one.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit everything" %}</a>{% endif %}
+  {% if selection.one %}<div class="selection-links"><a class="btn" href="{% url 'gear:item' selection.one.pk %}">{% translate "Open its page" %}</a><a class="btn" href="{% url 'gear:item_edit' selection.one.pk %}">{% include "_icon.html" with name="edit" %}{% translate "Edit" %}</a></div>{% endif %}
 </div>
 {% endif %}

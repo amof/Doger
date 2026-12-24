@@ -1369,7 +1369,7 @@ msgid_plural "%(counter)s years old on average"
 msgstr[0] "Im Schnitt %(counter)s Jahr alt"
 msgstr[1] "Im Schnitt %(counter)s Jahre alt"
 
-#: gear/templates/gear/_overview.html gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_menu.html
+#: gear/templates/gear/_overview.html gear/templates/gear/_selection.html gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_menu.html
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -1436,9 +1436,9 @@ msgstr "Packlisten"
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: gear/templates/gear/_selection.html
-msgid "Edit everything"
-msgstr "Alles bearbeiten"
+#: gear/templates/gear/_selection.html gear/templates/gear/_sheet.html
+msgid "Open its page"
+msgstr "Seite öffnen"
 
 #: gear/templates/gear/_sheet.html
 msgid "Previous"
@@ -1515,10 +1515,6 @@ msgstr "Nicht benutzt"
 #, python-format
 msgid "All %(number)s Treks"
 msgstr "Alle %(number)s Touren"
-
-#: gear/templates/gear/_sheet.html
-msgid "Open its page"
-msgstr "Seite öffnen"
 
 #: gear/templates/gear/categories.html gear/templates/gear/inventory.html gear/templates/gear/item.html gear/templates/gear/item_form.html packing/templates/packing/_shared_entries.html packing/templates/packing/import_review.html templates/_tabbar.html templates/base.html
 msgid "Gear"
