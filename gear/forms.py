@@ -114,7 +114,9 @@ class GearItemForm(forms.ModelForm):
 
     def save(self, commit=True):
         self.instance.owner = self.owner
-        self.instance.weight_grams = u.to_grams(self.cleaned_data["weight"], self.units)
+        # Only when it was changed: shown to a tenth of an ounce, 1 g would come back as 0 g.
+        if "weight" in self.changed_data:
+            self.instance.weight_grams = u.to_grams(self.cleaned_data["weight"], self.units)
         old_image = self.instance.image.name if self.instance.pk else ""
         new_image = self.cleaned_data.get("new_image")
         fetched_name = None

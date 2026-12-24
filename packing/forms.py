@@ -30,8 +30,9 @@ class PackListForm(forms.ModelForm):
             self.initial["target"] = u.to_display(self.instance.target_base_weight_grams, units)
 
     def save(self, commit=True):
-        target = self.cleaned_data.get("target")
-        self.instance.target_base_weight_grams = None if target is None else u.to_grams(target, self.units)
+        if "target" in self.changed_data:  # else it stays to the gram, as ounces are shown rounded
+            target = self.cleaned_data.get("target")
+            self.instance.target_base_weight_grams = None if target is None else u.to_grams(target, self.units)
         return super().save(commit)
 
 

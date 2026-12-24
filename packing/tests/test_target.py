@@ -37,6 +37,18 @@ def test_the_target_is_typed_in_ounces_for_imperial_users(signed_in, hiker, pack
     assert 'value="160.0"' in signed_in.get(f"/lists/{pack_list.pk}/").content.decode()
 
 
+def test_renaming_a_list_keeps_its_target_to_the_gram(signed_in, hiker, pack_list):
+    hiker.units = "imperial"
+    hiker.save()
+    pack_list.target_base_weight_grams = 5000
+    pack_list.save()
+
+    edit(signed_in, pack_list, name="Winter", target="176.4")  # 5000 g, as the form shows it
+
+    pack_list.refresh_from_db()
+    assert (pack_list.name, pack_list.target_base_weight_grams) == ("Winter", 5000)
+
+
 def test_a_negative_target_is_refused(signed_in, pack_list):
     edit(signed_in, pack_list, target="-5")
 
