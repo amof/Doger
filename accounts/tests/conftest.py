@@ -26,3 +26,27 @@ def provider():
 @pytest.fixture
 def id_claims():
     return dict(ID_CLAIMS)
+
+
+PASSWORD = "correct horse battery staple"
+
+
+@pytest.fixture
+def quick_hashing(settings):
+    """For tests that hash many passwords, and not about how: the real hasher takes a good part of a second."""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+@pytest.fixture
+def local_user(quick_hashing, django_user_model):
+    return django_user_model.objects.create_user("marie", password=PASSWORD)
+
+
+@pytest.fixture
+def admin_client(quick_hashing, django_user_model):
+    """The Local Admin's browser."""
+    from django.test import Client
+
+    client = Client()
+    client.force_login(django_user_model.objects.create_superuser("boss", password=PASSWORD))
+    return client

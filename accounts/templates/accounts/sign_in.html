@@ -2,26 +2,21 @@
 {% load i18n %}
 {% block title %}{% translate "Sign in" %}{% endblock %}
 {% block content %}
-<section class="card card-pad" style="max-width:420px;margin:40px auto;display:grid;gap:16px">
-  <div style="text-align:center;display:grid;justify-items:center;gap:12px">
-    <span style="color:var(--accent)">{% include "_logo.html" with width=42 height=56 corded=True %}</span>
-    <h1>{% translate "Sign in to Doger" %}</h1>
-  </div>
-
+<section class="card gate">
+  <header>{% include "_logo.html" with width=42 height=56 corded=True %}<h1>{% translate "Sign in to Doger" %}</h1></header>
   {% if oidc_enabled %}
-  <a class="btn btn-primary" style="justify-content:center;height:40px" href="{% url 'accounts:oidc_start' %}?next={{ next|urlencode }}">{% translate "Sign in with authentik" %}</a>
+  <a class="btn btn-primary" href="{% url 'accounts:oidc_start' %}?next={{ next|urlencode }}">{% translate "Sign in with authentik" %}</a>
+  <div class="gate-or">{% translate "or" %}</div>
   {% endif %}
-
-  <details{% if show_password_form %} open{% endif %}>
-    <summary class="muted small" style="cursor:pointer">{% translate "Local admin" %}</summary>
-    <form method="post" style="display:grid;gap:12px;margin-top:12px" novalidate>
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ next }}">
-      {% if form.non_field_errors %}<div class="field-error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
-      <label class="field"><span>{% translate "Username" %}</span>{{ form.username }}</label>
-      <label class="field"><span>{% translate "Password" %}</span>{{ form.password }}</label>
-      <button type="submit" class="btn">{% translate "Sign in" %}</button>
-    </form>
-  </details>
+  <form class="form" method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% for e in form.non_field_errors %}<div class="field-error" role="alert">{{ e }}</div>{% endfor %}
+    {% include "gear/_item_field.html" with field=form.username %}
+    {% include "gear/_item_field.html" with field=form.password %}
+    <button type="submit" class="btn{% if not oidc_enabled %} btn-primary{% endif %}">{% translate "Sign in with a password" %}</button>
+  </form>
+  {% if registration_open %}<p>{% translate "New here?" %} <a href="{% url 'accounts:register' %}">{% translate "Create an account" %}</a></p>{% endif %}
+  <p>{% translate "Forgot your password? Ask the person who runs this Doger." %}</p>
 </section>
 {% endblock %}

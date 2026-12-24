@@ -113,7 +113,7 @@ def test_top_bar_shows_the_user_and_a_sign_out_button(client, provider):
 
 
 @pytest.mark.django_db
-def test_sign_in_page_offers_authentik_and_the_local_admin_form(client):
+def test_sign_in_page_offers_authentik_and_a_password(client):
     html = client.get("/auth/login/?next=/").content.decode()
 
     assert 'href="/auth/authentik/?next=/"' in html
@@ -121,13 +121,13 @@ def test_sign_in_page_offers_authentik_and_the_local_admin_form(client):
 
 
 @pytest.mark.django_db
-def test_without_authentik_settings_only_the_local_admin_form_is_shown(client, settings):
+def test_without_authentik_settings_only_the_password_form_is_shown(client, settings):
     settings.OIDC_ENABLED = False
 
     html = client.get("/auth/login/").content.decode()
 
     assert "/auth/authentik/" not in html
-    assert "<details open>" in html
+    assert 'name="password"' in html
     assert client.get("/auth/authentik/").url == "/auth/login/"
 
 
@@ -154,7 +154,7 @@ def test_wrong_password_is_refused(client, local_admin):
 
     assert response.status_code == 200
     assert "_auth_user_id" not in client.session
-    assert b"<details open>" in response.content
+    assert b"field-error" in response.content
 
 
 @pytest.mark.django_db

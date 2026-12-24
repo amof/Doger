@@ -24,7 +24,8 @@ def toggle_share(request, pk):
 
 
 def _shared(token):
-    return get_object_or_404(PackList.objects.select_related("owner"), share_token=token)
+    """What the link shows, while its User is not disabled."""
+    return get_object_or_404(PackList.objects.select_related("owner"), share_token=token, owner__is_active=True)
 
 
 def _visitor_units(request):
@@ -89,7 +90,7 @@ def toggle_trek_share(request, pk):
 
 
 def _shared_trek(token):
-    return get_object_or_404(Trek.objects.select_related("owner"), share_token=token)
+    return get_object_or_404(Trek.objects.select_related("owner"), share_token=token, owner__is_active=True)
 
 
 @login_not_required

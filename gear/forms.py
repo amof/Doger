@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from doger import units as u
 from .images import delete_photo, process_upload, tmp_image_name
 from .models import GearItem, Label, category_key, normalise_label
+from .storage import check_room
 
 
 class GearItemForm(forms.ModelForm):
@@ -93,7 +94,11 @@ class GearItemForm(forms.ModelForm):
 
     def clean_new_image(self):
         uploaded = self.cleaned_data.get("new_image")
-        return process_upload(uploaded) if uploaded else None
+        if not uploaded:
+            return None
+        photo = process_upload(uploaded)
+        check_room(self.owner, photo.size, replacing=self.instance.image.name if self.instance.pk else "")
+        return photo
 
     def clean_labels_text(self):
         names = [normalise_label(part) for part in self.cleaned_data["labels_text"].split(",")]

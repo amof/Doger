@@ -1,4 +1,4 @@
-"""Slow down password guessing: the local admin's password is the only one Doger keeps.
+"""Slow down the guessing of Local Users' passwords.
 
 After LIMIT wrong passwords for one username within WINDOW, that username cannot sign in with a password
 until the window has passed, counted from the first wrong one. Counts live in the cache, so each gunicorn
@@ -13,6 +13,8 @@ from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.cache import cache
 from django.utils.translation import gettext_lazy as _
+
+from . import usernames
 
 LIMIT = 5
 WINDOW = 15 * 60
@@ -41,12 +43,17 @@ def succeeded(username):
 
 
 class ThrottledMixin:
-    """For an AuthenticationForm: refuse a locked username, count wrong passwords, forget them on success."""
+    """For an AuthenticationForm: refuse a locked username, count wrong passwords, forget them on success.
+
+    The username may be typed with other capitals than its User has.
+    """
 
     def clean(self):
         username = self.cleaned_data.get("username") or ""
         if username and locked(username):
             raise forms.ValidationError(MESSAGE, code="throttled")
+        if username:
+            self.cleaned_data["username"] = usernames.stored(username)
         try:
             cleaned = super().clean()
         except forms.ValidationError as error:

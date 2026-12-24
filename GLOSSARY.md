@@ -10,9 +10,17 @@ A self-hosted inventory of a hiker's trekking gear: what they own, what they pac
 A person who signs in to Doger; each User owns their own Gear, Pack Lists and Treks, private to them.
 _Avoid_: Account, member
 
+**Local User**:
+A User who signs in with a username and a password kept by Doger, rather than through authentik.
+_Avoid_: Password user, internal user
+
 **Local Admin**:
-The User created on the setup page who signs in with a password instead of authentik, so the installation stays reachable when authentik is not.
+The Local User created on the setup page, who also manages the installation and keeps it reachable when authentik is not.
 _Avoid_: Superuser, root, break-glass account
+
+**Invitation**:
+A link the Local Admin makes and sends to someone so they can become a Local User; it works once, expires, and can be revoked.
+_Avoid_: Sign-up link, Share Link (which shows a list and lets nobody in)
 
 **Profile**:
 A User's own page, showing statistics about their Gear Items and Treks and how Doger shows them weights, prices and texts.

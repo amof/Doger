@@ -133,7 +133,7 @@ def test_a_shared_page_speaks_its_visitors_language(client, hiker):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_every_page_renders(signed_in, hiker, make_item, language):
+def test_every_page_renders(signed_in, hiker, other, make_item, language):
     hiker.language = language
     hiker.save()
     tent = make_item("X-Mid 1", weight_grams=1240, price=Decimal("260"))
@@ -164,6 +164,12 @@ def test_every_page_renders(signed_in, hiker, make_item, language):
         response = signed_in.get(url)
         assert response.status_code == 200, url
         assert f'<html lang="{language}">' in response.content.decode(), url
+    hiker.set_password("a long enough password")  # a Local User, and the Local Admin
+    hiker.is_superuser = True
+    hiker.save()
+    signed_in.force_login(hiker)
+    for url in ("/auth/me/", "/auth/me/password/", "/auth/users/", f"/auth/users/{other.pk}/delete/"):
+        assert signed_in.get(url).status_code == 200, url
     for url in (f"/gear/{tent.pk}/sheet/?from=list-{pack_list.pk}", f"/gear/{tent.pk}/sheet/?from=trek-{ahead.pk}",
                 f"/lists/{pack_list.pk}/entries/new/"):  # parts of a page
         assert signed_in.get(url).status_code == 200, url

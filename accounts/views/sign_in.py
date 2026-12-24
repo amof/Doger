@@ -1,3 +1,5 @@
+"""Signing in and out: with a password, or through authentik, which the Profile can also link."""
+
 import logging
 
 from authlib.integrations.base_client import OAuthError
@@ -5,7 +7,6 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_not_required
-from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -13,16 +14,14 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 from requests import RequestException
 
-
-from . import archive, oidc
-from .forms import ImportForm, PreferencesForm
-from .middleware import use_language_of
-from .statistics import profile_statistics
-from .throttle import SignInForm
+from .. import oidc
+from ..throttle import SignInForm
 
 logger = logging.getLogger(__name__)
 
 NEXT_KEY = "doger_next"
+# While a Local User links authentik from their Profile: their primary key.
+LINK_KEY = "doger_link_authentik_to"
 
 
 def _safe_next(request, url):
@@ -31,16 +30,22 @@ def _safe_next(request, url):
     return reverse("gear:home")
 
 
-def _failed(request, reason):
+def _failed(request, reason, linking=None):
+    if linking is not None and request.user.is_authenticated:
+        messages.error(request, _("authentik was not linked. %(reason)s") % {"reason": reason})
+        return redirect("accounts:profile")
     return render(request, "accounts/sign_in_failed.html", {"reason": reason}, status=400)
 
 
 @login_not_required
 def sign_in(request):
-    """The sign-in page: authentik for everyone, a password form for the local admin."""
+    """The sign-in page: authentik when it is set up, and a password for Local Users."""
     if request.user.is_authenticated:
         return redirect(_safe_next(request, request.GET.get("next")))
     form = SignInForm(request, data=request.POST or None)
+    if settings.OIDC_ENABLED:
+        # Most press its button: on phones the keyboard would open over it.
+        form.fields["username"].widget.attrs.pop("autofocus", None)
     if request.method == "POST" and form.is_valid():
         login(request, form.get_user())
         return redirect(_safe_next(request, request.POST.get("next")))
@@ -48,7 +53,7 @@ def sign_in(request):
         "form": form,
         "next": _safe_next(request, request.GET.get("next") or request.POST.get("next")),
         "oidc_enabled": settings.OIDC_ENABLED,
-        "show_password_form": request.method == "POST" or not settings.OIDC_ENABLED,
+        "registration_open": request.instance.registration_open,
     })
 
 
@@ -59,6 +64,23 @@ def oidc_start(request):
     if not settings.OIDC_ENABLED:
         return redirect("accounts:login")
     request.session[NEXT_KEY] = _safe_next(request, request.GET.get("next"))
+    request.session.pop(LINK_KEY, None)  # of a link that was given up: this is a sign-in
+    return _go_to_authentik(request)
+
+
+@require_GET
+def link_authentik(request):
+    """A Local User links authentik. A plain link on the Profile, not a form: the Content-Security-Policy keeps
+    the browser from following a form to another site.
+    """
+    if (not settings.OIDC_ENABLED or not request.user.has_password or request.user.oidc_subject
+            or request.headers.get("Sec-Fetch-Site") == "cross-site"):
+        return redirect("accounts:profile")
+    request.session[LINK_KEY] = request.user.pk
+    return _go_to_authentik(request)
+
+
+def _go_to_authentik(request):
     redirect_uri = settings.BASE_URL + reverse("accounts:callback")
     try:
         return oidc.client().authorize_redirect(request, redirect_uri)
@@ -74,21 +96,24 @@ def oidc_start(request):
 @login_not_required
 @require_GET
 def callback(request):
-    """authentik sends the browser back here after sign-in."""
+    """authentik sends the browser back here, after a sign-in or to link it to a Local User."""
     if not settings.OIDC_ENABLED:
         return redirect("accounts:login")
+    linking = request.session.pop(LINK_KEY, None)
     if "error" in request.GET:
-        return _failed(request, request.GET.get("error_description") or request.GET["error"])
+        return _failed(request, request.GET.get("error_description") or request.GET["error"], linking)
     try:
         token = oidc.client().authorize_access_token(request)
         claims = token.get("userinfo") or {}
+        if linking is not None:
+            return _finish_linking(request, linking, claims)
         user = oidc.provision_user(claims)
     except (OAuthError, ValueError) as exc:
         logger.warning("Sign-in failed: %s", exc)
-        return _failed(request, _("The answer from authentik could not be verified."))
+        return _failed(request, _("The answer from authentik could not be verified."), linking)
     except RequestException:
         logger.exception("Could not reach the OIDC provider")
-        return _failed(request, _("authentik could not be reached. Try again in a moment."))
+        return _failed(request, _("authentik could not be reached. Try again in a moment."), linking)
 
     if not user.is_active:
         return render(request, "accounts/sign_in_failed.html",
@@ -98,6 +123,28 @@ def callback(request):
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     oidc.remember_sign_in(request, token)
     return redirect(_safe_next(request, next_url))
+
+
+def _finish_linking(request, user_pk, claims):
+    if request.user.pk != user_pk:  # signed out meanwhile
+        return redirect("accounts:login")
+    try:
+        oidc.link(request.user, claims)
+    except oidc.IdentityTaken:
+        messages.error(request, _(
+            "This authentik account already has its own account in Doger. Sign in with it, download its data if it "
+            "has any, delete that account from its Profile, then link authentik here again."))
+    else:
+        messages.success(request, _("You can now sign in through authentik too."))
+    return redirect("accounts:profile")
+
+
+@require_POST
+def unlink_authentik(request):
+    if request.user.has_password:  # else nothing would let them in any more
+        oidc.unlink(request.user)
+        messages.success(request, _("authentik is disconnected."))
+    return redirect("accounts:profile")
 
 
 # Where signed_out finds authentik's sign-out address, kept across logout() for that one page.
@@ -121,62 +168,3 @@ def sign_out(request):
 @require_GET
 def signed_out(request):
     return render(request, "accounts/signed_out.html", {"end_session": request.session.pop(END_SESSION_KEY, "")})
-
-
-def profile(request):
-    """Ticket 21: the User's Profile — their statistics and how Doger shows them weights, prices and texts."""
-    form = PreferencesForm(request.POST or None, instance=request.user)
-    if request.method == "POST" and form.is_valid():
-        use_language_of(request, form.save())  # the message below already speaks the new language
-        messages.success(request, _("Preferences saved."))
-        return redirect("accounts:profile")
-    return render(request, "accounts/profile.html", {
-        "form": form, "nav": "profile", "stats": profile_statistics(request.user), "import_form": ImportForm(),
-    })
-
-
-@require_GET
-def export_data(request):
-    """Everything the User has in Doger, in one file they can keep or import elsewhere."""
-    response = HttpResponse(archive.export(request.user), content_type="application/zip")
-    response["Content-Disposition"] = f'attachment; filename="{archive.filename()}"'
-    response["Cache-Control"] = "private, no-store"
-    return response
-
-
-@require_POST
-def import_data(request):
-    form = ImportForm(request.POST, request.FILES)
-    if not form.is_valid():
-        messages.error(request, _("Choose an archive file to import."))
-        return redirect("accounts:profile")
-    try:
-        result = archive.import_(request.user, form.cleaned_data["archive"])
-    except archive.ArchiveError as exc:
-        messages.error(request, _("Nothing was imported. %(reason)s") % {"reason": exc})
-    else:
-        messages.success(request, str(result))
-    return redirect("accounts:profile")
-
-
-@require_POST
-def delete_account(request):
-    """The User deletes their account and everything in it: Gear Items and photos, Pack Lists, Treks, Labels."""
-    user = request.user
-    if user.is_superuser:
-        messages.error(request, _("An admin account cannot be deleted here: another admin deletes it from the "
-                                  "admin pages."))
-    elif request.POST.get("username") != user.username:
-        messages.error(request, _("Type your username, %(username)s, to delete your account.")
-                       % {"username": user.username})
-    else:
-        logout(request)
-        user.delete()
-        return redirect("accounts:account_deleted")
-    return redirect("accounts:profile")
-
-
-@login_not_required
-@require_GET
-def account_deleted(request):
-    return render(request, "accounts/account_deleted.html")

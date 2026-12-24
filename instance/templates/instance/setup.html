@@ -21,7 +21,7 @@
     </div>
     <div class="card-pad" style="border-bottom:1px solid var(--border)">
       <p class="section-title">{% translate "Local admin" %}</p>
-      <p class="muted small" style="margin:0 0 10px">{% translate "This account signs in with a password, so you can always get in, even if authentik is down. Everyone else signs in with authentik." %}</p>
+      <p class="muted small" style="margin:0 0 10px">{% translate "This account signs in with a password, so you can always get in, even if authentik is down. Others join with an invitation from you, or through authentik." %}</p>
       <div class="fields">
         {% include "gear/_field.html" with field=form.username span=6 %}
         {% include "gear/_field.html" with field=form.password1 span=3 %}

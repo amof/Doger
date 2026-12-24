@@ -9,6 +9,7 @@ from django.db import transaction
 from django.urls import reverse
 from requests import RequestException
 
+from . import usernames
 from .models import User
 
 # Doger asks authentik again this long after a sign-in through it, however active the session since:
@@ -40,7 +41,7 @@ def client():
 def _unique_username(wanted):
     base = (wanted or "user").strip()[:140] or "user"
     candidate, n = base, 1
-    while User.objects.filter(username__iexact=candidate).exists():
+    while usernames.taken(candidate):
         n += 1
         candidate = f"{base}-{n}"
     return candidate
@@ -67,13 +68,39 @@ def provision_user(claims):
             oidc_subject=subject,
         )
         user.set_unusable_password()
+    _follow(user, claims)
+    return user
 
-    user.email = email
+
+def _follow(user, claims):
+    """Take the email and the names authentik has."""
+    user.email = claims.get("email") or ""
     user.first_name = (claims.get("given_name") or "")[:150]
     user.last_name = (claims.get("family_name") or "")[:150]
     user.display_name = (claims.get("name") or claims.get("preferred_username") or user.username)[:150]
     user.save()
-    return user
+
+
+class IdentityTaken(Exception):
+    """This identity in authentik already signs in as another User."""
+
+
+@transaction.atomic
+def link(user, claims):
+    """Let this Local User sign in with this identity of authentik too."""
+    issuer, subject = claims.get("iss", ""), claims.get("sub", "")
+    if not issuer or not subject:
+        raise ValueError("ID token has no issuer or subject")
+    if User.objects.filter(oidc_issuer=issuer, oidc_subject=subject).exclude(pk=user.pk).exists():
+        raise IdentityTaken
+    user.oidc_issuer, user.oidc_subject = issuer, subject
+    _follow(user, claims)
+
+
+def unlink(user):
+    """Only their password lets this User in from now on."""
+    user.oidc_issuer = user.oidc_subject = ""
+    user.save(update_fields=["oidc_issuer", "oidc_subject"])
 
 
 def remember_sign_in(request, token):
@@ -83,11 +110,13 @@ def remember_sign_in(request, token):
 
 
 def needs_recheck(request):
-    """Whether authentik must be asked again about this signed-in User (never for the local admin)."""
+    """Whether authentik must be asked again about this signed-in User: only when it let them in."""
     if not request.user.oidc_subject:
         return False
-    signed_in_at = request.session.get(SIGNED_IN_AT)  # missing in sessions older than this check
-    return signed_in_at is None or time.time() - signed_in_at > RECHECK_AFTER
+    signed_in_at = request.session.get(SIGNED_IN_AT)
+    if signed_in_at is None:  # signed in with a password, or a session older than this check
+        return not request.user.has_password
+    return time.time() - signed_in_at > RECHECK_AFTER
 
 
 def end_session_url(id_token):

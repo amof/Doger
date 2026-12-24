@@ -81,7 +81,7 @@ def tmp_image_name(user, token):
     return f"{TMP_DIR}/{user.pk}/{token}.webp"
 
 
-def _listdir(folder):
+def list_folder(folder):
     try:
         return default_storage.listdir(folder)
     except FileNotFoundError:
@@ -93,9 +93,9 @@ def forget_old_tmp_images(max_age=TMP_MAX_AGE):
 
     The folders stay: removing one could race with its User fetching an image into it.
     """
-    for user_folder in _listdir(TMP_DIR)[0]:
+    for user_folder in list_folder(TMP_DIR)[0]:
         folder = f"{TMP_DIR}/{user_folder}"
-        for name in _listdir(folder)[1]:
+        for name in list_folder(folder)[1]:
             path = f"{folder}/{name}"
             try:
                 if time.time() - default_storage.get_modified_time(path).timestamp() > max_age:
@@ -107,7 +107,7 @@ def forget_old_tmp_images(max_age=TMP_MAX_AGE):
 def forget_tmp_images_of(user_pk):
     """Delete all the fetched images of a User, and their folder."""
     folder = f"{TMP_DIR}/{user_pk}"
-    for name in _listdir(folder)[1]:
+    for name in list_folder(folder)[1]:
         default_storage.delete(f"{folder}/{name}")
     with contextlib.suppress(OSError):  # a file arrived meanwhile: the next clean-up removes it
         default_storage.delete(folder)

@@ -64,4 +64,5 @@ The Categories Doger starts with (Shelter, Kitchen…) are texts like any other,
 | Share Link | lien de partage | enlace para compartir | Freigabelink | link di condivisione | deellink | link de partilha |
 | Archive | archive | archivo | Archiv | archivio | archief | arquivo |
 | Profile | profil | perfil | Profil | profilo | profiel | perfil |
+| Invitation | invitation | invitación | Einladung | invito | uitnodiging | convite |
 | You | vous | tú | du | tu | je | formal, without “você” |

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate trimmed with name=someone %}Delete {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<header class="short-head">
+  <a href="{% url 'accounts:users' %}" class="back-link">← {% translate "Users" %}</a>
+  <h1>{% blocktranslate trimmed with name=someone %}Delete {{ name }}?{% endblocktranslate %}</h1>
+</header>
+<form class="card short-card form" method="post">
+  {% csrf_token %}
+  <div class="short-fields">
+    <p>{% translate "This deletes everything they have in Doger, for good: gear and photos, Pack Lists, Treks and Share Links. To only keep them out, disable them instead." %}</p>
+    <div class="field{% if wrong %} has-error{% endif %}">
+      <label for="delete-username">{% blocktranslate trimmed with username=someone.username %}Type their username, <b>{{ username }}</b>, to confirm.{% endblocktranslate %}</label>
+      <input type="text" id="delete-username" name="username" autocomplete="off" autocapitalize="none" required>
+      {% if wrong %}<small class="field-error">{% translate "This is not their username." %}</small>{% endif %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'accounts:users' %}">{% translate "Cancel" %}</a>
+    <button type="submit" class="btn" style="color:var(--danger);border-color:var(--danger)">{% translate "Delete" %}</button>
+  </div>
+</form>
+{% endblock %}

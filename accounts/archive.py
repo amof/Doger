@@ -31,6 +31,7 @@ from django.utils.translation import ngettext
 
 from doger import version
 from gear.images import process_upload
+from gear.storage import StorageFull, check_room, used as storage_used
 from gear.models import GearItem, Label, category_key, fallback_category_name, folded, normalise_label
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
 from packing.outings import same_contents
@@ -276,10 +277,16 @@ def _save_photos(user, zf, data, photos):
     """Store the photos of the Gear Items the import will likely add; _import uses those it adds."""
     field = GearItem.image.field
     existing = _by_name(user.gear_items.order_by("name"), lambda i: _gear_key(i.name, i.brand))
+    taken = storage_used(user)
     for position, (row, name, brand, what) in enumerate(_gear_rows(data)):
         if name and _gear_key(name, brand) in existing:
             continue
         if image := _image(zf, row.get("image"), what):
+            try:
+                check_room(user, image.size, now=taken)
+            except StorageFull as exc:
+                raise ArchiveError(" ".join(exc.messages)) from exc
+            taken += image.size
             path = field.generate_filename(GearItem(owner=user), image.name)
             photos[position] = field.storage.save(path, image, max_length=field.max_length)
 

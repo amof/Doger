@@ -55,8 +55,7 @@ SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
 DATA_DIR = Path(env("DATA_DIR", "/data"))
 BACKUP_KEEP = int(env("BACKUP_KEEP", "7"))
 
-# Sign-in through authentik. Optional: without it only the
-# local admin created on the setup page can sign in.
+# Sign-in through authentik. Optional: Local Users sign in with a password.
 OIDC_DISCOVERY_URL = env("OIDC_DISCOVERY_URL")
 OIDC_CLIENT_ID = env("OIDC_CLIENT_ID")
 OIDC_CLIENT_SECRET = env("OIDC_CLIENT_SECRET")
@@ -182,7 +181,7 @@ DATABASES = {
     }
 }
 
-# Only the local admin has a password.
+# For the passwords of Local Users.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
