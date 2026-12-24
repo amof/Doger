@@ -284,6 +284,17 @@ def test_details_with_an_error_open_again(signed_in, make_trek, day):
     assert response.status_code == 200 and '<dialog id="edit-dialog" aria-labelledby="ed-title" data-open-now>' in response.content.decode()
 
 
+def test_dates_that_are_refused_do_not_change_the_page(signed_in, summer, make_trek, day):
+    # The form had put them in the Trek already: it looked as if it had left, with an editor in place of the checklist.
+    trek = make_trek("Queyras", start=5, source=summer)
+
+    context = signed_in.post(f"/treks/{trek.pk}/", {"name": "Écrins", "start_date": day(-5), "end_date": day(-9)}).context
+
+    assert context["mode"] == "pack"
+    assert (context["trek"].name, context["trek"].start_date) == ("Queyras", day(5))
+    assert context["form"]["name"].value() == "Écrins" and "end_date" in context["form"].errors  # to correct them
+
+
 def test_deleting_a_trek_goes_back_to_its_list(signed_in, summer, hiker, plan):
     plan()
 

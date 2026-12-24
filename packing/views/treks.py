@@ -103,6 +103,8 @@ def trek_detail(request, pk):
             contents.follow(form.save())  # new dates may have it ahead again
         messages.success(request, _("Saved."))
         return redirect("packing:trek", pk=pk)
+    if request.method == "POST":
+        trek.refresh_from_db()  # the form has put what it refused in it, dates too: the page is about the Trek as it is
     done_form = None if trek.is_done else MarkDoneForm(
         trek=trek, initial={"end_date": trek.end_date, "distance_km": trek.distance_km})
     return _trek_page(request, trek, form=form, done_form=done_form, open_done="done" in request.GET)
