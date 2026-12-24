@@ -255,7 +255,7 @@ def test_photos_of_gear_items_left_as_they_were_are_not_kept(hiker, media, make_
     result = archive.import_(hiker, as_file(zip_with(data, photos)))
 
     assert (result.gear_items, result.kept) == (2, 1)
-    on_disk = sorted(str(p.relative_to(media)) for p in media.rglob("*") if p.is_file())
+    on_disk = sorted(p.relative_to(media).as_posix() for p in media.rglob("*") if p.is_file())
     assert on_disk == sorted(hiker.gear_items.get(name=name).image.name for name in ("Quilt", "quilt"))
 
 

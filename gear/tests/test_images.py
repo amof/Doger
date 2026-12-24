@@ -64,7 +64,7 @@ def test_replacing_a_photo_deletes_the_old_file(signed_in, hiker, media):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
     old = Path(item.image.path)
-    signed_in.get(f"/gear/{item.pk}/image/thumb/")
+    signed_in.get(f"/gear/{item.pk}/image/thumb/").close()
 
     post(signed_in, hiker, item=item, new_image=png(color=(200, 10, 10, 255)))
 
@@ -77,7 +77,7 @@ def test_removing_a_photo_deletes_the_file(signed_in, hiker, media):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
 
-    signed_in.get(f"/gear/{item.pk}/image/thumb/")
+    signed_in.get(f"/gear/{item.pk}/image/thumb/").close()
 
     post(signed_in, hiker, item=item, remove_image="on")
 
@@ -100,7 +100,7 @@ def test_editing_other_fields_keeps_the_photo(signed_in, hiker):
 def test_deleting_the_gear_item_deletes_its_photo(signed_in, hiker, media, django_capture_on_commit_callbacks):
     post(signed_in, hiker, new_image=png())
     item = hiker.gear_items.get()
-    signed_in.get(f"/gear/{item.pk}/image/thumb/")
+    signed_in.get(f"/gear/{item.pk}/image/thumb/").close()
 
     with django_capture_on_commit_callbacks(execute=True):
         signed_in.post(f"/gear/{item.pk}/delete/")
