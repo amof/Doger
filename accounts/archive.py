@@ -15,8 +15,8 @@ photos go through the same checks as an upload. Share Links are not carried over
 """
 
 import datetime
-import io
 import json
+import tempfile
 import zipfile
 import zlib
 from dataclasses import dataclass
@@ -33,7 +33,7 @@ from doger import version
 from doger.names import folded
 from gear.categories import Categories
 from gear.images import process_upload
-from gear.storage import StorageFull, check_room, used as storage_used
+from gear.storage import StorageFull, check_room, limit as storage_limit, used as storage_used
 from gear.models import GearItem, Label, fallback_category_name, normalise_label
 from packing.contents import fill, same_contents
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
@@ -42,6 +42,12 @@ FORMAT = "doger-archive"
 VERSION = 1
 DATA = "doger.json"
 MAX_DATA_BYTES = 20_000_000
+
+
+def max_bytes(user):
+    """How large an archive this User may import: all the photos they may have, and the data. None: no limit."""
+    photos = storage_limit(user)
+    return None if photos is None else photos + MAX_DATA_BYTES
 
 
 class ArchiveError(Exception):
@@ -62,7 +68,21 @@ def _entry(e, trek):
 
 
 def export(user):
-    """The ZIP file's bytes, with everything the User has in Doger."""
+    """A ZIP file with everything the User has in Doger, open at its start; it is deleted when closed.
+
+    On disk, not in memory: photos make it hundreds of megabytes, for a server that may have one or two gigabytes.
+    """
+    out = tempfile.TemporaryFile()  # noqa: SIM115 - whoever sends it closes it
+    try:
+        _write(user, out)
+        out.seek(0)
+    except BaseException:
+        out.close()
+        raise
+    return out
+
+
+def _write(user, out):
     items = list(user.gear_items.select_related("category").prefetch_related("labels").order_by("pk"))
     data = {
         "format": FORMAT, "version": VERSION, "exported_at": timezone.now().isoformat(),
@@ -85,7 +105,6 @@ def export(user):
             for t in user.treks.select_related("source_pack_list").prefetch_related("entries").order_by("pk")
         ],
     }
-    out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
         for item in items:
             image = None
@@ -107,7 +126,6 @@ def export(user):
                 "created_at": _iso(item.created_at), "replaces": item.replaces_id,
             })
         zf.writestr(DATA, json.dumps(data, ensure_ascii=False, indent=1))
-    return out.getvalue()
 
 
 def filename(today=None):

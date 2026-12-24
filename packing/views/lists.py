@@ -24,7 +24,7 @@ from .. import contents, undo
 from ..forms import PackListForm, PlanTrekForm
 from ..models import PackList, Trek, TrekEntry
 from ..places import entries_url
-from ..statistics import hints, suggestion_count
+from ..statistics import look_over
 from ..weights import group_by_category, summarize, target_gap
 
 
@@ -66,9 +66,9 @@ def _editor_context(request, container, kind="list"):
     entries = list(container.entries.select_related("gear_item__category"))
     summary = summarize(entries)
     user = request.user
-    found = hints(container, entries) if kind == "list" else {}
+    hints, suggestions = look_over(container, entries) if kind == "list" else ({}, 0)
     for e in entries:
-        e.hint = found.get(e.pk)
+        e.hint = hints.get(e.pk)
     return {
         "nav": "lists",
         "kind": kind,
@@ -81,6 +81,7 @@ def _editor_context(request, container, kind="list"):
         "target": target_gap(summary.base, container.target_base_weight_grams) if kind == "list" else None,
         "units": user.units,
         "entry_count": len(entries),
+        "suggestions": suggestions,
     }
 
 
@@ -104,7 +105,6 @@ def _render_editor(request, container, kind="list", part=None, entry=None):
     if kind == "list":
         context["form"] = PackListForm(instance=container, units=request.user.units)
         context.update(plan_form=plan_form(), treks_button=treks_button(container))
-        context["suggestions"] = suggestion_count(container)
     return render(request, template, context)
 
 
@@ -124,7 +124,6 @@ def pack_list_edit(request, pk, planning=None):
     context = _editor_context(request, pack_list)
     context["form"] = PackListForm(instance=pack_list, units=request.user.units) if planning else form
     context.update(plan_form=planning or plan_form(), open_plan=planning is not None or "plan" in request.GET, treks_button=treks_button(pack_list))
-    context["suggestions"] = suggestion_count(pack_list)
     context["can_compare"] = request.user.pack_lists.exclude(pk=pack_list.pk).exists()
     return render(request, "packing/edit.html", context)
 

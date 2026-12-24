@@ -175,15 +175,40 @@ def test_the_checklist_saves_packed_state_and_shows_progress(signed_in, hiker, p
     trek = hiker.treks.get()
     tent = trek.entries.get(gear_item__name="X-Mid 1")
 
-    html = signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", **HX).content.decode()
+    html = signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", {"packed": "on"}, **HX).content.decode()
 
     tent.refresh_from_db()
     assert tent.packed
-    assert '<div id="checklist" class="checklist">' in html
     assert 'id="checklist-progress" hx-swap-oob="true"' in html and "1 of 4 packed" in html
-    signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", **HX)
+    assert f'id="checklist-cat-{tent.gear_item.category_id}" hx-swap-oob="true">1/1<' in html
+    signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", **HX)  # as a browser sends a box that is not ticked
     tent.refresh_from_db()
     assert not tent.packed
+
+
+def test_a_tick_leaves_the_other_boxes_of_the_checklist_alone(signed_in, hiker, plan):
+    """Each answer had every row, as saved by then: it took back a tick made meanwhile, and lost its answer."""
+    plan()
+    trek = hiker.treks.get()
+    tent = trek.entries.get(gear_item__name="X-Mid 1")
+
+    html = signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", {"packed": "on"}, **HX).content.decode()
+
+    assert "<input" not in html and 'id="checklist"' not in html
+
+
+def test_a_tick_says_what_it_wants_so_sent_twice_it_stays(signed_in, hiker, plan):
+    plan()
+    trek = hiker.treks.get()
+    tent = trek.entries.get(gear_item__name="X-Mid 1")
+    page = signed_in.get(f"/treks/{trek.pk}/").content.decode()
+
+    assert 'type="checkbox" name="packed"' in page
+    for _ in range(2):
+        signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", {"packed": "on"}, **HX)
+
+    tent.refresh_from_db()
+    assert tent.packed
 
 
 def test_a_planned_trek_has_the_checklist_beside_the_weights(signed_in, hiker, summer, plan):
@@ -257,6 +282,17 @@ def test_details_with_an_error_open_again(signed_in, make_trek, day):
     response = signed_in.post(f"/treks/{trek.pk}/", {"name": "", "start_date": day(10), "end_date": day(12)})
 
     assert response.status_code == 200 and '<dialog id="edit-dialog" aria-labelledby="ed-title" data-open-now>' in response.content.decode()
+
+
+def test_dates_that_are_refused_do_not_change_the_page(signed_in, summer, make_trek, day):
+    # The form had put them in the Trek already: it looked as if it had left, with an editor in place of the checklist.
+    trek = make_trek("Queyras", start=5, source=summer)
+
+    context = signed_in.post(f"/treks/{trek.pk}/", {"name": "Écrins", "start_date": day(-5), "end_date": day(-9)}).context
+
+    assert context["mode"] == "pack"
+    assert (context["trek"].name, context["trek"].start_date) == ("Queyras", day(5))
+    assert context["form"]["name"].value() == "Écrins" and "end_date" in context["form"].errors  # to correct them
 
 
 def test_deleting_a_trek_goes_back_to_its_list(signed_in, summer, hiker, plan):

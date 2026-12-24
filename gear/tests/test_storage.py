@@ -95,7 +95,8 @@ def test_fetch_details_leaves_the_image_and_says_why(signed_in, media, monkeypat
 def test_an_archive_that_would_go_over_is_refused_whole(signed_in, hiker, other, media, allow):
     for name in ("One", "Two"):
         post(signed_in, hiker, new_image=png(), name=name)
-    upload = ContentFile(archive.export(hiker), name="doger.zip")
+    with archive.export(hiker) as f:
+        upload = ContentFile(f.read(), name="doger.zip")
     before = stored_files(media)
     allow(storage.used(hiker) * 3 // 4)  # room for one of the two
 

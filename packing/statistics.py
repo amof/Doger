@@ -195,19 +195,15 @@ class Hint:
     unused: object = None
 
 
-def hints(pack_list, entries):
-    """{entry id: Hint}, for the Entries of a Pack List with something to look at."""
-    found = {}
-    for s in _swaps(pack_list, entries, Problems()):
-        found.setdefault(s.entry.pk, Hint(swap=s))
-    for u in _unused(pack_list, entries):
-        found.setdefault(u.entry.pk, Hint()).unused = u
-    return found
-
-
-def suggestion_count(pack_list):
-    """The count on the editor's Statistics button, without the work the Treks take."""
-    entries = _entries(pack_list)
+def look_over(pack_list, entries):
+    """What the editor of a Pack List says of its Entries: {entry id: Hint} for those with something to look at, and
+    the count on its Statistics button."""
     problems = _problems(entries)
-    return len(_swaps(pack_list, entries, problems)) + problems.count
+    swaps = _swaps(pack_list, entries, problems)
+    hints = {}
+    for s in swaps:
+        hints.setdefault(s.entry.pk, Hint(swap=s))
+    for u in _unused(pack_list, entries):
+        hints.setdefault(u.entry.pk, Hint()).unused = u
+    return hints, len(swaps) + problems.count
 

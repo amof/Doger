@@ -57,14 +57,16 @@ def signed_in_hiker(client, hiker):
 
 
 def test_a_user_deletes_their_account_and_everything_in_it(signed_in_hiker, django_user_model, hiker, other,
-                                                            hikers_things, make_item, settings, tmp_path):
+                                                            hikers_things, make_item, settings, tmp_path,
+                                                            django_capture_on_commit_callbacks):
     from django.core.files.uploadedfile import SimpleUploadedFile
 
     settings.MEDIA_ROOT = tmp_path
     hikers_things.image.save("image.webp", SimpleUploadedFile("t.webp", b"RIFF....WEBP"))
     make_item("Their tent", owner=other)
 
-    response = signed_in_hiker.post("/auth/me/delete/", {"username": "hiker"}, follow=True)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = signed_in_hiker.post("/auth/me/delete/", {"username": "hiker"}, follow=True)
 
     assert response.redirect_chain[-1][0] == "/auth/me/deleted/"
     assert "Your account is deleted" in response.content.decode()

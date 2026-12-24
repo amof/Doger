@@ -39,6 +39,24 @@ def test_refuses_files_that_are_not_lighterpack_lists(bad):
         lp.parse(bad)
 
 
+HEADER = CSV.splitlines()[0].encode()
+
+
+@pytest.mark.parametrize("body", [
+    b"PK\x03\x04\x14\x00\x06\x00\r\x08abc\x00\rdef,\n1,2",  # a spreadsheet, not saved as CSV
+    HEADER + b"\nTent,Shelter," + b"x" * 200_000 + b",1,800,gram,,,,\n",  # a cell larger than Python's csv reads
+], ids=["xlsx", "huge cell"])
+def test_a_file_csv_cannot_read_gets_a_message_not_an_error_page(signed_in, body):
+    response = signed_in.post("/lists/import/", {"csv_file": SimpleUploadedFile("list.csv", body)})
+
+    assert response.status_code == 200 and "This is not a LighterPack CSV export" in response.content.decode()
+
+
+@pytest.mark.parametrize("end", ["\r", "\r\n"], ids=["old Mac", "Windows"])
+def test_reads_a_list_whatever_its_line_ends(end):
+    assert lp.parse(CSV.replace("\n", end).encode()) == lp.parse(CSV.encode())
+
+
 @pytest.mark.parametrize("link, csv", [
     ("https://lighterpack.com/r/q3k9vd", "https://lighterpack.com/csv/q3k9vd"),
     ("lighterpack.com/r/abc", None), ("https://evil.example/r/abc", None), ("http://10.0.0.1/csv/abc", None),

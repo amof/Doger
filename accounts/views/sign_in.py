@@ -104,6 +104,9 @@ def callback(request):
         return redirect("accounts:login")
     linking = request.GET.get("state", "").startswith(LINK_STATE)
     if "error" in request.GET:
+        if not oidc.expects_answer(request):
+            logger.warning("An error from authentik for no sign-in of this browser: %r", request.GET["error"])
+            return _failed(request, _("The answer from authentik could not be verified."), linking)
         return _failed(request, request.GET.get("error_description") or request.GET["error"], linking)
     try:
         token = oidc.client().authorize_access_token(request)

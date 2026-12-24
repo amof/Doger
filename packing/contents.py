@@ -139,8 +139,13 @@ def gear_changed(item):
 
 
 def _follow_lists(**of):
-    for trek in Trek.objects.filter(status=Trek.Status.PLANNED, **of):
-        follow(trek)
+    listed = {}  # the Entries of each list, read once for all its Treks
+    for trek in Trek.objects.filter(status=Trek.Status.PLANNED, **of).prefetch_related("entries"):
+        if trek.follows_list:
+            pk = trek.source_pack_list_id
+            if pk not in listed:
+                listed[pk] = _listed(trek)
+            take(trek, listed[pk])
 
 
 def follow(trek):
@@ -176,9 +181,12 @@ def _pop(entries, wanted):
     return found
 
 
-def take(trek):
-    """Give a Trek the Contents of its Pack List as it is now, even if it left; what is ticked as packed stays so."""
-    left, listed = list(trek.entries.all()), _listed(trek)
+def take(trek, listed=None):
+    """Give a Trek the Contents of its Pack List as it is now, even if it left; what is ticked as packed stays so.
+
+    listed: the Entries of that list, for who has read them already.
+    """
+    left, listed = list(trek.entries.all()), _listed(trek) if listed is None else listed
     if _lines(left) == _lines(listed):
         return  # nothing to write, so no write lock to wait for
     unmatched, new, changed = [], [], []

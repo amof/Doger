@@ -128,6 +128,28 @@ def test_backup_first_forgets_old_fetched_images(data_dir, tmp_path_factory):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_photo_deleted_while_the_backup_runs_is_left_out(data_dir, monkeypatch):
+    # The whole backup failed for it.
+    photos = data_dir / "media" / "gear"
+    (photos / "a-first.jpg").write_bytes(b"first")
+    (photos / "z-last.jpg").write_bytes(b"last")
+    real_add = tarfile.TarFile.add
+
+    def add(tar, name, arcname=None, *args, **kwargs):
+        if str(arcname).endswith("a-first.jpg"):  # the folder was listed: the next one goes now
+            (photos / "x-mid.jpg").unlink()
+        return real_add(tar, name, arcname, *args, **kwargs)
+
+    monkeypatch.setattr(tarfile.TarFile, "add", add)
+
+    call_command("backup")
+
+    with tarfile.open(backups(data_dir)[0]) as tar:
+        assert tar.getnames() == ["db.sqlite3", "media", "media/gear", "media/gear/a-first.jpg", "media/gear/z-last.jpg"]
+        assert tar.extractfile("media/gear/z-last.jpg").read() == b"last"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_failed_backup_leaves_no_partial_file(data_dir, monkeypatch):
     real_add = tarfile.TarFile.add
 

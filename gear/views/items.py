@@ -7,7 +7,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_safe
 
 from packing.places import lighter_than, lists_for, place_of, treks_of
-from packing.usage import usage_by_gear_item, was_on_a_done_trek
+from packing.usage import usage_of, was_on_a_done_trek
 
 from ..forms import GearItemForm
 from ..images import open_card, open_thumbnail
@@ -76,7 +76,7 @@ def _edit(request, item, title):
 def _read(request, pk):
     item = get_object_or_404(GearItem.objects.select_related("category", "replaces__category").prefetch_related("labels"),
                              pk=pk, owner=request.user)
-    item.usage = usage_by_gear_item(request.user).get(item.pk)
+    item.usage = usage_of(item)
     lists = lists_for(item)
     return item, {"nav": "gear", "item": item, "units": request.user.units, "currency": request.user.currency,
                   "lists": lists, "listed": any(x.entries for x in lists), "outings": treks_of(item),

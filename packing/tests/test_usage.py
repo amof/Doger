@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from gear.models import GearItem
-from packing.usage import usage_by_gear_item
+from packing.usage import usage_by_gear_item, usage_of
 from packing.models import Trek
 
 pytestmark = pytest.mark.django_db
@@ -34,6 +34,7 @@ def test_usage_counts_done_treks_nights_and_km(hiker, gear):
     u = usage_by_gear_item(hiker)[gear["tent"].pk]
 
     assert (u.treks, u.nights, u.km) == (2, 5, Decimal("48"))
+    assert usage_of(gear["tent"]) == u and usage_of(gear["spare"]) is None
 
 
 def test_several_entries_in_one_trek_count_once(hiker, gear):

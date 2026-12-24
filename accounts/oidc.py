@@ -15,6 +15,9 @@ from .models import User
 # Doger asks authentik again this long after a sign-in through it, however active the session since:
 # someone disabled or removed in authentik loses access to Doger within that time.
 RECHECK_AFTER = 12 * 3600
+# Seconds to wait for authentik. Without a limit each request to one that hangs would keep its server thread, and
+# there are only a few of them (Dockerfile): nobody could use Doger, with a password either.
+TIMEOUT = 10
 # Session keys: when the User last signed in through authentik, and the ID token it gave (to sign out there).
 SIGNED_IN_AT = "doger_authentik_signed_in_at"
 ID_TOKEN = "doger_authentik_id_token"
@@ -33,9 +36,14 @@ def client():
             client_secret=settings.OIDC_CLIENT_SECRET,
             server_metadata_url=settings.OIDC_DISCOVERY_URL,
             issuer=settings.OIDC_ISSUER or None,
-            client_kwargs={"scope": settings.OIDC_SCOPES, "code_challenge_method": "S256"},
+            client_kwargs={"scope": settings.OIDC_SCOPES, "code_challenge_method": "S256", "default_timeout": TIMEOUT},
         )
     return _oauth.authentik
+
+
+def expects_answer(request):
+    """Whether this browser was sent to authentik with the state of this answer: anyone can write the others in a link."""
+    return client().framework.get_state_data(request.session, request.GET.get("state")) is not None
 
 
 def _unique_username(wanted):

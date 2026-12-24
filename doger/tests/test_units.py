@@ -67,6 +67,24 @@ def test_imperial_users_type_weights_in_ounces(signed_in, hiker):
     assert form.unit_label == "oz"
 
 
+@pytest.mark.parametrize("grams", [1, 10, 1000])
+def test_saving_a_gear_item_keeps_its_weight_when_only_something_else_changed(signed_in, hiker, make_item, grams):
+    """Shown to a tenth of an ounce, the weight came back as another number of grams: 1 g as 0 g."""
+    hiker.units = "imperial"
+    hiker.save()
+    item = make_item(weight_grams=grams)
+    shown = signed_in.get(f"/gear/{item.pk}/edit/").context["form"].initial["weight"]
+    data = {"name": item.name, "category": item.category_id, "quantity_owned": 1, "weight": shown}
+
+    signed_in.post(f"/gear/{item.pk}/edit/", {**data, "notes": "Seam-sealed"})
+    item.refresh_from_db()
+    assert (item.notes, item.weight_grams) == ("Seam-sealed", grams)
+
+    signed_in.post(f"/gear/{item.pk}/edit/", {**data, "weight": "2.0"})
+    item.refresh_from_db()
+    assert item.weight_grams == 57
+
+
 def test_metric_weights_are_rounded_to_whole_grams(signed_in, hiker):
     signed_in.post("/gear/new/", {
         "name": "X", "category": hiker.categories.first().pk, "weight": "12.5", "quantity_owned": 1,

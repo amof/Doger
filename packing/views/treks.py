@@ -2,6 +2,7 @@
 
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import OuterRef, Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -103,18 +104,21 @@ def trek_detail(request, pk):
             contents.follow(form.save())  # new dates may have it ahead again
         messages.success(request, _("Saved."))
         return redirect("packing:trek", pk=pk)
+    if request.method == "POST":
+        trek.refresh_from_db()  # the form has put what it refused in it, dates too: the page is about the Trek as it is
     done_form = None if trek.is_done else MarkDoneForm(
         trek=trek, initial={"end_date": trek.end_date, "distance_km": trek.distance_km})
     return _trek_page(request, trek, form=form, done_form=done_form, open_done="done" in request.GET)
 
 
 @require_POST
-def toggle_packed(request, pk, entry_pk):
+def set_packed(request, pk, entry_pk):
+    """What the box says now, not the opposite of what was saved: the User may have ticked it more than once meanwhile."""
     trek = get_object_or_404(Trek, pk=pk, owner=request.user, status=Trek.Status.PLANNED)
     entry = get_object_or_404(trek.entries, pk=entry_pk)
-    entry.packed = not entry.packed
+    entry.packed = "packed" in request.POST
     entry.save(update_fields=["packed"])
-    return render(request, "packing/_checklist.html", {**_checklist_context(request, trek), "oob": True})
+    return render(request, "packing/_checklist_ticked.html", _checklist_context(request, trek))
 
 
 @require_POST
@@ -164,9 +168,8 @@ def mark_done(trek, data, wishlist):
     for entry in trek.entries.filter(gear_item__in=[item for item in wishlist if item not in bought]):
         contents.remove(entry)
     # Freeze weights: later edits to Gear Items do not change a Done Trek.
-    for entry in trek.entries.select_related("gear_item"):
-        entry.frozen_weight_grams = entry.gear_item.weight_grams
-        entry.save(update_fields=["frozen_weight_grams"])
+    trek.entries.update(frozen_weight_grams=Subquery(
+        GearItem.objects.filter(pk=OuterRef("gear_item")).values("weight_grams")))
 
 
 @require_POST

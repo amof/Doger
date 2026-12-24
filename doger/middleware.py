@@ -3,9 +3,9 @@ import logging
 from django.conf import settings
 from django.db import OperationalError
 from django.http import HttpResponse
-from django.urls import reverse
-from django.utils import translation
 from django.utils.translation import gettext as _
+
+from accounts import archive
 
 from .params import int_param
 
@@ -41,17 +41,25 @@ class RequestSizeLimitMiddleware:
 
     Django keeps a file upload in memory or in a temporary file whatever its size, and the forms check
     the size only afterwards; this stops an upload of gigabytes from filling the disk on the way.
+
+    It has to stand before CsrfViewMiddleware, which reads the body to find its token. Both do so just before the
+    view, when the User is known: an archive may be as large as their photos.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        limit = settings.ARCHIVE_MAX_BYTES if request.path == reverse("accounts:import_data") else settings.MAX_REQUEST_BYTES
-        length = int_param(request.META.get("CONTENT_LENGTH"))
-        if length is not None and length > limit:
-            # Before LocaleMiddleware, so the browser's language is not in use yet.
-            with translation.override(translation.get_language_from_request(request)):
-                text = _("This upload is too large: Doger accepts up to %(size)s MB here.") % {"size": limit // 1_000_000}
-            return HttpResponse(text, status=413, content_type="text/plain; charset=utf-8")
         return self.get_response(request)
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        length = int_param(request.META.get("CONTENT_LENGTH"))
+        if length is None or length <= settings.MAX_REQUEST_BYTES:
+            return None
+        limit = settings.MAX_REQUEST_BYTES
+        if request.resolver_match.view_name == "accounts:import_data":
+            limit = archive.max_bytes(request.user)
+        if limit is None or length <= limit:
+            return None
+        return HttpResponse(_("This upload is too large: Doger accepts up to %(size)s MB here.") % {"size": limit // 1_000_000},
+                            status=413, content_type="text/plain; charset=utf-8")

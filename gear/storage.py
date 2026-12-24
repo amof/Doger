@@ -31,8 +31,10 @@ def used(user):
 
 
 def limit(user):
-    """In bytes; None for the Local Admin, who has none."""
-    return None if user.is_local_admin else InstanceSettings.load().storage_limit_mb * MB
+    """In bytes; None for the Local Admin, who has none. That of any User for someone signed out."""
+    if user.is_authenticated and user.is_local_admin:
+        return None
+    return InstanceSettings.load().storage_limit_mb * MB
 
 
 def photo_size(name):

@@ -3,11 +3,11 @@
 from collections import Counter
 from dataclasses import dataclass, field
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, prefetch_related_objects
 from django.utils import timezone
 
 from .models import PackListEntry, TrekEntry
-from .outings import Outings, Step, changes
+from .outings import Outings, Step, changes, steps_of
 from .weights import summarize, target_gap
 
 PHOTOS = 5
@@ -56,6 +56,8 @@ class TrekPanel:
 
     def __post_init__(self):
         self.trek = self.step.trek
+        prefetch_related_objects([s.trek for s in (self.step, self.before) if s], Prefetch(
+            "entries", queryset=TrekEntry.objects.select_related("gear_item__category")))
         self.entries = list(self.trek.entries.all())
         self.photos, self.summary = _photos(self.entries), summarize(self.entries)
 
@@ -74,16 +76,16 @@ class TrekPanel:
 
 @dataclass
 class Overview:
-    """Everything a User planned, packed and walked; two queries for the lists and two for the Treks, however many."""
+    """Everything a User planned, packed and walked; two queries for the lists and two for the Treks, however many.
+
+    The Entries of a Trek are read only for the one shown (TrekPanel)."""
 
     user: object
     lists: list = field(init=False)  # ListLines
     outings: Outings = field(init=False)  # every Trek
 
     def __post_init__(self):
-        entries = Prefetch("entries", queryset=TrekEntry.objects.select_related("gear_item__category"))
-        treks = self.user.treks.select_related("source_pack_list").prefetch_related(entries)
-        self.outings = Outings([Step.of(t) for t in treks])
+        self.outings = Outings(steps_of(self.user))
         of_list = {}
         for s in self.outings.steps:
             of_list.setdefault(s.trek.source_pack_list_id, []).append(s)
@@ -127,6 +129,7 @@ class Overview:
 
     def having(self, gear_item=None, year=None):
         """The Treks a Gear Item went on, or those of a year."""
-        return Outings([s for s in self.outings.steps
-                        if (gear_item is None or any(e.gear_item_id == gear_item.pk for e in s.trek.entries.all()))
+        went = None if gear_item is None else set(TrekEntry.objects.filter(gear_item=gear_item)
+                                                  .values_list("trek_id", flat=True))
+        return Outings([s for s in self.outings.steps if (went is None or s.trek.pk in went)
                         and (year is None or s.trek.start_date.year == year)])

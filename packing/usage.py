@@ -23,18 +23,23 @@ class Usage:
             self.km += km
 
 
-def _done_entries(user):
-
-    return (TrekEntry.objects.filter(trek__owner=user, trek__status=Trek.Status.DONE)
-            .values_list("gear_item_id", "trek_id", "trek__start_date", "trek__end_date", "trek__distance_km"))
+def _usage(**of):
+    usage = {}
+    for item_id, trek_id, start, end, km in (
+            TrekEntry.objects.filter(trek__status=Trek.Status.DONE, **of)
+            .values_list("gear_item_id", "trek_id", "trek__start_date", "trek__end_date", "trek__distance_km")):
+        usage.setdefault(item_id, Usage()).add(trek_id, (end - start).days, km)
+    return usage
 
 
 def usage_by_gear_item(user):
     """{gear item id: Usage}"""
-    usage = {}
-    for item_id, trek_id, start, end, km in _done_entries(user):
-        usage.setdefault(item_id, Usage()).add(trek_id, (end - start).days, km)
-    return usage
+    return _usage(trek__owner=user)
+
+
+def usage_of(item):
+    """That of one Gear Item, or None when it went on no Done Trek."""
+    return _usage(gear_item=item).get(item.pk)
 
 
 def was_on_a_done_trek(item):

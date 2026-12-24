@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_not_required
-from django.http import HttpResponse
+from django.http import FileResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
@@ -49,8 +49,8 @@ def change_password(request):
 @require_GET
 def export_data(request):
     """Everything the User has in Doger, in one file they can keep or import elsewhere."""
-    response = HttpResponse(archive.export(request.user), content_type="application/zip")
-    response["Content-Disposition"] = f'attachment; filename="{archive.filename()}"'
+    response = FileResponse(archive.export(request.user), as_attachment=True, filename=archive.filename(),
+                            content_type="application/zip")
     response["Cache-Control"] = "private, no-store"
     return response
 

@@ -34,6 +34,17 @@ def snapshot_sqlite(source, dest_path):
         dest.close()
 
 
+def add_folder(tar, path, arcname):
+    """tar.add(), for a folder in use: a photo deleted since the folder was listed is left out."""
+    try:
+        tar.add(path, arcname=arcname, recursive=False)
+        inside = sorted(path.iterdir()) if path.is_dir() else []
+    except FileNotFoundError:
+        return
+    for child in inside:
+        add_folder(tar, child, f"{arcname}/{child.name}")
+
+
 class Command(BaseCommand):
     help = "Write the database (online SQLite backup) and stored images to <data>/backups/, keeping the newest N."
 
@@ -73,7 +84,7 @@ class Command(BaseCommand):
                     tar.add(snapshot, arcname="db.sqlite3")
                     media = Path(settings.MEDIA_ROOT)
                     if media.is_dir():
-                        tar.add(media, arcname="media")
+                        add_folder(tar, media, "media")
             partial.replace(target)
         except BaseException:
             partial.unlink(missing_ok=True)  # half a backup, on what may be a full disk

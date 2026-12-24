@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Usernames ignore capitals at sign-in, unless two of them differ by capitals alone. A new one that differs from another only by capitals is refused, in Django's admin pages too.
 - The Share Links of someone who is disabled stop working, until they are enabled again.
 - Adding everything with a Label to a Pack List is faster, the more so when several Treks are planned from it.
+- Lists & Treks opens much faster for someone with many Treks.
+- An Archive to import can be as large as the photos a User may have, and 20 MB more, rather than 200 MB. That of the local admin has no limit. If your reverse proxy limits upload sizes, see [Your data](docs/install.md#your-data).
 
 ### Removed
 
@@ -31,6 +33,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A first sign-in through authentik no longer fails when the username has an accent that authentik writes as a separate character, and someone else has the same one. Nor can anyone join any more with a username that only looks the same.
+- With weights in ounces, saving a Gear Item or a Pack List no longer changes its weight or Target Base Weight by a gram or so when only something else was edited. A Gear Item of 1 g became one of 0 g.
+- Ticking several boxes of a packing checklist quickly no longer shows some of them as not packed on a slow connection. A tick that could not be saved is taken back, with a message.
+- When authentik hangs, Doger gives up after 10 seconds, rather than being unavailable to everyone, those with a password included.
+- Importing a file that is not a LighterPack list, such as a spreadsheet, gets a message rather than an error page. A list with the line ends of old Macs is read.
+- "Fetch details" reads pages whose address has accents, and those that declare an encoding that is not one for text.
+- "Download all my data" no longer holds the whole file in memory, hundreds of megabytes with many photos: it is made on disk, and deleted once sent.
+- "Fetch details" reads weights and prices with thousands, such as 1,200 g or 1.299,00, and weights in two units, such as 2 lb 3 oz. It finds a photo that the page gives a name.
+- When the new dates of a Trek are refused, its page stays as it was, with the checklist, rather than showing the Trek as if it had those dates.
+- Photos are deleted only once their Gear Item is: when that failed halfway, they were lost.
+- A backup no longer fails when a photo is deleted while it runs.
+- The page for a sign-in that failed shows what authentik says only to someone who was signing in, not any text put in a link.
 
 ## [0.4.0] - 2026-12-23
 

@@ -12,10 +12,11 @@ import ipaddress
 import re
 import socket
 import ssl
+import string
 import threading
 import time
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 from django.utils.translation import gettext as _
 
@@ -141,6 +142,11 @@ def fetch(url, *, max_bytes, timeout=8, total_timeout=TOTAL_TIMEOUT, deadline=No
         _slots.release()
 
 
+def _ascii(address):
+    """An address as it is sent: é becomes %C3%A9, a space %20. What is written so already stays."""
+    return quote(address, safe=string.punctuation)
+
+
 def _fetch(url, max_bytes, timeout, give_up, accept):
     for _redirect in range(MAX_REDIRECTS + 1):
         try:
@@ -164,14 +170,15 @@ def _fetch(url, max_bytes, timeout, give_up, accept):
         deadline = threading.Timer(remaining, conn.cut)
         deadline.daemon = True
         deadline.start()
-        path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        path = _ascii((parts.path or "/") + (f"?{parts.query}" if parts.query else ""))
         try:
             conn.request("GET", path, headers={
                 "User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "identity",
             })
             response = conn.getresponse()
             if response.status in (301, 302, 303, 307, 308) and response.getheader("Location"):
-                url = urljoin(url, response.getheader("Location"))
+                # http.client reads headers as Latin-1: back to the bytes the site sent, UTF-8 most of the time.
+                url = urljoin(url, _ascii(response.getheader("Location").encode("latin-1")))
                 continue
             if response.status in (401, 403, 429):
                 site = (parts.hostname or "").removeprefix("www.")
