@@ -334,6 +334,9 @@ def test_deleting_a_user_deletes_their_fetched_images(hiker, other, media):
     (b"\xef\xbb\xbf" + "<title>Été</title>".encode(), "iso-8859-1", "Été"),  # a BOM wins
     ('<meta charset="utf-16"><title>Été</title>'.encode(), "", "Été"),  # as browsers: utf-16 in a meta is UTF-8
     ("<title>Été</title>".encode(), "no-such-charset", "Été"),
+    ("<title>Été</title>".encode(), "hex", "Été"),  # Python knows these, but not to read text with
+    ("<title>Été</title>".encode(), "idna", "Été"),
+    ('<meta charset="undefined"><title>Été</title>'.encode(), "", "Été"),
 ])
 def test_pages_are_read_in_the_encoding_they_declare(body, charset, text):
     # Every page was read as UTF-8: names from Latin-1 shops came out as "l\ufffdg\ufffdre".

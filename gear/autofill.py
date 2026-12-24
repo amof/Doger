@@ -40,12 +40,12 @@ def decode(body, charset=""):
     for label, from_meta in ((charset, False), (meta.group(1).decode("ascii") if meta else "", True)):
         try:
             name = codecs.lookup(label).name if label else ""
-        except LookupError:
+            if name.startswith("utf-16") and from_meta:  # a page read as text cannot be UTF-16: browsers use UTF-8
+                name = "utf-8"
+            if name:
+                return body.decode("cp1252" if name in _READ_AS_WINDOWS_1252 else name, errors="replace")
+        except (LookupError, ValueError):  # unknown, or not one to read text with, such as "hex"
             continue
-        if name.startswith("utf-16") and from_meta:  # a page read as text cannot be UTF-16: browsers use UTF-8
-            name = "utf-8"
-        if name:
-            return body.decode("cp1252" if name in _READ_AS_WINDOWS_1252 else name, errors="replace")
     return body.decode("utf-8", errors="replace")
 
 

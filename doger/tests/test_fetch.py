@@ -80,6 +80,26 @@ def test_follows_redirects_on_public_addresses(site):
     assert got.url == base + "/new" and got.body == b"ok"
 
 
+@pytest.mark.parametrize("typed, asked", [
+    ("/réchaud?goût=thé vert", "/r%C3%A9chaud?go%C3%BBt=th%C3%A9%20vert"),
+    ("/r%C3%A9chaud?a=1&b=%20", "/r%C3%A9chaud?a=1&b=%20"),  # written so already: as it is
+])
+def test_an_address_with_accents_is_asked_for_as_a_browser_does(site, typed, asked):
+    base, routes = site
+    routes[asked] = (200, {"Content-Type": "text/html"}, b"ok")
+
+    assert f.fetch(base + typed, max_bytes=1000).body == b"ok"
+
+
+def test_follows_a_redirect_to_an_address_with_accents(site):
+    base, routes = site
+    # Sent as UTF-8, as many sites do; the server above writes its headers in Latin-1.
+    routes["/old"] = (301, {"Location": "/réchaud".encode().decode("latin-1")}, b"")
+    routes["/r%C3%A9chaud"] = (200, {"Content-Type": "text/html"}, b"ok")
+
+    assert f.fetch(base + "/old", max_bytes=1000).body == b"ok"
+
+
 def test_refuses_a_redirect_to_an_internal_address(site):
     base, routes = site
     routes["/sneaky"] = (302, {"Location": "http://10.0.0.1/admin"}, b"")
