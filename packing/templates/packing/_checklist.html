@@ -1,12 +1,12 @@
-{% load doger_units i18n %}{% comment %}The Entries to tick, laid out as in the Pack List; ticking one swaps them all, and the progress above.{% endcomment %}
+{% load doger_units i18n %}{% comment %}The Entries to tick, laid out as in the Pack List. Ticking one changes only the counts (_checklist_ticked.html): swapping the rows took back a tick made while the one before was being saved.{% endcomment %}
 <div id="checklist" class="checklist">
   {% for category, rows, done, grams in groups %}
   <div class="check-group">
-    <h2><span>{% include "_category_icon.html" with place=category.default_place %}{{ category }} <span class="muted">{{ done }}/{{ rows|length }}</span></span><span class="num muted">{{ grams|weight:units }}</span></h2>
+    <h2><span>{% include "_category_icon.html" with place=category.default_place %}{{ category }} {% include "packing/_checklist_count.html" with oob=False %}</span><span class="num muted">{{ grams|weight:units }}</span></h2>
     {% for e in rows %}
     {% with item=e.gear_item %}
-    <label class="check-row{% if e.packed %} is-checked{% endif %}" data-sheet-row>
-      <input type="checkbox" {% if e.packed %}checked{% endif %} hx-post="{% url 'packing:trek_packed' trek.pk e.pk %}" hx-target="#checklist" hx-swap="outerHTML" aria-label="{% blocktranslate trimmed with name=item.name %}Packed: {{ name }}{% endblocktranslate %}">
+    <label class="check-row" data-sheet-row>
+      <input type="checkbox" name="packed"{% if e.packed %} checked{% endif %} hx-post="{% url 'packing:trek_packed' trek.pk e.pk %}" hx-target="this" hx-swap="none" aria-label="{% blocktranslate trimmed with name=item.name %}Packed: {{ name }}{% endblocktranslate %}">
       {% include "gear/_thumb.html" %}
       <span class="grow"><span class="item-name">{{ item.name }}</span>{% include "packing/_taken_as.html" %}{% if item.status == "wishlist" %} <span class="badge badge-wish">✦ {% translate "Wishlist" %}</span>{% endif %}<br><span class="item-sub">{{ item.brand|default:"&nbsp;" }}</span></span>
       <span class="w">{{ e.weight_grams|weight:units }}{% if e.quantity > 1 %}<span class="item-sub" style="display:block">{{ e.quantity }} × {{ item.weight_grams|weight:units }}</span>{% endif %}</span>
@@ -19,4 +19,3 @@
   <div class="empty-state"><h2>{% translate "No Entries yet" %}</h2><p class="muted">{% translate "Add Gear Items with “Edit Entries”." %}</p></div>
   {% endfor %}
 </div>
-{% if oob %}{% include "packing/_checklist_progress.html" %}{% endif %}

@@ -405,6 +405,19 @@ document.addEventListener("change", (e) => {
   document.querySelector(".hide-packed-scope")?.classList.toggle("hiding", e.target.checked);
 });
 
+// A tick of the checklist that could not be saved is taken back: the User would leave without it. defaultChecked is
+// what Doger has.
+document.addEventListener("htmx:afterOnLoad", (e) => {
+  const box = e.target;
+  if (box.matches?.(".check-row input") && e.detail.successful) box.defaultChecked = e.detail.requestConfig.formData.has("packed");
+});
+for (const type of ["htmx:sendError", "htmx:responseError"]) document.addEventListener(type, (e) => {
+  const box = e.target;
+  if (!box.matches?.(".check-row input")) return;
+  box.checked = box.defaultChecked;
+  document.dispatchEvent(new CustomEvent("doger:snackbar", { detail: { text: t("Could not reach Doger. Try again.") } }));
+});
+
 // Dialogs: [data-open-dialog="id"] opens, [data-close-dialog] closes, [data-open-now] opens on load.
 document.addEventListener("click", (e) => {
   const opener = e.target.closest && e.target.closest("[data-open-dialog]");

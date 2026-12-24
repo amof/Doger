@@ -412,7 +412,7 @@ details.tableview td.r, details.tableview th.r { text-align: right; }
 }
 .check-row input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
 .check-row .grow { flex: 1; min-width: 0; }
-.check-row.is-checked .item-name { color: var(--text-3); text-decoration: line-through; }
+.check-row:has(:checked) .item-name { color: var(--text-3); text-decoration: line-through; }
 .check-row .w { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 13px; text-align: right; }
 .tag-worn, .tag-cons { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
 .tag-worn { background: color-mix(in srgb, var(--series-2) 18%, transparent); color: var(--text); }
@@ -521,7 +521,7 @@ span.thumb { font-size: 14px; font-weight: 600; color: var(--text-3); }
 .list-grid > aside { grid-template-columns: minmax(0, 1fr); }
 .share-box { min-width: 0; }
 
-.hide-packed-scope.hiding .check-row.is-checked { display: none; }
+.hide-packed-scope.hiding .check-row:has(:checked) { display: none; }
 @media (max-width: 640px) {
   .check-row { padding: 8px 12px; gap: 10px; }
   .check-row .thumb { width: 32px; height: 32px; font-size: 14px; }

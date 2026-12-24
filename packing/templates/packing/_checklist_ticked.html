@@ -1,0 +1,3 @@
+{% comment %}After a tick: what is packed, of the whole Trek and of each Category.{% endcomment %}
+{% include "packing/_checklist_progress.html" with oob=True %}
+{% for category, rows, done, grams in groups %}{% include "packing/_checklist_count.html" with oob=True %}{% endfor %}

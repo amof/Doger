@@ -109,12 +109,13 @@ def trek_detail(request, pk):
 
 
 @require_POST
-def toggle_packed(request, pk, entry_pk):
+def set_packed(request, pk, entry_pk):
+    """What the box says now, not the opposite of what was saved: the User may have ticked it more than once meanwhile."""
     trek = get_object_or_404(Trek, pk=pk, owner=request.user, status=Trek.Status.PLANNED)
     entry = get_object_or_404(trek.entries, pk=entry_pk)
-    entry.packed = not entry.packed
+    entry.packed = "packed" in request.POST
     entry.save(update_fields=["packed"])
-    return render(request, "packing/_checklist.html", {**_checklist_context(request, trek), "oob": True})
+    return render(request, "packing/_checklist_ticked.html", _checklist_context(request, trek))
 
 
 @require_POST

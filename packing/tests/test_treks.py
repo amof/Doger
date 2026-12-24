@@ -175,15 +175,40 @@ def test_the_checklist_saves_packed_state_and_shows_progress(signed_in, hiker, p
     trek = hiker.treks.get()
     tent = trek.entries.get(gear_item__name="X-Mid 1")
 
-    html = signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", **HX).content.decode()
+    html = signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", {"packed": "on"}, **HX).content.decode()
 
     tent.refresh_from_db()
     assert tent.packed
-    assert '<div id="checklist" class="checklist">' in html
     assert 'id="checklist-progress" hx-swap-oob="true"' in html and "1 of 4 packed" in html
-    signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", **HX)
+    assert f'id="checklist-cat-{tent.gear_item.category_id}" hx-swap-oob="true">1/1<' in html
+    signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", **HX)  # as a browser sends a box that is not ticked
     tent.refresh_from_db()
     assert not tent.packed
+
+
+def test_a_tick_leaves_the_other_boxes_of_the_checklist_alone(signed_in, hiker, plan):
+    """Each answer had every row, as saved by then: it took back a tick made meanwhile, and lost its answer."""
+    plan()
+    trek = hiker.treks.get()
+    tent = trek.entries.get(gear_item__name="X-Mid 1")
+
+    html = signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", {"packed": "on"}, **HX).content.decode()
+
+    assert "<input" not in html and 'id="checklist"' not in html
+
+
+def test_a_tick_says_what_it_wants_so_sent_twice_it_stays(signed_in, hiker, plan):
+    plan()
+    trek = hiker.treks.get()
+    tent = trek.entries.get(gear_item__name="X-Mid 1")
+    page = signed_in.get(f"/treks/{trek.pk}/").content.decode()
+
+    assert 'type="checkbox" name="packed"' in page
+    for _ in range(2):
+        signed_in.post(f"/treks/{trek.pk}/packed/{tent.pk}/", {"packed": "on"}, **HX)
+
+    tent.refresh_from_db()
+    assert tent.packed
 
 
 def test_a_planned_trek_has_the_checklist_beside_the_weights(signed_in, hiker, summer, plan):
