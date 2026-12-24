@@ -1,13 +1,17 @@
 """Download all my data, and import it back: here or into another Doger."""
 
 import datetime
+import gc
 import re
 import io
 import json
+import os
+import tracemalloc
 import zipfile
 from decimal import Decimal
 
 import pytest
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.utils import timezone
@@ -56,6 +60,11 @@ def as_file(content, name="doger.zip"):
     return SimpleUploadedFile(name, content, "application/zip")
 
 
+def exported(user):
+    with archive.export(user) as f:
+        return f.read()
+
+
 def zip_with(data, extra=()):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as zf:
@@ -89,7 +98,7 @@ def snapshot(user):
 
 
 def test_everything_moves_to_another_user_photos_included(everything, other):
-    result = archive.import_(other, as_file(archive.export(everything)))
+    result = archive.import_(other, as_file(exported(everything)))
 
     assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (3, 1, 2, 0)
     assert snapshot(other) == snapshot(everything)
@@ -98,10 +107,28 @@ def test_everything_moves_to_another_user_photos_included(everything, other):
     assert other.treks.get(name="Eychauda").created_at == everything.treks.get(name="Eychauda").created_at
 
 
+def test_the_download_takes_little_memory_however_many_photos(signed_in, hiker, media, make_item):
+    # It held the whole file, and a User may have 500 MB of photos.
+    for n in range(12):
+        make_item(f"Item {n}").image.save("image.webp", ContentFile(os.urandom(1_000_000)))
+    signed_in.get("/auth/me/")  # the first request loads much of Django
+    gc.collect()
+    tracemalloc.start()
+    try:
+        response = signed_in.get("/auth/me/export/")
+        size = sum(len(chunk) for chunk in response)
+        _now, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    assert size > 12_000_000 and response["Content-Length"] == str(size)
+    assert peak < 5_000_000
+
+
 def test_importing_into_the_same_user_changes_nothing(everything):
     before = snapshot(everything)
 
-    result = archive.import_(everything, as_file(archive.export(everything)))
+    result = archive.import_(everything, as_file(exported(everything)))
 
     assert (result.gear_items, result.pack_lists, result.treks, result.kept) == (0, 0, 0, 6)
     assert snapshot(everything) == before
@@ -118,7 +145,7 @@ def test_the_model_an_older_doger_exported_is_kept_in_the_notes(hiker, media):
 
 
 def test_replaces_points_to_the_imported_gear_item(everything, other):
-    archive.import_(other, as_file(archive.export(everything)))
+    archive.import_(other, as_file(exported(everything)))
 
     assert other.gear_items.get(name="Harness").replaces == other.gear_items.get(name="Houdini")
 
@@ -126,7 +153,7 @@ def test_replaces_points_to_the_imported_gear_item(everything, other):
 def test_a_gear_item_already_there_keeps_what_it_replaces(everything, other, make_item):
     make_item("Harness", "Misc", owner=other)
 
-    archive.import_(other, as_file(archive.export(everything)))
+    archive.import_(other, as_file(exported(everything)))
 
     assert other.gear_items.get(name="Harness").replaces is None
 
@@ -145,7 +172,7 @@ def test_replaces_pointing_outside_the_archive_is_left_empty(hiker, media):
 def test_share_links_are_not_carried_over(everything, other):
     everything.pack_lists.get().share()
 
-    archive.import_(other, as_file(archive.export(everything)))
+    archive.import_(other, as_file(exported(everything)))
 
     assert other.pack_lists.get().share_token in (None, "")
 
@@ -157,7 +184,7 @@ def test_download_and_import_from_the_profile(signed_in, everything, other, clie
     assert "Download all my data" in signed_in.get("/auth/me/").content.decode()
 
     client.force_login(other)
-    page = client.post("/auth/me/import/", {"archive": as_file(response.content)}, follow=True).content.decode()
+    page = client.post("/auth/me/import/", {"archive": as_file(b"".join(response))}, follow=True).content.decode()
 
     assert "Imported 3 Gear Items, 1 Pack List and 2 Treks." in page
     assert other.gear_items.count() == 3
@@ -166,7 +193,7 @@ def test_download_and_import_from_the_profile(signed_in, everything, other, clie
 def test_only_your_own_data_is_downloaded(signed_in, everything, other, make_item):
     make_item("Their tent", owner=other)
 
-    data = json.loads(zipfile.ZipFile(io.BytesIO(signed_in.get("/auth/me/export/").content)).read(archive.DATA))
+    data = json.loads(zipfile.ZipFile(io.BytesIO(b"".join(signed_in.get("/auth/me/export/")))).read(archive.DATA))
 
     assert "Their tent" not in [i["name"] for i in data["gear_items"]]
 
@@ -333,7 +360,7 @@ def test_what_has_the_same_name_in_one_archive_is_all_moved(hiker, other, media,
         hiker.pack_lists.create(name="Summer").entries.create(gear_item=item)
         trek = hiker.treks.create(name="Loop", start_date=D(2026, 7, 1), end_date=D(2026, 7, 1), status="done")
         trek.entries.create(gear_item=item, frozen_weight_grams=item.weight_grams)
-    content = archive.export(hiker)
+    content = exported(hiker)
 
     result = archive.import_(other, as_file(content))
 
@@ -362,7 +389,7 @@ def held(trek):
 
 
 def test_a_planned_trek_still_follows_its_list_after_a_move(everything, ahead, other):
-    archive.import_(other, as_file(archive.export(everything)))
+    archive.import_(other, as_file(exported(everything)))
 
     trek = other.treks.get(name="Queyras")
     summer = other.pack_lists.get(name="Summer")
@@ -376,7 +403,7 @@ def test_a_planned_trek_changed_apart_in_an_older_doger_keeps_its_contents(every
     """Those were copies of their Pack List, free to change: following it would throw the changes away."""
     ahead.entries.filter(gear_item__name="Houdini").update(quantity=1)
 
-    archive.import_(other, as_file(archive.export(everything)))
+    archive.import_(other, as_file(exported(everything)))
 
     trek = other.treks.get(name="Queyras")
     assert trek.source_pack_list is None
@@ -386,7 +413,7 @@ def test_a_planned_trek_changed_apart_in_an_older_doger_keeps_its_contents(every
 def test_a_planned_trek_keeps_its_contents_when_the_user_has_another_list_of_that_name(everything, ahead, other):
     theirs = other.pack_lists.create(name="summer")
 
-    archive.import_(other, as_file(archive.export(everything)))
+    archive.import_(other, as_file(exported(everything)))
 
     trek = other.treks.get(name="Queyras")
     assert trek.source_pack_list is None and held(trek) == held(ahead)
@@ -399,14 +426,14 @@ def test_gear_retired_since_does_not_take_a_planned_trek_out_of_its_list(everyth
     houdini.status = GearItem.Status.RETIRED
     houdini.save()
 
-    archive.import_(other, as_file(archive.export(everything)))
+    archive.import_(other, as_file(exported(everything)))
 
     trek = other.treks.get(name="Queyras")
     assert trek.source_pack_list is not None and held(trek) == [("X-Mid 1", 1, False, True)]
 
 
 def test_an_archive_made_before_not_used_existed_is_imported(everything, other):
-    data = json.loads(zipfile.ZipFile(io.BytesIO(archive.export(everything))).read(archive.DATA))
+    data = json.loads(zipfile.ZipFile(archive.export(everything)).read(archive.DATA))
     data["gear_items"] = [{**g, "image": None} for g in data["gear_items"]]
     for trek in data["treks"]:
         for entry in trek["entries"]:
@@ -418,7 +445,7 @@ def test_an_archive_made_before_not_used_existed_is_imported(everything, other):
 
 
 def test_a_not_used_mark_of_the_wrong_type_is_refused(everything, other):
-    data = json.loads(zipfile.ZipFile(io.BytesIO(archive.export(everything))).read(archive.DATA))
+    data = json.loads(zipfile.ZipFile(archive.export(everything)).read(archive.DATA))
     data["gear_items"] = [{**g, "image": None} for g in data["gear_items"]]
     data["treks"][0]["entries"][0]["unused"] = "perhaps"
 
