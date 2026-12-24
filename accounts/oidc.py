@@ -41,6 +41,11 @@ def client():
     return _oauth.authentik
 
 
+def expects_answer(request):
+    """Whether this browser was sent to authentik with the state of this answer: anyone can write the others in a link."""
+    return client().framework.get_state_data(request.session, request.GET.get("state")) is not None
+
+
 def _unique_username(wanted):
     base = User.normalize_username(wanted or "").strip()[:140] or "user"
     candidate, n = base, 1

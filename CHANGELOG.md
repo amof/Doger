@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When the new dates of a Trek are refused, its page stays as it was, with the checklist, rather than showing the Trek as if it had those dates.
 - Photos are deleted only once their Gear Item is: when that failed halfway, they were lost.
 - A backup no longer fails when a photo is deleted while it runs.
+- The page for a sign-in that failed shows what authentik says only to someone who was signing in, not any text put in a link.
 
 ## [0.4.0] - 2026-12-23
 

@@ -248,6 +248,24 @@ def test_the_state_of_a_link_reaches_authentik_and_the_session(client, hiker, di
 
 
 @pytest.mark.django_db
+def test_an_error_is_shown_only_for_a_sign_in_this_browser_started(client, discovery):
+    # The page showed any text a link held, as if it came from Doger.
+    from urllib.parse import parse_qs, urlsplit
+
+    discovery(f"{AUTHENTIK}/application/o/doger/")
+    [state] = parse_qs(urlsplit(client.get("/auth/authentik/").url).query)["state"]
+
+    def page(**params):
+        response = client.get("/auth/callback/", {"error": "access_denied", "error_description": "Call 555-0100", **params})
+        assert response.status_code == 400
+        return response.content.decode()
+
+    for made_up in (page(), page(state="made-up"), page(state="link.made-up")):
+        assert "555-0100" not in made_up and "could not be verified" in made_up
+    assert "Call 555-0100" in page(state=state)
+
+
+@pytest.mark.django_db
 def test_an_authentik_that_never_answers_is_given_up_on(client, settings, monkeypatch):
     """It held a server thread for as long as it kept quiet: a few of them, and Doger answered nobody."""
     import socket
