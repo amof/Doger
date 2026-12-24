@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "This link cannot be used" %}{% endblock %}
+{% block content %}
+<section class="card empty-state" style="max-width:480px;margin:40px auto">
+  <h2>{% translate "This link cannot be used" %}</h2>
+  <p class="muted">{{ text }}</p>
+  <p style="margin-top:16px"><a class="btn btn-primary" href="{% url 'gear:home' %}">{% translate "Go to Doger" %}</a></p>
+</section>
+{% endblock %}

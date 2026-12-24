@@ -15,7 +15,7 @@ Get [compose.yaml](../compose.yaml) and [.env.example](../.env.example) from thi
    python -c "import secrets; print(secrets.token_urlsafe(50))"   # paste as DOGER_SECRET_KEY
    ```
 
-   Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`. The three `DOGER_OIDC_*` values connect authentik (see below); you can leave them empty at first.
+   Set `DOGER_BASE_URL` to the public address of Doger, for example `https://doger.example.org`. The three `DOGER_OIDC_*` values connect authentik (see below); leave them empty if you do not use it, or at first.
 
 2. Fetch the image and start:
 
@@ -54,9 +54,23 @@ Doger's pages are plain HTML that compresses to a tenth of its size or less: an 
 - **Traefik**: add a `compress` middleware to Doger's router, for example with the labels `traefik.http.middlewares.doger-compress.compress=true` and `traefik.http.routers.doger.middlewares=doger-compress`.
 - **nginx**, including Nginx Proxy Manager (in the proxy host's **Advanced** tab): `gzip on;` compresses HTML.
 
+## Let others in
+
+People use Doger with a password it keeps, through [authentik](#connect-authentik), or both. For passwords there is nothing to configure: as the local admin, open **Profile → Users**.
+
+- **Invite someone** makes a link that works once, for 7 days. Send it yourself, as Doger sends no email: whoever opens it chooses a username and a password. Copy it at once, it is not shown again.
+- **Anyone can register**, off by default, lets whoever reaches the sign-in page create an account and use it at once. Leave it off if you want to choose who comes in. At most 20 people an hour can register, for the whole installation.
+- **Photos of each User** limits the space everyone's photos take, 500 MB each by default; you have no limit. It counts photos only, not what people type.
+- **Reset password**, under **⋯**, makes a link that works once, for 24 hours, for someone who forgot theirs.
+- **Disable** signs someone out, refuses every way in and stops their Share Links, until you enable them again. **Delete** removes them with everything they have.
+
+The page shows who there is, how they sign in and when they last did, and nothing of their gear. Everyone changes their own password on their Profile.
+
 ## Connect authentik
 
-Apart from the local admin, everyone signs in through authentik, and a Doger account is created automatically the first time someone signs in. Who may use Doger is decided in authentik. Without the `DOGER_OIDC_*` settings, only the local admin can sign in.
+Someone who signs in through authentik gets a Doger account automatically the first time. authentik decides who may sign in through it, and Doger who may with a password: someone who has both must be removed from both. Without the `DOGER_OIDC_*` settings, everyone signs in with a password.
+
+Someone who already has a password in Doger can choose **Link authentik** on their Profile, and then signs in either way. Someone who came through authentik cannot add a password.
 
 1. In authentik, go to **Applications → Providers → Create**, choose **OAuth2/OpenID Provider**, and set:
    - **Name**: `Doger`
@@ -73,13 +87,13 @@ Apart from the local admin, everyone signs in through authentik, and a Doger acc
 
 Restart Doger (`docker compose up -d`) after changing `.env`.
 
-Doger asks authentik again 12 hours after each sign-in through it, however much the person used Doger since: someone you disable or remove in authentik loses access to Doger within 12 hours. While they may still sign in to authentik, this goes there and back to the same page, usually without asking anything.
+Doger asks authentik again 12 hours after each sign-in through it, however much the person used Doger since: someone you disable or remove in authentik loses that way into Doger within 12 hours. A password they also have in Doger still works, until you disable them on the **Users** page. While they may still sign in to authentik, this goes there and back to the same page, usually without asking anything.
 
 Signing out of Doger ends Doger's session; the page that follows offers to sign out of authentik too, which matters on a computer others use. For that to end the authentik sign-in itself, set the provider's **Invalidation flow** to *default-invalidation-flow* (the provider's default ends only Doger's session in authentik). To come back to Doger's page afterwards, add `https://doger.example.org/auth/signed-out/` to the provider's **Redirect URIs**, as a logout URI where your authentik version asks for its type.
 
 ### When authentik is down
 
-The local admin created on the setup page signs in with a password: on the sign-in page, open **Local admin**. The admin can also reach Django's admin pages at `/admin/`, for example to change the time zone (**Instance settings**). To reset its password:
+Everyone who has a password signs in with it, the local admin created on the setup page among them. The admin can also reach Django's admin pages at `/admin/`, for example to change the time zone (**Instance settings**). To reset the local admin's password:
 
 ```sh
 docker compose exec doger python manage.py changepassword admin

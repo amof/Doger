@@ -169,6 +169,16 @@ def test_the_selection_says_what_its_gear_shares(signed_in, hiker, make_item):
     assert "2 selected" in page.content.decode() and "1 not shown" in page.content.decode()
 
 
+def test_one_selected_leads_to_its_page_and_its_form(signed_in, make_item):
+    tent, pot = make_item("Tent"), make_item("Pot", "Kitchen")
+
+    one = signed_in.post("/gear/selection/", {"items": tent.pk}).content.decode()
+    two = signed_in.post("/gear/selection/", {"items": f"{tent.pk},{pot.pk}"}).content.decode()
+
+    for url in (f"/gear/{tent.pk}/", f"/gear/{tent.pk}/edit/"):
+        assert f'href="{url}"' in one and f'href="{url}"' not in two
+
+
 def test_someone_elses_gear_cannot_be_selected_or_changed(signed_in, other, hiker, make_item):
     theirs, mine = make_item("Theirs", owner=other), make_item("Mine")
 

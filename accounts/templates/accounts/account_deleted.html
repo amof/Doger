@@ -5,6 +5,6 @@
 <section class="card empty-state" style="max-width:480px;margin:40px auto">
   <div class="empty-icon" aria-hidden="true">👋</div>
   <h2>{% translate "Your account is deleted" %}</h2>
-  <p class="muted">{% translate "Your Gear Items and their photos, your Pack Lists and your Treks are gone from Doger. Signing in again through authentik starts a new, empty account." %}</p>
+  <p class="muted">{% translate "Your Gear Items and their photos, your Pack Lists and your Treks are gone from Doger." %}{% if oidc_enabled %} {% translate "Signing in through authentik starts a new, empty account." %}{% endif %}</p>
 </section>
 {% endblock %}

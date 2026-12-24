@@ -3,6 +3,7 @@
 {% block title %}{% translate "Profile" %}{% endblock %}
 {% block content %}
 <div class="page-head profile-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">{% translate "Your gear and Treks in numbers, and how Doger shows you weights and prices." %}</p></div>
+  {% if user.is_local_admin %}<a class="btn" href="{% url 'accounts:users' %}">{% include "_icon.html" with name="users" %}{% translate "Users" %}</a>{% endif %}
   {# Phones have no top bar, where the other one is. #}
   <form class="show-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">{% include "_icon.html" with name="sign-out" %}{% translate "Sign out" %}</button></form>
 </div>
@@ -20,10 +21,22 @@
       </div>
       <div class="form-actions"><button type="submit" class="btn btn-primary">{% translate "Save preferences" %}</button></div>
     </form>
+    {% if user.has_password %}
+    <div class="data-part sign-in-part">
+      <h3>{% translate "Signing in" %}</h3>
+      <p>{% if user.oidc_subject %}{% blocktranslate trimmed with username=user.username %}You sign in as <b>{{ username }}</b> with your password, or through authentik.{% endblocktranslate %}{% else %}{% blocktranslate trimmed with username=user.username %}You sign in as <b>{{ username }}</b> with your password.{% endblocktranslate %}{% endif %}</p>
+      <div class="sign-in-do">
+        <a class="btn" href="{% url 'accounts:change_password' %}">{% translate "Change password" %}</a>
+        {% if user.oidc_subject %}<form method="post" action="{% url 'accounts:unlink_authentik' %}">{% csrf_token %}<button type="submit" class="btn">{% translate "Disconnect authentik" %}</button></form>
+        {% elif oidc_enabled %}<a class="btn" href="{% url 'accounts:link_authentik' %}">{% include "_icon.html" with name="link" %}{% translate "Link authentik" %}</a>{% endif %}
+      </div>
+    </div>
+    {% endif %}
   </section>
   <section class="card" aria-labelledby="data-title">
     <h2 id="data-title">{% translate "Your data" %}</h2>
     <div class="data-part">
+      <p class="photos-used">{% if photos_limit_mb %}{% blocktranslate trimmed with used=photos_mb|floatformat:1 limit=photos_limit_mb %}Your photos take {{ used }} MB of {{ limit }} MB.{% endblocktranslate %}{% else %}{% blocktranslate trimmed with used=photos_mb|floatformat:1 %}Your photos take {{ used }} MB.{% endblocktranslate %}{% endif %}</p>
       <h3>{% translate "Export" %}</h3>
       <p>{% translate "Everything you have in Doger, photos included, in one file: to keep a copy or move to another Doger." %}</p>
       <a class="btn" href="{% url 'accounts:export_data' %}" download>{% include "_icon.html" with name="export" %}{% translate "Download all my data" %}</a>
@@ -37,7 +50,7 @@
         <button type="submit" class="btn">{% translate "Import" %}</button>
       </div>
     </form>
-    {% if not user.is_superuser %}
+    {% if not user.is_local_admin %}
     <details class="data-part data-delete">
       <summary class="is-danger">{% translate "Delete my account" %}</summary>
       <form class="form" method="post" action="{% url 'accounts:delete_account' %}">

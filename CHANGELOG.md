@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Doger can be used without authentik by more than the local admin: people sign in with a username and a password, beside authentik or instead of it. [The reasons](docs/adr/0007-doger-lets-people-in-too.md).
+- A Users page for the local admin, from the Profile: who there is, how they sign in and when they last did, and nothing of their gear. Invite someone with a link that works once, for 7 days; make a link to reset a forgotten password; disable or delete someone.
+- Anyone can register, when the local admin allows it. It is off by default, and at most 20 people an hour can.
+- A limit to the space the photos of each User take, 500 MB unless the local admin changes it. Over it, new photos are refused and everything else goes on; the Profile says how much is used. The local admin has no limit.
+- "Link authentik" on the Profile, for someone who has a password: they then sign in either way, and can disconnect it.
+- "Change password" on the Profile. It signs out the other devices.
+
+### Changed
+
+- The sign-in page shows the password form at once, below "Sign in with authentik", rather than folded under "Local admin".
+- A click on a Gear Item of the Gear page shows it beside the page on wide screens too, as on every other page, rather than selecting it. To select it, use its tick, or Ctrl- or Shift-click. With one selected, the panel leads to its page as well as to its form.
+- Usernames ignore capitals at sign-in, unless two of them differ by capitals alone. A new one that differs from another only by capitals is refused, in Django's admin pages too.
+- The Share Links of someone who is disabled stop working, until they are enabled again.
+
+### Removed
+
+- Gear Items and Categories are no longer in Django's admin pages: what a User has is private to them, from the local admin too.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added
@@ -78,7 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A Planned Trek shows its Pack List as it is, instead of a copy made when it started: what you change in the list is in the checklist, and what you ticked stays ticked. From the day after it starts, the Trek keeps what it had, and you can correct it until you mark it Done. [The reasons](docs/adr/0001-a-planned-trek-shows-its-pack-list.md). When upgrading, or importing an older Archive, a Planned Trek whose contents you had changed keeps them, without a Pack List.
+- A Planned Trek shows its Pack List as it is, instead of a copy made when it started: what you change in the list is in the checklist, and what you ticked stays ticked. From the day after it starts, the Trek keeps what it had, and you can correct it until you mark it Done. [The reasons](docs/adr/0006-a-planned-trek-shows-its-pack-list.md). When upgrading, or importing an older Archive, a Planned Trek whose contents you had changed keeps them, without a Pack List.
 - Pack Lists and Treks are on one page, side by side, under one entry of the menu, “Lists & Treks”. Treks are planned from their Pack List.
 - Doger opens on Lists & Treks once you have a Pack List; until then, on Gear, which now has its own address, `/gear/`.
 - A Trek's page is laid out as its Pack List's, with the weights beside the Entries: boxes to tick before it leaves, the editor once back, read-only when Done.

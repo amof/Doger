@@ -509,16 +509,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const page = () => document.querySelector("[data-gear-page]");
   const picked = new Set();
   let last = null;       // where a Shift-click starts from
-  let several = false;   // ticking, rather than looking at one after the other
   const wide = matchMedia("(min-width: 1180px)");  // room for the panel, as in doger.css
   const boxes = () => [...page().querySelectorAll("[data-pick]")];
   const htmxSwap = { target: "#gear-list", swap: "innerHTML" };
 
   const mark = () => {
     if (!page()) return;
-    if (!picked.size) { several = false; last = null; }
+    if (!picked.size) last = null;
     page().classList.toggle("has-selection", picked.size > 0);
-    page().classList.toggle("is-picking", several);
     document.getElementById("gear-items").value = [...picked].join(",");
     boxes().forEach((box) => {
       box.checked = picked.has(box.value);
@@ -549,7 +547,6 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   const pickAll = (list, on) => {
     list.forEach((b) => (on ? picked.add(b.value) : picked.delete(b.value)));
-    several = true;
     changed();
   };
   const clear = () => { picked.clear(); changed(); };
@@ -561,22 +558,18 @@ document.addEventListener("DOMContentLoaded", () => {
     page().querySelectorAll(".selection-open").forEach((b) => {
       if (b === opener || !on(".selection-choices")) b.setAttribute("aria-expanded", String(b === opener && b.getAttribute("aria-expanded") !== "true"));
     });
-    if (on("[data-pick]")) { several = true; toggle(e.target.value, e.shiftKey); return; }
+    if (on("[data-pick]")) { toggle(e.target.value, e.shiftKey); return; }
     if (on("[data-pick-page]")) { pickAll(boxes(), e.target.checked); return; }
     if (on("[data-pick-all]")) { const list = within(on("[data-pick-all]")); pickAll(list, !list.every((b) => b.checked)); return; }
     if (on("[data-pick-none]")) { clear(); return; }
     if (on("[data-gear-find]")) { scrollTo({ top: 0 }); document.getElementById("gear-q").focus(); return; }
     const item = on("[data-item]");
     if (!item || on("button, .chips")) return;
-    // As in a photo library: once some are ticked, a click adds or removes. Until then it shows one in the
-    // panel, or opens it where there is no panel; its name always opens it.
+    // As in a photo library: once some are ticked, a click adds or removes. Until then it opens the sheet, as on
+    // every other page.
     const pk = item.querySelector("[data-pick]").value, link = on("a"), adding = e.shiftKey || e.ctrlKey || e.metaKey;
-    if (several || (adding && !link)) { e.preventDefault(); several = true; toggle(pk, e.shiftKey); return; }
-    if (link) return;
-    if (!wide.matches) { item.querySelector("a.item-name").click(); return; }
-    const only = picked.has(pk);
-    picked.clear();
-    if (only) changed(); else toggle(pk);
+    if (picked.size || (adding && !link)) { e.preventDefault(); toggle(pk, e.shiftKey); return; }
+    if (!link) item.querySelector("a.item-name").click();
   });
   document.addEventListener("keydown", (e) => {
     if (!page() || document.querySelector("dialog[open]")) return;
@@ -593,6 +586,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Dragging a Gear Item onto a Category of the panel moves it, with the others when it is one of those selected.
   let dragging = false;
+  let alone = false;  // it was not selected before: dropped nowhere, it is not selected after
   const dropOn = (e) => dragging && e.target.closest?.("[data-drop]");
   const unmark = () => document.querySelectorAll("[data-drop].is-over").forEach((b) => b.classList.remove("is-over"));
   const dropped = () => { dragging = false; unmark(); page()?.classList.remove("is-dragging"); };
@@ -600,7 +594,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const item = e.target.closest?.("[data-gear-page] [data-item]");
     if (!item || !wide.matches) return;
     const pk = item.querySelector("[data-pick]").value;
-    if (!picked.has(pk)) { picked.clear(); toggle(pk); }
+    alone = !picked.has(pk);
+    if (alone) { picked.clear(); toggle(pk); }
     dragging = true;
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", item.querySelector(".item-name").textContent);
@@ -613,7 +608,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!target.classList.contains("is-over")) { unmark(); target.classList.add("is-over"); }
   });
   document.addEventListener("drop", (e) => { const target = dropOn(e); if (target) { e.preventDefault(); target.click(); } });
-  document.addEventListener("dragend", dropped);
+  document.addEventListener("dragend", (e) => {
+    if (dragging && alone && e.dataTransfer.dropEffect === "none") clear();
+    dropped();
+  });
 
   // Undo in place, rather than by loading the page again.
   document.addEventListener("submit", (e) => {
@@ -692,7 +690,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let opener = null;  // where the focus goes back to
 
   const mark = () => {
-    document.querySelectorAll("[data-sheet-row], .gear-card").forEach((row) => {
+    document.querySelectorAll("[data-sheet-row], [data-item]").forEach((row) => {
       row.classList.toggle("is-open", !!open && row.querySelector("a[data-sheet]")?.pathname === open);
     });
     const all = order(), at = all.indexOf(open);
@@ -746,7 +744,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (on("[data-walk]")) { walk(Number(on("[data-walk]").dataset.walk)); return; }
     // A table row opens it too; in a checklist the row ticks.
     const opens = on("[data-sheet]") || (!on("a, button, input") && on("tr[data-sheet-row]")?.querySelector("[data-sheet]"));
-    if (!opens || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || document.querySelector(".is-picking")) return;
+    if (!opens || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || document.querySelector(".has-selection")) return;
     e.preventDefault();
     show(opens.dataset.sheet || opens.pathname);
   }, true);
@@ -756,6 +754,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const step = { j: 1, k: -1 }[e.key.toLowerCase()];
     if (step && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, select")) walk(step);
   }, true);
+  // On the Gear page the panel of what is selected is under it.
+  document.addEventListener("gear:picked", () => { if (open) close(); });
   // The address of what the page shows, which htmx changes with a filter, even while the sheet is open.
   const address = () => location.pathname + location.search;
   let here = address();

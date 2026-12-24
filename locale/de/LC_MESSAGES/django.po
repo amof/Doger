@@ -126,6 +126,46 @@ msgstr "Gewichte werden immer in Gramm gespeichert."
 msgid "Archive file"
 msgstr "Archivdatei"
 
+#: accounts/forms.py
+msgid "Username"
+msgstr "Benutzername"
+
+#: accounts/forms.py accounts/templates/accounts/users.html
+msgid "Password"
+msgstr "Passwort"
+
+#: accounts/forms.py
+msgid "Password again"
+msgstr "Passwort wiederholen"
+
+#: accounts/forms.py accounts/joining.py
+msgid "This username is already taken."
+msgstr "Dieser Benutzername ist schon vergeben."
+
+#: accounts/forms.py
+msgid "The two passwords don't match."
+msgstr "Die beiden Passwörter stimmen nicht überein."
+
+#: accounts/forms.py
+msgid "Current password"
+msgstr "Aktuelles Passwort"
+
+#: accounts/forms.py
+msgid "New password"
+msgstr "Neues Passwort"
+
+#: accounts/forms.py
+msgid "New password again"
+msgstr "Neues Passwort noch einmal"
+
+#: accounts/forms.py
+msgid "This is not your current password."
+msgstr "Das ist nicht dein aktuelles Passwort."
+
+#: accounts/joining.py
+msgid "Too many people registered in the last hour. Try again later."
+msgstr "In der letzten Stunde haben sich zu viele Personen registriert. Versuche es später noch einmal."
+
 #: accounts/models.py
 msgid "Metric (g, kg)"
 msgstr "Metrisch (g, kg)"
@@ -143,12 +183,64 @@ msgid "Your account is deleted"
 msgstr "Dein Konto ist gelöscht"
 
 #: accounts/templates/accounts/account_deleted.html
-msgid "Your Gear Items and their photos, your Pack Lists and your Treks are gone from Doger. Signing in again through authentik starts a new, empty account."
-msgstr "Deine Ausrüstungsteile samt Fotos, deine Packlisten und deine Touren sind aus Doger gelöscht. Meldest du dich wieder über authentik an, beginnst du mit einem neuen, leeren Konto."
+msgid "Your Gear Items and their photos, your Pack Lists and your Treks are gone from Doger."
+msgstr "Deine Ausrüstungsteile samt Fotos, deine Packlisten und deine Touren sind aus Doger gelöscht."
 
-#: accounts/templates/accounts/profile.html templates/_tabbar.html templates/base.html
+#: accounts/templates/accounts/account_deleted.html
+msgid "Signing in through authentik starts a new, empty account."
+msgstr "Meldest du dich mit authentik an, beginnst du mit einem neuen, leeren Konto."
+
+#: accounts/templates/accounts/join.html accounts/templates/accounts/sign_in.html
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: accounts/templates/accounts/join.html accounts/templates/accounts/password.html accounts/templates/accounts/reset_password.html instance/templates/instance/setup.html
+msgid "At least 12 characters."
+msgstr "Mindestens 12 Zeichen."
+
+#: accounts/templates/accounts/join.html templates/_footer.html
+msgid "Your trekking gear, what you pack, and how much it gets used."
+msgstr "Deine Trekkingausrüstung, was du einpackst und wie oft du es nutzt."
+
+#: accounts/templates/accounts/join.html accounts/templates/accounts/sign_in.html
+msgid "Create an account"
+msgstr "Konto anlegen"
+
+#: accounts/templates/accounts/join.html
+msgid "You are invited to Doger: keep track of your trekking gear, what you pack, and how much it gets used."
+msgstr "Du bist zu Doger eingeladen: Behalte im Blick, welche Trekkingausrüstung du hast, was du einpackst und wie oft du es nutzt."
+
+#: accounts/templates/accounts/join.html
+msgid "Doger sends no email: keep your password somewhere safe."
+msgstr "Doger verschickt keine E-Mails: Bewahre dein Passwort sicher auf."
+
+#: accounts/templates/accounts/join.html
+msgid "Already have an account?"
+msgstr "Hast du schon ein Konto?"
+
+#: accounts/templates/accounts/link_gone.html
+msgid "This link cannot be used"
+msgstr "Dieser Link kann nicht verwendet werden"
+
+#: accounts/templates/accounts/link_gone.html
+msgid "Go to Doger"
+msgstr "Zu Doger"
+
+#: accounts/templates/accounts/password.html accounts/templates/accounts/profile.html accounts/templates/accounts/users.html templates/_tabbar.html templates/base.html
 msgid "Profile"
 msgstr "Profil"
+
+#: accounts/templates/accounts/password.html accounts/templates/accounts/user_confirm_delete.html gear/templates/gear/categories.html gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html gear/templates/gear/item_form.html packing/templates/packing/_done_dialog.html packing/templates/packing/_plan_dialog.html packing/templates/packing/edit.html packing/templates/packing/import_review.html packing/templates/packing/import_source.html packing/templates/packing/overview.html packing/templates/packing/trek.html packing/templates/packing/trek_confirm_delete.html
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: accounts/templates/accounts/password.html accounts/templates/accounts/profile.html
+msgid "Change password"
+msgstr "Passwort ändern"
+
+#: accounts/templates/accounts/password.html
+msgid "Your other devices will have to sign in again."
+msgstr "Deine anderen Geräte müssen sich neu anmelden."
 
 #: accounts/templates/accounts/profile.html
 msgid "Your gear and Treks in numbers, and how Doger shows you weights and prices."
@@ -292,7 +384,7 @@ msgstr "Strecke"
 msgid "Planned Treks"
 msgstr "Geplante Touren"
 
-#: accounts/templates/accounts/profile.html packing/templates/packing/_dates.html packing/templates/packing/_overview_past.html packing/templates/packing/trek.html
+#: accounts/templates/accounts/profile.html accounts/templates/accounts/users.html packing/templates/packing/_dates.html packing/templates/packing/_overview_past.html packing/templates/packing/trek.html
 msgid "j M"
 msgstr "j. N"
 
@@ -376,9 +468,54 @@ msgstr "Die Nutzung zählt nur abgeschlossene Touren. Schließe eine Tour ab, so
 msgid "Go to Treks"
 msgstr "Zu den Touren"
 
-#: accounts/templates/accounts/sign_in.html
-msgid "Sign in"
-msgstr "Anmelden"
+#: accounts/templates/accounts/profile.html accounts/templates/accounts/user_confirm_delete.html accounts/templates/accounts/users.html
+msgid "Users"
+msgstr "Benutzer"
+
+#: accounts/templates/accounts/profile.html
+msgid "Signing in"
+msgstr "Anmeldung"
+
+#: accounts/templates/accounts/profile.html
+#, python-format
+msgid "You sign in as <b>%(username)s</b> with your password, or through authentik."
+msgstr "Du meldest dich als <b>%(username)s</b> mit deinem Passwort oder mit authentik an."
+
+#: accounts/templates/accounts/profile.html
+#, python-format
+msgid "You sign in as <b>%(username)s</b> with your password."
+msgstr "Du meldest dich als <b>%(username)s</b> mit deinem Passwort an."
+
+#: accounts/templates/accounts/profile.html
+msgid "Disconnect authentik"
+msgstr "authentik trennen"
+
+#: accounts/templates/accounts/profile.html
+msgid "Link authentik"
+msgstr "authentik verknüpfen"
+
+#: accounts/templates/accounts/profile.html
+#, python-format
+msgid "Your photos take %(used)s MB of %(limit)s MB."
+msgstr "Deine Fotos belegen %(used)s MB von %(limit)s MB."
+
+#: accounts/templates/accounts/profile.html
+#, python-format
+msgid "Your photos take %(used)s MB."
+msgstr "Deine Fotos belegen %(used)s MB."
+
+#: accounts/templates/accounts/reset_password.html
+msgid "Choose a new password"
+msgstr "Neues Passwort wählen"
+
+#: accounts/templates/accounts/reset_password.html
+#, python-format
+msgid "For <b>%(username)s</b>. Your devices that are signed in will have to sign in again."
+msgstr "Für <b>%(username)s</b>. Deine angemeldeten Geräte müssen sich neu anmelden."
+
+#: accounts/templates/accounts/reset_password.html
+msgid "Save and sign in"
+msgstr "Speichern und anmelden"
 
 #: accounts/templates/accounts/sign_in.html
 msgid "Sign in to Doger"
@@ -388,17 +525,21 @@ msgstr "Bei Doger anmelden"
 msgid "Sign in with authentik"
 msgstr "Mit authentik anmelden"
 
-#: accounts/templates/accounts/sign_in.html instance/templates/instance/setup.html
-msgid "Local admin"
-msgstr "Lokaler Administrator"
+#: accounts/templates/accounts/sign_in.html
+msgid "or"
+msgstr "oder"
 
-#: accounts/templates/accounts/sign_in.html instance/forms.py
-msgid "Username"
-msgstr "Benutzername"
+#: accounts/templates/accounts/sign_in.html
+msgid "Sign in with a password"
+msgstr "Mit Passwort anmelden"
 
-#: accounts/templates/accounts/sign_in.html instance/forms.py
-msgid "Password"
-msgstr "Passwort"
+#: accounts/templates/accounts/sign_in.html
+msgid "New here?"
+msgstr "Neu hier?"
+
+#: accounts/templates/accounts/sign_in.html
+msgid "Forgot your password? Ask the person who runs this Doger."
+msgstr "Passwort vergessen? Frag die Person, die dieses Doger betreibt."
 
 #: accounts/templates/accounts/sign_in_failed.html
 msgid "Sign-in failed"
@@ -432,43 +573,242 @@ msgstr "Auch bei authentik abmelden"
 msgid "Sign in again"
 msgstr "Wieder anmelden"
 
+#: accounts/templates/accounts/user_confirm_delete.html gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
+#, python-format
+msgid "Delete %(name)s"
+msgstr "%(name)s löschen"
+
+#: accounts/templates/accounts/user_confirm_delete.html gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
+#, python-format
+msgid "Delete %(name)s?"
+msgstr "%(name)s löschen?"
+
+#: accounts/templates/accounts/user_confirm_delete.html gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/_menu.html packing/templates/packing/trek_confirm_delete.html
+msgid "Delete"
+msgstr "Löschen"
+
+#: accounts/templates/accounts/user_confirm_delete.html
+msgid "This deletes everything they have in Doger, for good: gear and photos, Pack Lists, Treks and Share Links. To only keep them out, disable them instead."
+msgstr "Löscht endgültig alles, was diese Person in Doger hat: Ausrüstung samt Fotos, Packlisten, Touren und Freigabelinks. Soll sie nur nicht mehr hineinkommen, deaktiviere stattdessen ihr Konto."
+
+#: accounts/templates/accounts/user_confirm_delete.html
+#, python-format
+msgid "Type their username, <b>%(username)s</b>, to confirm."
+msgstr "Gib zur Bestätigung den Benutzernamen <b>%(username)s</b> ein."
+
+#: accounts/templates/accounts/user_confirm_delete.html
+msgid "This is not their username."
+msgstr "Das ist nicht der Benutzername dieser Person."
+
+#: accounts/templates/accounts/users.html instance/templates/instance/setup.html
+msgid "Local admin"
+msgstr "Lokaler Administrator"
+
+#: accounts/templates/accounts/users.html gear/templates/gear/categories.html packing/templates/packing/_menu.html
+msgid "More"
+msgstr "Mehr"
+
+#: accounts/templates/accounts/users.html gear/templates/gear/categories.html gear/templates/gear/item_form.html packing/templates/packing/_menu.html
+msgid "Delete…"
+msgstr "Löschen…"
+
+#: accounts/templates/accounts/users.html gear/templates/gear/item.html packing/templates/packing/_dates.html packing/templates/packing/_overview_treks.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/_trek_since.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html
+msgid "j M Y"
+msgstr "j. N Y"
+
+#: accounts/templates/accounts/users.html packing/templates/packing/_share_box.html
+msgid "Copy"
+msgstr "Kopieren"
+
+#: accounts/templates/accounts/users.html packing/templates/packing/edit.html packing/templates/packing/trek.html
+msgid "Save"
+msgstr "Speichern"
+
+#: accounts/templates/accounts/users.html
+msgid "Who uses this Doger and who may join. What they have in it is private to them."
+msgstr "Wer dieses Doger nutzt und wer dazukommen darf. Was sie darin haben, bleibt privat."
+
+#: accounts/templates/accounts/users.html
+#, python-format
+msgid "A link for %(name)s to choose a new password"
+msgstr "Ein Link, mit dem %(name)s ein neues Passwort wählt"
+
+#: accounts/templates/accounts/users.html
+msgid "An invitation to Doger"
+msgstr "Eine Einladung zu Doger"
+
+#: accounts/templates/accounts/users.html
+msgid "The link to send"
+msgstr "Der Link zum Verschicken"
+
+#: accounts/templates/accounts/users.html
+msgid "Send it to them yourself. It works once, for 24 hours."
+msgstr "Schick ihn selbst weiter. Er funktioniert einmal, 24 Stunden lang."
+
+#: accounts/templates/accounts/users.html
+msgid "Send it yourself to the person you invite. It works once, for 7 days."
+msgstr "Schick sie selbst an die Person, die du einlädst. Sie funktioniert einmal, 7 Tage lang."
+
+#: accounts/templates/accounts/users.html
+msgid "Copy it now: it is not shown again."
+msgstr "Kopiere den Link jetzt: Er wird nicht noch einmal angezeigt."
+
+#: accounts/templates/accounts/users.html
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: accounts/templates/accounts/users.html
+msgid "Password and authentik"
+msgstr "Passwort und authentik"
+
+#: accounts/templates/accounts/users.html
+#, python-format
+msgid "signed in %(date)s"
+msgstr "zuletzt angemeldet am %(date)s"
+
+#: accounts/templates/accounts/users.html
+msgid "never signed in"
+msgstr "nie angemeldet"
+
+#: accounts/templates/accounts/users.html
+msgid "Disable"
+msgstr "Deaktivieren"
+
+#: accounts/templates/accounts/users.html
+msgid "Enable"
+msgstr "Aktivieren"
+
+#: accounts/templates/accounts/users.html
+msgid "Reset password"
+msgstr "Passwort zurücksetzen"
+
+#: accounts/templates/accounts/users.html
+msgid "Invitations"
+msgstr "Einladungen"
+
+#: accounts/templates/accounts/users.html
+#, python-format
+msgid "Made %(made)s, works until %(until)s"
+msgstr "Erstellt am %(made)s, gültig bis %(until)s"
+
+#: accounts/templates/accounts/users.html
+msgid "Revoke"
+msgstr "Widerrufen"
+
+#: accounts/templates/accounts/users.html
+msgid "Invite someone"
+msgstr "Jemanden einladen"
+
+#: accounts/templates/accounts/users.html
+msgid "Registration and storage"
+msgstr "Registrierung und Speicherplatz"
+
+#: accounts/templates/accounts/users.html
+msgid "MB"
+msgstr "MB"
+
 #: accounts/throttle.py
 msgid "Too many wrong passwords for this account. Try again in 15 minutes."
 msgstr "Zu viele falsche Passwörter für dieses Konto. Versuche es in 15 Minuten noch einmal."
 
-#: accounts/views.py
-msgid "authentik could not be reached. Try again in a moment."
-msgstr "authentik war nicht erreichbar. Versuche es gleich noch einmal."
+#: accounts/views/joining.py
+msgid "This link was used already, or is too old. Ask for a new one."
+msgstr "Dieser Link wurde schon benutzt oder ist zu alt. Bitte um einen neuen."
 
-#: accounts/views.py
-msgid "The answer from authentik could not be verified."
-msgstr "Die Antwort von authentik konnte nicht überprüft werden."
+#: accounts/views/joining.py
+msgid "This invitation was used already, or is too old. Ask for a new one."
+msgstr "Diese Einladung wurde schon benutzt oder ist zu alt. Bitte um eine neue."
 
-#: accounts/views.py
-msgid "This account is disabled in Doger."
-msgstr "Dieses Konto ist in Doger deaktiviert."
+#: accounts/views/joining.py
+#, python-format
+msgid "You are signed in as %(user)s. Sign out first, then open the link again."
+msgstr "Du bist als %(user)s angemeldet. Melde dich zuerst ab und öffne den Link dann noch einmal."
 
-#: accounts/views.py
+#: accounts/views/profile.py
 msgid "Preferences saved."
 msgstr "Einstellungen gespeichert."
 
-#: accounts/views.py
+#: accounts/views/profile.py
 msgid "Choose an archive file to import."
 msgstr "Wähle eine Archivdatei zum Importieren."
 
-#: accounts/views.py
+#: accounts/views/profile.py
 #, python-format
 msgid "Nothing was imported. %(reason)s"
 msgstr "Es wurde nichts importiert. %(reason)s"
 
-#: accounts/views.py
+#: accounts/views/profile.py
 msgid "An admin account cannot be deleted here: another admin deletes it from the admin pages."
 msgstr "Ein Administratorkonto kann hier nicht gelöscht werden: Das macht ein anderer Administrator auf den Verwaltungsseiten."
 
-#: accounts/views.py
+#: accounts/views/profile.py
 #, python-format
 msgid "Type your username, %(username)s, to delete your account."
 msgstr "Gib deinen Benutzernamen %(username)s ein, um dein Konto zu löschen."
+
+#: accounts/views/profile.py
+msgid "Password changed. Your other devices are signed out."
+msgstr "Passwort geändert. Deine anderen Geräte sind abgemeldet."
+
+#: accounts/views/sign_in.py
+msgid "authentik could not be reached. Try again in a moment."
+msgstr "authentik war nicht erreichbar. Versuche es gleich noch einmal."
+
+#: accounts/views/sign_in.py
+msgid "The answer from authentik could not be verified."
+msgstr "Die Antwort von authentik konnte nicht überprüft werden."
+
+#: accounts/views/sign_in.py
+msgid "This account is disabled in Doger."
+msgstr "Dieses Konto ist in Doger deaktiviert."
+
+#: accounts/views/sign_in.py
+msgid "You can now sign in through authentik too."
+msgstr "Du kannst dich jetzt auch mit authentik anmelden."
+
+#: accounts/views/sign_in.py
+msgid "authentik is disconnected."
+msgstr "authentik ist getrennt."
+
+#: accounts/views/sign_in.py
+#, python-format
+msgid "authentik was not linked. %(reason)s"
+msgstr "authentik wurde nicht verknüpft. %(reason)s"
+
+#: accounts/views/sign_in.py
+msgid "This authentik account is already linked to another account in Doger. Sign in with it, disconnect authentik on its Profile, then link authentik here again."
+msgstr "Dieses authentik-Konto ist in Doger schon mit einem anderen Konto verknüpft. Melde dich damit an, trenne authentik in seinem Profil und verknüpfe authentik dann hier noch einmal."
+
+#: accounts/views/sign_in.py
+msgid "This authentik account already has its own account in Doger, an admin account. Another admin has to delete it from the admin pages before you can link authentik here."
+msgstr "Dieses authentik-Konto hat in Doger schon ein eigenes Konto, ein Administratorkonto. Ein anderer Administrator muss es auf den Verwaltungsseiten löschen, bevor du authentik hier verknüpfen kannst."
+
+#: accounts/views/sign_in.py
+msgid "This authentik account already has its own account in Doger. Sign in with it, download its data if it has any, delete that account from its Profile, then link authentik here again."
+msgstr "Dieses authentik-Konto hat in Doger schon ein eigenes Konto. Melde dich damit an, lade seine Daten herunter, falls es welche hat, lösche jenes Konto in seinem Profil und verknüpfe authentik dann hier noch einmal."
+
+#: accounts/views/users.py packing/views/lists.py packing/views/treks.py
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: accounts/views/users.py
+msgid "Invitation revoked."
+msgstr "Einladung widerrufen."
+
+#: accounts/views/users.py
+#, python-format
+msgid "%(user)s can sign in again."
+msgstr "%(user)s kann sich wieder anmelden."
+
+#: accounts/views/users.py
+#, python-format
+msgid "%(user)s is disabled."
+msgstr "Das Konto von %(user)s ist deaktiviert."
+
+#: accounts/views/users.py
+#, python-format
+msgid "%(user)s is deleted."
+msgstr "Das Konto von %(user)s ist gelöscht."
 
 #: doger/fetch.py
 msgid "The site took too long to answer."
@@ -824,6 +1164,11 @@ msgstr "Sonstiges"
 msgid "Owned"
 msgstr "Im Besitz"
 
+#: gear/storage.py
+#, python-format
+msgid "Your photos take %(used)s MB of the %(limit)s MB you have: there is no room for this. Remove some photos first."
+msgstr "Deine Fotos belegen %(used)s MB von deinen %(limit)s MB: Dafür ist kein Platz mehr. Entferne zuerst einige Fotos."
+
 #: gear/templates/gear/_age.html
 #, python-format
 msgid "Bought %(year)s"
@@ -1024,7 +1369,7 @@ msgid_plural "%(counter)s years old on average"
 msgstr[0] "Im Schnitt %(counter)s Jahr alt"
 msgstr[1] "Im Schnitt %(counter)s Jahre alt"
 
-#: gear/templates/gear/_overview.html gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_menu.html
+#: gear/templates/gear/_overview.html gear/templates/gear/_selection.html gear/templates/gear/_sheet.html gear/templates/gear/item.html packing/templates/packing/_menu.html
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -1091,9 +1436,9 @@ msgstr "Packlisten"
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: gear/templates/gear/_selection.html
-msgid "Edit everything"
-msgstr "Alles bearbeiten"
+#: gear/templates/gear/_selection.html gear/templates/gear/_sheet.html
+msgid "Open its page"
+msgstr "Seite öffnen"
 
 #: gear/templates/gear/_sheet.html
 msgid "Previous"
@@ -1171,10 +1516,6 @@ msgstr "Nicht benutzt"
 msgid "All %(number)s Treks"
 msgstr "Alle %(number)s Touren"
 
-#: gear/templates/gear/_sheet.html
-msgid "Open its page"
-msgstr "Seite öffnen"
-
 #: gear/templates/gear/categories.html gear/templates/gear/inventory.html gear/templates/gear/item.html gear/templates/gear/item_form.html packing/templates/packing/_shared_entries.html packing/templates/packing/import_review.html templates/_tabbar.html templates/base.html
 msgid "Gear"
 msgstr "Ausrüstung"
@@ -1197,14 +1538,6 @@ msgstr "Name von %(name)s"
 msgid "Rename"
 msgstr "Umbenennen"
 
-#: gear/templates/gear/categories.html gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html gear/templates/gear/item_form.html packing/templates/packing/_done_dialog.html packing/templates/packing/_plan_dialog.html packing/templates/packing/edit.html packing/templates/packing/import_review.html packing/templates/packing/import_source.html packing/templates/packing/overview.html packing/templates/packing/trek.html packing/templates/packing/trek_confirm_delete.html
-msgid "Cancel"
-msgstr "Abbrechen"
-
-#: gear/templates/gear/categories.html packing/templates/packing/_menu.html
-msgid "More"
-msgstr "Mehr"
-
 #: gear/templates/gear/categories.html
 #, python-format
 msgid "Move %(name)s up"
@@ -1214,10 +1547,6 @@ msgstr "%(name)s nach oben"
 #, python-format
 msgid "Move %(name)s down"
 msgstr "%(name)s nach unten"
-
-#: gear/templates/gear/categories.html gear/templates/gear/item_form.html packing/templates/packing/_menu.html
-msgid "Delete…"
-msgstr "Löschen…"
 
 #: gear/templates/gear/categories.html
 msgid "New Category, e.g. Packraft"
@@ -1230,16 +1559,6 @@ msgstr "Neue Kategorie"
 #: gear/templates/gear/categories.html
 msgid "Add Category"
 msgstr "Kategorie hinzufügen"
-
-#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
-#, python-format
-msgid "Delete %(name)s"
-msgstr "%(name)s löschen"
-
-#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/trek_confirm_delete.html
-#, python-format
-msgid "Delete %(name)s?"
-msgstr "%(name)s löschen?"
 
 #: gear/templates/gear/category_confirm_delete.html
 #, python-format
@@ -1259,10 +1578,6 @@ msgstr "Es sind keine Ausrüstungsteile darunter eingeordnet."
 #: gear/templates/gear/category_confirm_delete.html
 msgid "Move and delete"
 msgstr "Verschieben und löschen"
-
-#: gear/templates/gear/category_confirm_delete.html gear/templates/gear/item_confirm_delete.html packing/templates/packing/_menu.html packing/templates/packing/trek_confirm_delete.html
-msgid "Delete"
-msgstr "Löschen"
 
 #: gear/templates/gear/inventory.html gear/views/items.py packing/templates/packing/_choose.html
 msgid "Add Gear Item"
@@ -1309,10 +1624,6 @@ msgstr "Noch keine Packliste."
 #: gear/templates/gear/item.html
 msgid "Where it has been"
 msgstr "Wo es dabei war"
-
-#: gear/templates/gear/item.html packing/templates/packing/_dates.html packing/templates/packing/_overview_treks.html packing/templates/packing/_story.html packing/templates/packing/_story_version.html packing/templates/packing/_trek_since.html packing/templates/packing/shared_trek.html packing/templates/packing/trek.html
-msgid "j M Y"
-msgstr "j. N Y"
 
 #: gear/templates/gear/item.html
 msgid "On no Trek yet."
@@ -1487,10 +1798,6 @@ msgstr[1] "In %(count)s Packlisten ausgetauscht."
 msgid "Setup code"
 msgstr "Einrichtungscode"
 
-#: instance/forms.py
-msgid "Password again"
-msgstr "Passwort wiederholen"
-
 #: instance/forms.py instance/templates/instance/setup.html
 msgid "Time zone"
 msgstr "Zeitzone"
@@ -1500,12 +1807,20 @@ msgid "This setup code is not valid. Check the container logs for the current on
 msgstr "Dieser Einrichtungscode ist ungültig. Der aktuelle steht in den Container-Logs."
 
 #: instance/forms.py
-msgid "This username is already taken."
-msgstr "Dieser Benutzername ist schon vergeben."
+msgid "Anyone can register"
+msgstr "Alle können sich registrieren"
 
 #: instance/forms.py
-msgid "The two passwords don't match."
-msgstr "Die beiden Passwörter stimmen nicht überein."
+msgid "Photos of each User"
+msgstr "Fotos pro Benutzer"
+
+#: instance/forms.py
+msgid "Whoever reaches the sign-in page can create an account, without an Invitation."
+msgstr "Wer die Anmeldeseite erreicht, kann ein Konto anlegen, ohne Einladung."
+
+#: instance/forms.py
+msgid "Over it, new photos are refused and everything else goes on. You have no limit."
+msgstr "Darüber werden neue Fotos abgelehnt, alles andere geht weiter. Für dich gilt keine Grenze."
 
 #: instance/templates/instance/setup.html
 msgid "Set up Doger"
@@ -1529,16 +1844,12 @@ msgid "or get a new one with <code>%(command)s</code>."
 msgstr "oder hol dir einen neuen mit <code>%(command)s</code>."
 
 #: instance/templates/instance/setup.html
-msgid "This account signs in with a password, so you can always get in, even if authentik is down. Everyone else signs in with authentik."
-msgstr "Dieses Konto meldet sich mit einem Passwort an, damit du immer hineinkommst, auch wenn authentik ausfällt. Alle anderen melden sich mit authentik an."
-
-#: instance/templates/instance/setup.html
-msgid "At least 12 characters."
-msgstr "Mindestens 12 Zeichen."
-
-#: instance/templates/instance/setup.html
 msgid "Finish setup"
 msgstr "Einrichtung abschließen"
+
+#: instance/templates/instance/setup.html
+msgid "This account signs in with a password, so you can always get in, even if authentik is down. Others join with an invitation from you, or through authentik."
+msgstr "Dieses Konto meldet sich mit einem Passwort an, damit du immer hineinkommst, auch wenn authentik ausfällt. Andere kommen mit einer Einladung von dir oder über authentik dazu."
 
 #: packing/comparison.py packing/templates/packing/_overview_trek.html packing/templates/packing/_summary.html
 msgid "Total pack weight"
@@ -1935,10 +2246,6 @@ msgid "Open"
 msgstr "Öffnen"
 
 #: packing/templates/packing/_share_box.html
-msgid "Copy"
-msgstr "Kopieren"
-
-#: packing/templates/packing/_share_box.html
 msgid "Anyone with the link sees names, weights and photos, never prices, notes or Labels. Switching it off kills the link; switching it on again makes a new one."
 msgstr "Wer den Link hat, sieht Namen, Gewichte und Fotos, nie Preise, Notizen oder Schlagwörter. Beim Ausschalten wird der Link ungültig; beim erneuten Einschalten entsteht ein neuer."
 
@@ -2222,10 +2529,6 @@ msgstr "Statistik"
 msgid "Swaps and data problems to look at"
 msgstr "Tauschideen und Datenprobleme zum Ansehen"
 
-#: packing/templates/packing/edit.html packing/templates/packing/trek.html
-msgid "Save"
-msgstr "Speichern"
-
 #: packing/templates/packing/import_review.html
 msgid "Review import"
 msgstr "Import prüfen"
@@ -2493,10 +2796,6 @@ msgstr "%(name)s importiert: %(linked)s verknüpft, %(new)s neue Ausrüstungstei
 msgid "Imported %(name)s: %(linked)s linked, %(new)s new Gear Items, %(skipped)s skipped."
 msgstr "%(name)s importiert: %(linked)s verknüpft, %(new)s neue Ausrüstungsteile, %(skipped)s übersprungen."
 
-#: packing/views/lists.py packing/views/treks.py
-msgid "Saved."
-msgstr "Gespeichert."
-
 #: packing/views/lists.py
 msgid "A Pack List needs a name."
 msgstr "Eine Packliste braucht einen Namen."
@@ -2575,10 +2874,6 @@ msgstr "Die Version dieses Doger"
 #: templates/_about_links.html
 msgid "Source code"
 msgstr "Quellcode"
-
-#: templates/_footer.html
-msgid "Your trekking gear, what you pack, and how much it gets used."
-msgstr "Deine Trekkingausrüstung, was du einpackst und wie oft du es nutzt."
 
 #: templates/_snackbar.html
 msgid "Undo"

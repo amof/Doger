@@ -39,6 +39,13 @@ def make_item(hiker):
     return make
 
 
+@pytest.fixture
+def media(settings, tmp_path):
+    """An empty folder for the photos of this test."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return settings.MEDIA_ROOT
+
+
 @pytest.fixture(autouse=True)
 def empty_cache():
     """Counts of wrong passwords must not carry from one test to the next."""

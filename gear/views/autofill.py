@@ -16,6 +16,7 @@ from doger.fetch import TOTAL_TIMEOUT, FetchError, fetch
 
 from ..autofill import decode, extract
 from ..images import forget_old_tmp_images, process_upload, tmp_image_name
+from ..storage import StorageFull, check_room
 
 PAGE_MAX_BYTES = 3_000_000
 IMAGE_MAX_BYTES = 10_000_000
@@ -23,7 +24,7 @@ TOKEN = re.compile(r"^[0-9a-f]{32}$")
 
 
 def _fetch_image(user, image_url, deadline):
-    """Download, check and store the product image; return its token, or None."""
+    """Download, check and store the product image; return its token, or None. Raises StorageFull."""
     try:
         got = fetch(image_url, max_bytes=IMAGE_MAX_BYTES, deadline=deadline, accept="image/*")
         if not got.content_type.startswith("image/"):
@@ -31,6 +32,7 @@ def _fetch_image(user, image_url, deadline):
         content = process_upload(ContentFile(got.body, name="image"))
     except (FetchError, ValidationError):
         return None
+    check_room(user, content.size)
     token = uuid.uuid4().hex
     default_storage.save(tmp_image_name(user, token), content)
     return token
@@ -53,16 +55,19 @@ def autofill(request):
     found = extract(decode(page.body, page.charset), page.url)
     user = request.user
     forget_old_tmp_images()  # of every User: some never come back to their form
-    token = _fetch_image(user, found["image_url"], deadline) if found["image_url"] else None
-
-    notes = []
+    notes, token = [], None
+    if found["image_url"]:
+        try:
+            token = _fetch_image(user, found["image_url"], deadline)
+            if not token:
+                notes.append(_("The product image could not be downloaded."))
+        except StorageFull as exc:
+            notes.extend(exc.messages)
     price = found["price"]
     if price is not None and found["currency"] and found["currency"].upper() != user.currency:
         notes.append(_("The page shows a price in %(currency)s, not %(yours)s; price left empty.")
                      % {"currency": found["currency"].upper(), "yours": user.currency})
         price = None
-    if found["image_url"] and not token:
-        notes.append(_("The product image could not be downloaded."))
 
     data = {
         "source": found["source"],

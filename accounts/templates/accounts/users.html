@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Users" %}{% endblock %}
+{% block content %}
+<header class="short-head">
+  <a href="{% url 'accounts:profile' %}" class="back-link">← {% translate "Profile" %}</a>
+  <h1>{% translate "Users" %}</h1>
+  <p class="muted">{% translate "Who uses this Doger and who may join. What they have in it is private to them." %}</p>
+</header>
+
+{% if new_link %}
+<section class="card new-link" role="status">
+  <p><b>{% if new_link.user %}{% blocktranslate trimmed with name=new_link.user %}A link for {{ name }} to choose a new password{% endblocktranslate %}{% else %}{% translate "An invitation to Doger" %}{% endif %}</b></p>
+  <div><input type="text" readonly value="{{ new_link.url }}" aria-label="{% translate "The link to send" %}"><button class="btn btn-primary" type="button" data-copy="{{ new_link.url }}">{% include "_icon.html" with name="copy" %}<span data-copy-label>{% translate "Copy" %}</span></button></div>
+  <p class="small">{% if new_link.user %}{% translate "Send it to them yourself. It works once, for 24 hours." %}{% else %}{% translate "Send it yourself to the person you invite. It works once, for 7 days." %}{% endif %} {% translate "Copy it now: it is not shown again." %}</p>
+</section>
+{% endif %}
+
+<section class="card short-card" aria-label="{% translate "Users" %}">
+  <ul class="people">
+    {% for someone in users %}
+    <li{% if not someone.is_active %} class="is-off"{% endif %}>
+      <div class="who"><b>{{ someone }}</b>{% if someone.is_local_admin %} <span class="badge badge-retired">{% translate "Local admin" %}</span>{% endif %}{% if not someone.is_active %} <span class="badge badge-warn">{% translate "Disabled" %}</span>{% endif %}
+        <small>{% if someone.display_name and someone.display_name != someone.username %}{{ someone.username }} · {% endif %}{% if someone.has_password and someone.oidc_subject %}{% translate "Password and authentik" %}{% elif someone.oidc_subject %}authentik{% else %}{% translate "Password" %}{% endif %} · {% if someone.last_login %}{% blocktranslate trimmed with date=someone.last_login|date:_("j M Y") %}signed in {{ date }}{% endblocktranslate %}{% else %}{% translate "never signed in" %}{% endif %}</small></div>
+      {% if not someone.is_local_admin %}
+      <form method="post" action="{% url 'accounts:set_active' someone.pk %}">{% csrf_token %}<button class="btn btn-sm" name="active" value="{% if someone.is_active %}no{% else %}yes{% endif %}">{% if someone.is_active %}{% translate "Disable" %}{% else %}{% translate "Enable" %}{% endif %}</button></form>
+      <details class="menu"><summary class="btn btn-ghost btn-icon" aria-label="{% translate "More" %}: {{ someone }}" title="{% translate "More" %}">⋯</summary><div>
+        {% if someone.has_password and someone.is_active %}<form method="post" action="{% url 'accounts:make_reset_link' someone.pk %}">{% csrf_token %}<button>{% include "_icon.html" with name="key" %}{% translate "Reset password" %}</button></form>{% endif %}
+        <a class="is-danger" href="{% url 'accounts:delete_user' someone.pk %}">{% include "_icon.html" with name="trash" %}{% translate "Delete…" %}</a>
+      </div></details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card short-card" aria-labelledby="invitations-title">
+  <h2 id="invitations-title">{% translate "Invitations" %}</h2>
+  {% if invitations %}
+  <ul class="people">
+    {% for invitation in invitations %}
+    <li><div class="who">{% blocktranslate trimmed with made=invitation.created_at|date:_("j M") until=invitation.expires_at|date:_("j M") %}Made {{ made }}, works until {{ until }}{% endblocktranslate %}</div>
+      <form method="post" action="{% url 'accounts:revoke_invitation' invitation.pk %}">{% csrf_token %}<button class="btn btn-sm">{% translate "Revoke" %}</button></form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form class="invite" method="post" action="{% url 'accounts:invite' %}">{% csrf_token %}<button class="btn btn-primary">{% include "_icon.html" with name="plus" %}{% translate "Invite someone" %}</button></form>
+</section>
+
+<form class="card short-card form" method="post" action="{% url 'accounts:save_joining' %}" aria-labelledby="joining-title">
+  {% csrf_token %}
+  <h2 id="joining-title">{% translate "Registration and storage" %}</h2>
+  <div class="short-fields">
+    <div class="joining-open"><label class="switch">{{ form.registration_open }}<span></span><b class="sr-only">{{ form.registration_open.label }}</b></label>
+      <div><b>{{ form.registration_open.label }}</b><small class="field-help">{{ form.registration_open.help_text }}</small></div></div>
+    {% include "gear/_item_field.html" with field=form.storage_limit_mb suffix=_("MB") css="joining-limit" %}
+  </div>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{% translate "Save" %}</button></div>
+</form>
+{% endblock %}

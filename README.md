@@ -27,7 +27,7 @@ Doger keeps track of what you own, what you pack for an outing, and how much eac
 - **Treks**: each time you took a list out: a packing checklist before you leave, then a record of what was carried, and how the list evolved from one to the next.
 - **In your language**: English, French, Spanish, German, Italian, Dutch and Portuguese.
 - **Your data stays yours**: LighterPack import and export, read-only Share Links, and one Archive with everything you have.
-- **Sign-in through authentik**, with a Local Admin for when it is down.
+- **Passwords or SSO**: invite people with a link, open registration, connect authentik, or all of them.
 
 The words used everywhere (Gear Item, Pack List, Trek, Base Weight…) are defined in the [glossary](GLOSSARY.md).
 
@@ -40,7 +40,7 @@ cp .env.example .env        # set DOGER_SECRET_KEY and DOGER_BASE_URL
 docker compose pull && docker compose up -d
 ```
 
-Then open Doger and follow the setup page. The [install guide](docs/install.md) covers authentik, backups and upgrades.
+Then open Doger and follow the setup page. The [install guide](docs/install.md) covers inviting others, authentik, backups and upgrades.
 
 ## Documentation
 

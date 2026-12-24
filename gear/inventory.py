@@ -7,12 +7,13 @@ from urllib.parse import urlencode
 
 from django.utils.translation import gettext as _
 
+from doger.names import folded
 from doger.params import int_param
 
 from packing.swaps import pack_lists_holding
 from packing.usage import usage_by_gear_item
 
-from .models import GearItem, folded, normalise_label
+from .models import GearItem, normalise_label
 
 OWNED, WISHLIST, RETIRED = GearItem.Status.OWNED, GearItem.Status.WISHLIST, GearItem.Status.RETIRED
 # What the page opens on: the gear a User has or may have soon. Retired gear is shown only when asked for.

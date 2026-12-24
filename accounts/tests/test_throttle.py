@@ -70,3 +70,16 @@ def test_the_lock_ends_with_the_window(client, local_admin, monkeypatch):
     monkeypatch.setattr(time, "time", lambda: now + throttle.WINDOW + 1)
 
     assert _guess(client, "/auth/login/", PASSWORD).status_code == 302
+
+
+@pytest.mark.django_db
+def test_usernames_that_differ_by_capitals_alone_are_counted_apart(client, local_admin, django_user_model):
+    django_user_model.objects.create_superuser("Admin", "", PASSWORD)
+    for _ in range(throttle.LIMIT - 1):
+        _guess(client, "/auth/login/", "nope")
+
+    assert _guess(client, "/auth/login/", PASSWORD, username="Admin").status_code == 302
+    client.logout()
+    _guess(client, "/auth/login/", "nope")
+
+    assert throttle.locked("admin") and not throttle.locked("Admin")

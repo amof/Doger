@@ -21,6 +21,8 @@ All settings are environment variables starting with `DOGER_`; see [.env.example
 | `DOGER_LOG_LEVEL` | no | `INFO` | Log level. |
 | `DOGER_DATA_DIR` | no | `/data` | Where state is stored. Leave as is in Docker. |
 
-¹ Set all three to enable sign-in with authentik, or none of them for a local-admin-only install.
+¹ Set all three to enable sign-in with authentik, or none of them: then everyone signs in with a password.
+
+Who may join without authentik, and how much space their photos may take, is set in Doger, on the **Users** page: see [Let others in](install.md#let-others-in).
 
 Restart Doger (`docker compose up -d`) after changing `.env`.
