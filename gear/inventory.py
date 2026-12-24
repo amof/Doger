@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from doger.names import folded
 from doger.params import int_param
 
-from packing.swaps import pack_lists_holding
+from packing.places import pack_lists_holding
 from packing.usage import usage_by_gear_item
 
 from .models import GearItem, normalise_label

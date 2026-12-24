@@ -81,6 +81,12 @@ class Category(models.Model):
         return place if isinstance(place, int) else None
 
     @classmethod
+    def add_last(cls, owner, name):
+        """A new Category, after the others."""
+        last = owner.categories.aggregate(last=models.Max("position"))["last"]
+        return owner.categories.create(name=name[:80], position=0 if last is None else last + 1)
+
+    @classmethod
     def create_defaults(cls, owner):
         with translation.override("en"):
             cls.objects.bulk_create(

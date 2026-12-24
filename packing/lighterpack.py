@@ -1,18 +1,25 @@
-"""Ticket 17: read a LighterPack list (CSV export) and match it to a User's gear."""
+"""Tickets 17 and 20: read a LighterPack list (a CSV export), match it to a User's gear and import it as a new Pack
+List; write one."""
 
 import csv
 import difflib
 import io
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
 
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.db import transaction
 from django.utils.translation import gettext as _
 
 from doger import units as u
-from gear.models import fallback_category_name
+from doger.names import folded
+from gear.categories import Categories
+from gear.models import Category, GearItem, fallback_category_name
 
-from .models import MAX_QUANTITY
+from . import contents
+from .models import MAX_QUANTITY, PackList
 
 EXPECTED = ["item name", "category", "desc", "qty", "weight", "unit", "url", "price", "worn", "consumable"]
 UNIT_GRAMS = {
@@ -141,17 +148,126 @@ def as_session(rows):
     return [asdict(r) for r in rows]
 
 
+def from_session(data):
+    return [Row(**r) for r in data]
+
+
+# ---------- import ----------
+
+# What to do with a Row; or the id of the Gear Item to take for it.
+NEW, SKIP = "new", "skip"
+
+
+@dataclass
+class Suggestion:
+    """A Row, and what Doger proposes to do with it."""
+
+    row: Row
+    exact: GearItem | None  # the User's own of the same name, which it takes by default
+    similar: GearItem | None  # one to look at, when there is no exact one
+
+    @property
+    def default(self):
+        return self.exact.pk if self.exact else NEW
+
+    @property
+    def weight_differs(self):
+        return bool(self.exact and abs(self.exact.weight_grams - self.row.grams) > 2)
+
+
+@dataclass
+class TheirCategory:
+    """A Category of the LighterPack list."""
+
+    name: str
+    match: Category | None  # the User's own of the same name
+    count: int = 0  # Rows
+
+
+@dataclass
+class Review:
+    """A LighterPack list beside a User's gear, before it is imported."""
+
+    user: object
+    rows: list  # Suggestions, in the order of the list
+    categories: list  # TheirCategories, in the order of the list
+
+
+@dataclass
+class Imported:
+    pack_list: PackList
+    linked: int = 0
+    new: int = 0
+    skipped: int = 0
+    categories: list = field(default_factory=list)  # those added for it
+
+
+def _available(user):
+    return user.gear_items.exclude(status=GearItem.Status.RETIRED)
+
+
+def review(user, rows):
+    own, theirs = Categories(user), {}
+    for row in rows:
+        theirs.setdefault(row.category, TheirCategory(row.category, own.find(row.category))).count += 1
+    return Review(user=user, categories=list(theirs.values()),
+                  rows=[Suggestion(row, exact, similar) for row, (exact, similar)
+                        in zip(rows, match(rows, _available(user)), strict=True)])
+
+
+@transaction.atomic
+def import_list(reviewed, name, actions=None, categories=None):
+    """Make a Pack List of what review() returned, as the User decided; what they left open goes as it suggests.
+
+    actions: {the place of a Row: NEW, SKIP, or the id of a Gear Item}; one the User does not have, or that is
+    Retired by now, makes a new Gear Item. categories: {the name of a Category in LighterPack: the id of the User's
+    own for its new Gear Items}; without one, the Category of that name, added if there is none.
+    """
+    user, actions, categories = reviewed.user, actions or {}, categories or {}
+    available, own = {i.pk: i for i in _available(user)}, Categories(user)
+    chosen = {c.pk: c for c in user.categories.all()}
+    done = Imported(PackList.objects.create(owner=user, name=name[:120]))
+    lines = []
+    for place, suggestion in enumerate(reviewed.rows):
+        row, action = suggestion.row, actions.get(place, suggestion.default)
+        if action == SKIP:
+            done.skipped += 1
+            continue
+        item = available.get(action)
+        if item:
+            done.linked += 1
+        else:
+            category = chosen.get(categories.get(row.category)) or own.find_or_add(row.category)
+            item = _new_gear_item(user, row, category)
+            done.new += 1
+        lines.append(contents.Line(item, row.qty, row.worn, row.consumable))
+    contents.add(done.pack_list, lines)
+    done.categories = own.added
+    return done
+
+
+def _new_gear_item(user, row, category):
+    try:
+        URLValidator(schemes=["http", "https"])(row.url)
+        product_url = row.url
+    except ValidationError:
+        product_url = ""
+    return GearItem.objects.create(
+        owner=user, category=category, name=row.name, notes=row.desc, weight_grams=row.grams, quantity_owned=row.qty,
+        product_url=product_url, price=Decimal(row.price) if row.price else None)
+
+
 def match(rows, items):
-    """For each row: the Gear Item with the same name (ignoring case, with or without the brand), and a similar one."""
+    """For each Row: the Gear Item with the same name (ignoring case, with or without the brand), and a similar one."""
     by_name = {}
     for item in items:
-        by_name.setdefault(item.name.strip().lower(), item)
+        by_name.setdefault(folded(item.name.strip()), item)
         if item.brand:
-            by_name.setdefault(f"{item.brand} {item.name}".strip().lower(), item)
+            by_name.setdefault(folded(f"{item.brand} {item.name}".strip()), item)
     names = list(by_name)
     out = []
     for row in rows:
-        key = row["name"].strip().lower()
+        key = folded(row.name.strip())
         exact = by_name.get(key)
         similar = None
         if not exact:

@@ -20,10 +20,9 @@ from django.views.decorators.http import require_POST, require_safe
 from doger.params import int_param
 from gear.models import GearItem
 
-from .. import undo
+from .. import contents, undo
 from ..forms import PackListForm, PlanTrekForm
-from ..models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
-from ..outings import follow
+from ..models import PackList, Trek, TrekEntry
 from ..places import entries_url
 from ..statistics import hints, suggestion_count
 from ..weights import group_by_category, summarize, target_gap
@@ -122,9 +121,6 @@ def pack_list_edit(request, pk, planning=None):
         else:
             messages.error(request, _("The Target Base Weight must be a weight of 0 or more."))
         return redirect("packing:edit", pk=pk)
-    for trek in pack_list.treks.all():
-        if trek.follows_list:
-            follow(trek)
     context = _editor_context(request, pack_list)
     context["form"] = PackListForm(instance=pack_list, units=request.user.units) if planning else form
     context.update(plan_form=planning or plan_form(), open_plan=planning is not None or "plan" in request.GET, treks_button=treks_button(pack_list))
@@ -133,8 +129,7 @@ def pack_list_edit(request, pk, planning=None):
     return render(request, "packing/edit.html", context)
 
 
-# How an Entry is taken. The sheet beside the page shows a Gear Item again when its Entries change.
-WAYS = ("packed", "worn", "consumable")
+# The sheet beside the page shows a Gear Item again when its Entries change.
 ENTRIES_EVENT = "doger:entries"
 
 
@@ -160,9 +155,8 @@ def entry_choose(request, pk, kind="list"):
 def entry_add(request, pk, kind="list"):
     container = _container(request, kind, pk)
     item = get_object_or_404(request.user.gear_items, pk=int_param(request.POST.get("gear_item")))
-    if item.status == GearItem.Status.RETIRED:
+    if not contents.add(container, [contents.Line(item)]):
         return HttpResponseBadRequest(_("Retired Gear Items cannot be added."))
-    container.entries.create(gear_item=item, quantity=1)
     return _changed(_render_editor(request, container, kind, "_entries_added"))
 
 
@@ -172,16 +166,13 @@ def entries_add_label(request, pk, kind="list"):
     container = _container(request, kind, pk)
     label = get_object_or_404(request.user.labels, name=request.POST.get("label", ""))
     present = set(container.entries.values_list("gear_item_id", flat=True))
-    to_add = [i for i in label.gear_items.exclude(status=GearItem.Status.RETIRED).order_by("name")
-              if i.pk not in present]
-    for i in to_add:
-        container.entries.create(gear_item=i)
-    if to_add:
-        names = ", ".join(i.name for i in to_add)
+    added = contents.add(container, [contents.Line(i) for i in label.gear_items.order_by("name") if i.pk not in present])
+    if added:
+        names = ", ".join(e.gear_item.name for e in added)
         text = ngettext(
             "Added %(count)s Gear Item labelled #%(label)s: %(names)s.",
-            "Added %(count)s Gear Items labelled #%(label)s: %(names)s.", len(to_add),
-        ) % {"count": len(to_add), "label": label.name, "names": names}
+            "Added %(count)s Gear Items labelled #%(label)s: %(names)s.", len(added),
+        ) % {"count": len(added), "label": label.name, "names": names}
     else:
         text = _("Every Gear Item labelled #%(label)s is already in this list.") % {
             "label": label.name}
@@ -191,21 +182,19 @@ def entries_add_label(request, pk, kind="list"):
 @require_POST
 def entry_update(request, pk, entry_pk, kind="list"):
     container, entry = _entry(request, kind, pk, entry_pk)
-    if "quantity" in request.POST:
-        with contextlib.suppress(ValueError):  # not a number: the quantity stays as it was
-            entry.quantity = min(max(1, int(request.POST["quantity"])), MAX_QUANTITY)
-    if request.POST.get("way") in WAYS:
-        entry.worn, entry.consumable = (request.POST["way"] == way for way in ("worn", "consumable"))
-    entry.save()
+    quantity, way = None, request.POST.get("way")
+    with contextlib.suppress(ValueError):  # not a number: the quantity stays as it was
+        quantity = int(request.POST.get("quantity", ""))
+    contents.change(entry, quantity=quantity, way=way if way in contents.WAYS else None)
     return _changed(_render_editor(request, container, kind, "_entry_changed", entry))
 
 
 @require_POST
 def entry_remove(request, pk, entry_pk, kind="list"):
     container, entry = _entry(request, kind, pk, entry_pk)
-    token = undo.remember(request, undo.snapshot_entry(container, entry))
+    token = undo.remember(request, undo.snapshot_entry(entry))
     name = entry.gear_item.name
-    entry.delete()
+    contents.remove(entry)
     return undo.hx_snackbar(_render_editor(request, container, kind, "_entry_removed", entry),
                             _("Removed %(name)s.") % {"name": name}, token, also={ENTRIES_EVENT: {}})
 
@@ -217,11 +206,7 @@ def pack_list_duplicate(request, pk):
     copy = PackList.objects.create(owner=request.user, name=(_("%(name)s (copy)") % {"name": original.name})[:120],
                                    description=original.description,
                                    target_base_weight_grams=original.target_base_weight_grams)
-    PackListEntry.objects.bulk_create(
-        PackListEntry(pack_list=copy, gear_item_id=e.gear_item_id, quantity=e.quantity,
-                      worn=e.worn, consumable=e.consumable)
-        for e in original.entries.all()
-    )
+    contents.copy(original.entries.all(), copy)
     messages.success(request, _("Duplicated %(name)s.") % {"name": original.name})
     return redirect("packing:edit", pk=copy.pk)
 

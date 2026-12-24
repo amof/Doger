@@ -12,10 +12,10 @@ from django.views.decorators.http import require_POST
 from doger.params import int_param
 from gear.models import GearItem
 
-from .. import undo
+from .. import contents, undo
 from ..forms import MarkDoneForm, TrekForm
-from ..models import PackList, PackListEntry, Trek
-from ..outings import changes, follow, story
+from ..models import PackList, Trek
+from ..outings import changes, story
 from ..weights import group_by_category, summarize, target_gap
 from .lists import _editor_context, _render_editor, _with_entries, pack_list_edit, plan_form
 
@@ -37,7 +37,7 @@ def list_treks(request, pk):
     trek.owner, trek.source_pack_list = request.user, pack_list
     with transaction.atomic():
         trek.save()
-        follow(trek)  # also when it already left: a Trek noted down afterwards starts from the list as it is today
+        contents.take(trek)  # also when it already left: a Trek noted down afterwards starts from the list as it is today
     return redirect("packing:trek", pk=trek.pk)
 
 
@@ -48,16 +48,12 @@ def trek_file(request, pk):
     trek = get_object_or_404(Trek, pk=pk, owner=request.user, source_pack_list=None)
     if request.POST.get("list") == "new":
         pack_list = PackList.objects.create(owner=request.user, name=trek.name)
-        PackListEntry.objects.bulk_create(
-            PackListEntry(pack_list=pack_list, gear_item_id=e.gear_item_id, quantity=e.quantity, worn=e.worn,
-                          consumable=e.consumable)
-            for e in trek.entries.exclude(gear_item__status=GearItem.Status.RETIRED))
+        contents.copy(trek.entries.exclude(gear_item__status=GearItem.Status.RETIRED), pack_list)
     else:
         pack_list = get_object_or_404(request.user.pack_lists, pk=int_param(request.POST.get("list")))
     trek.source_pack_list = pack_list
     trek.save(update_fields=["source_pack_list"])
-    if trek.follows_list:
-        follow(trek)
+    contents.follow(trek)
     messages.success(request, _("%(trek)s is now in %(list)s.") % {"trek": trek.name, "list": pack_list.name})
     if request.POST.get("list") == "new":
         return redirect("packing:edit", pk=pack_list.pk)
@@ -97,15 +93,14 @@ def _checklist_context(request, trek):
 
 def trek_detail(request, pk):
     trek = get_object_or_404(Trek, pk=pk, owner=request.user)
-    if trek.follows_list:
-        follow(trek)
     form = TrekForm(request.POST or None, instance=trek)
     if trek.is_done:
         # Dates, distance and Entries are history now; only name and notes stay editable.
         for name in ("start_date", "end_date", "distance_km"):
             form.fields[name].disabled = True
     if request.method == "POST" and form.is_valid():
-        form.save()
+        with transaction.atomic():
+            contents.follow(form.save())  # new dates may have it ahead again
         messages.success(request, _("Saved."))
         return redirect("packing:trek", pk=pk)
     done_form = None if trek.is_done else MarkDoneForm(
@@ -156,21 +151,22 @@ def trek_delete(request, pk):
 
 @transaction.atomic
 def mark_done(trek, data, wishlist):
-    bought = [item for item in wishlist if data[f"resolve_{item.pk}"] == "owned"]
-    for item in bought:
-        item.status = GearItem.Status.OWNED
-        item.save(update_fields=["status", "updated_at"])
-    # Only now: on the day it starts a Trek still follows its list, and does so again when a Gear Item is saved.
-    trek.entries.filter(gear_item__in=[item for item in wishlist if item not in bought]).delete()
-    # Freeze weights: later edits to Gear Items do not change a Done Trek.
-    for entry in trek.entries.select_related("gear_item"):
-        entry.frozen_weight_grams = entry.gear_item.weight_grams
-        entry.save(update_fields=["frozen_weight_grams"])
+    # First: a Trek that is Done follows its list no more, not even when a wish that is bought becomes Owned.
     trek.end_date = data["end_date"]
     trek.distance_km = data["distance_km"]
     trek.status = Trek.Status.DONE
     trek.done_at = timezone.now()
     trek.save()
+    bought = [item for item in wishlist if data[f"resolve_{item.pk}"] == "owned"]
+    for item in bought:
+        item.status = GearItem.Status.OWNED
+        item.save(update_fields=["status", "updated_at"])
+    for entry in trek.entries.filter(gear_item__in=[item for item in wishlist if item not in bought]):
+        contents.remove(entry)
+    # Freeze weights: later edits to Gear Items do not change a Done Trek.
+    for entry in trek.entries.select_related("gear_item"):
+        entry.frozen_weight_grams = entry.gear_item.weight_grams
+        entry.save(update_fields=["frozen_weight_grams"])
 
 
 @require_POST

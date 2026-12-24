@@ -2,6 +2,7 @@
 
 import pytest
 
+from accounts import usernames
 from accounts.models import User
 from accounts.oidc import provision_user
 
@@ -75,3 +76,19 @@ def test_claims_sent_as_null_count_as_empty():
 
     assert user.username == "abc123"
     assert (user.email, user.first_name, user.last_name) == ("", "", "")
+
+
+def test_a_username_is_the_same_however_its_accents_are_written():
+    """An "é" is one character or an "e" and an accent: they look the same, so authentik may send either."""
+    two, one = "e\u0301lodie", "\u00e9lodie"
+    first = provision_user(claims(sub="1", preferred_username=two))
+    second = provision_user(claims(sub="2", preferred_username=two))
+
+    assert (first.username, second.username) == (one, f"{one}-2")
+
+
+def test_a_username_stored_before_with_a_separate_accent_is_still_taken(django_user_model):
+    django_user_model.objects.create(username="e\u0301lodie")
+
+    assert usernames.taken("\u00e9lodie")
+    assert provision_user(claims(preferred_username="e\u0301lodie")).username == "\u00e9lodie-2"

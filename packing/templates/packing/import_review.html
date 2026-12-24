@@ -17,7 +17,7 @@
     </header>
     <table class="gear"><thead><tr><th>{% translate "In LighterPack" %}</th><th>{% translate "In Doger" %}</th></tr></thead>
       <tbody>
-        {% for c in lp_categories %}
+        {% for c in review.categories %}
         <tr>
           <td>{{ c.name }} <span class="muted small">· {% blocktranslate trimmed count counter=c.count %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktranslate %}</span></td>
           <td><select class="compact" name="cat_{{ forloop.counter0 }}" style="max-width:280px" aria-label="{{ c.name }}: {% translate "In Doger" %}" data-category-select>
@@ -38,14 +38,14 @@
     <table class="gear">
       <thead><tr><th>{% translate "LighterPack row" %}</th><th class="r">{% translate "Qty" %}</th><th class="r">{% translate "Weight" %}</th><th class="import-as">{% translate "Import as" %}</th></tr></thead>
       <tbody>
-        {% for r in rows %}
+        {% for r in review.rows %}
         <tr>
           <td><div class="item-name">{{ r.row.name }}{% if r.row.worn %} <span class="tag-worn">{% translate "Worn" %}</span>{% elif r.row.consumable %} <span class="tag-cons">{% translate "Consumable" %}</span>{% endif %}</div>
             <div class="item-sub">{{ r.row.category }}{% if r.row.desc %} · {{ r.row.desc }}{% endif %}</div></td>
           <td class="r num">× {{ r.row.qty }}</td>
           <td class="r"><span class="num">{{ r.row.grams|weight:units }}</span><div class="item-sub num">{% blocktranslate trimmed with weight=r.row.original %}{{ weight }} each{% endblocktranslate %}</div></td>
           <td>
-            <select class="compact" name="row_{{ r.i }}" data-row-select aria-label="{{ r.row.name }}: {% translate "Import as" %}">
+            <select class="compact" name="row_{{ forloop.counter0 }}" data-row-select aria-label="{{ r.row.name }}: {% translate "Import as" %}">
               {% if r.exact %}<option value="link:{{ r.exact.pk }}" selected>{% blocktranslate trimmed with name=r.exact %}Link to {{ name }}{% endblocktranslate %}</option>{% endif %}
               {% if r.similar %}<option value="link:{{ r.similar.pk }}">{% blocktranslate trimmed with name=r.similar %}Link to {{ name }} (similar){% endblocktranslate %}</option>{% endif %}
               <option value="new"{% if not r.exact %} selected{% endif %}>{% translate "Create new Gear Item" %}</option>

@@ -24,7 +24,7 @@ One test checks the translations with GNU gettext (`xgettext`) and is skipped wi
 
 ## Where code goes
 
-The apps follow [GLOSSARY.md](../GLOSSARY.md): `gear` (Gear Items, Categories, Labels), `packing` (Pack Lists, Treks, Entries, Share Links), `accounts` (Users, sign-in, Profile, Archive) and `instance` (setup, backup). Tools every app uses are in `doger/`: weights and money (`units.py`), the guarded URL fetcher (`fetch.py`) and the template tags. Each piece of logic lives in the app whose data it reads, and in every app HTTP code goes in `views/` (or `views.py` when small), forms in `forms.py` and routes in one `urls.py`. Decisions that would surprise a reader are explained in [docs/adr](adr/).
+The apps follow [GLOSSARY.md](../GLOSSARY.md): `gear` (Gear Items, Categories, Labels), `packing` (Pack Lists, Treks, Entries, Share Links), `accounts` (Users, sign-in, Profile, Archive) and `instance` (setup, backup). Tools every app uses are in `doger/`: weights and money (`units.py`), the guarded URL fetcher (`fetch.py`) and the template tags. Each piece of logic lives in the app whose data it reads, and what a Pack List or Trek holds is changed only through `packing/contents.py`, which keeps the Planned Treks equal to their list (the tests refuse any other code that does). In every app HTTP code goes in `views/` (or `views.py` when small), forms in `forms.py` and routes in one `urls.py`. Decisions that would surprise a reader are explained in [docs/adr](adr/).
 
 ## Texts in several languages
 

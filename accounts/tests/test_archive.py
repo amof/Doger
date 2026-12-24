@@ -19,6 +19,7 @@ from doger.middleware import RequestSizeLimitMiddleware
 from gear.images import process_upload
 from gear.models import GearItem, Label
 from gear.tests.test_images import DAMAGED_PNG
+from packing import contents
 from packing.models import Trek
 
 pytestmark = pytest.mark.django_db
@@ -345,7 +346,7 @@ def test_a_planned_trek_still_follows_its_list_after_a_move(everything, ahead, o
     summer = other.pack_lists.get(name="Summer")
     assert trek.source_pack_list == summer
     assert held(trek) == held(ahead) == [("Houdini", 2, True, False), ("X-Mid 1", 1, False, True)]
-    summer.entries.filter(gear_item__name="Houdini").delete()
+    contents.remove(summer.entries.get(gear_item__name="Houdini"))
     assert held(trek) == [("X-Mid 1", 1, False, True)]
 
 

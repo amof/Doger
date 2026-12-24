@@ -39,7 +39,7 @@ def client():
 
 
 def _unique_username(wanted):
-    base = (wanted or "user").strip()[:140] or "user"
+    base = User.normalize_username(wanted or "").strip()[:140] or "user"
     candidate, n = base, 1
     while usernames.taken(candidate):
         n += 1

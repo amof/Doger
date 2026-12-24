@@ -85,6 +85,10 @@ class PackListEntry(EntryBase):
             models.CheckConstraint(condition=~Q(worn=True, consumable=True), name="packlist_entry_worn_xor_consumable"),
         ]
 
+    @property
+    def container(self):
+        return self.pack_list
+
 
 class Trek(Shareable):
     """A dated outing with its own Entries, copied from a Pack List or started empty."""
@@ -131,7 +135,7 @@ class Trek(Shareable):
 
     @property
     def follows_list(self):
-        """Until it leaves, a Trek has no contents of its own: it shows its Pack List (see outings.py)."""
+        """Until it leaves, a Trek has no contents of its own: it shows its Pack List (see contents.py)."""
         return not self.is_done and not self.has_left and self.source_pack_list_id is not None
 
 
@@ -149,6 +153,10 @@ class TrekEntry(EntryBase):
         constraints = [
             models.CheckConstraint(condition=~Q(worn=True, consumable=True), name="trek_entry_worn_xor_consumable"),
         ]
+
+    @property
+    def container(self):
+        return self.trek
 
     def weight_grams(self):
         if self.frozen_weight_grams is not None:

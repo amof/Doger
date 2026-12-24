@@ -2,7 +2,7 @@
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, F, Max, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
@@ -34,8 +34,7 @@ def _save_order(categories):
 def category_list(request):
     form = CategoryNameForm(request.POST or None, owner=request.user)
     if request.method == "POST" and form.is_valid():
-        last = request.user.categories.aggregate(m=Max("position"))["m"]
-        added = request.user.categories.create(name=form.cleaned_data["name"], position=(last or 0) + 1)
+        added = Category.add_last(request.user, form.cleaned_data["name"])
         messages.success(request, _("Added %(name)s.") % {"name": added})
         return redirect("gear:categories")
     return render(request, "gear/categories.html", {

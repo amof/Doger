@@ -31,11 +31,12 @@ from django.utils.translation import ngettext
 
 from doger import version
 from doger.names import folded
+from gear.categories import Categories
 from gear.images import process_upload
 from gear.storage import StorageFull, check_room, used as storage_used
-from gear.models import GearItem, Label, category_key, fallback_category_name, normalise_label
+from gear.models import GearItem, Label, fallback_category_name, normalise_label
+from packing.contents import fill, same_contents
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
-from packing.outings import same_contents
 
 FORMAT = "doger-archive"
 VERSION = 1
@@ -187,14 +188,18 @@ def _date(row, key):
     return value
 
 
-def _checked(obj, what, exclude=()):
-    """Run the model's own checks, as a form would, and save."""
+def _check(obj, what, exclude=()):
+    """Run the model's own checks, as a form would."""
     try:
         obj.full_clean(exclude=list(exclude), validate_unique=False)
     except ValidationError as exc:
         problems = "; ".join(f"{field}: {' '.join(msgs)}" for field, msgs in exc.message_dict.items())
         raise ArchiveError(f"{what}: {problems}") from exc
-    obj.save()
+    return obj
+
+
+def _checked(obj, what, exclude=()):
+    _check(obj, what, exclude).save()
     return obj
 
 
@@ -292,18 +297,9 @@ def _save_photos(user, zf, data, photos):
             photos[position] = field.storage.save(path, image, max_length=field.max_length)
 
 
-def _category(user, name, categories):
-    """The User's Category of this name, added if there is none; categories: theirs by category_key."""
-    key = category_key(name)
-    if key not in categories:
-        last = user.categories.order_by("-position").first()
-        categories[key] = user.categories.create(name=name[:80], position=last.position + 1 if last else 0)
-    return categories[key]
-
-
 def _import(user, data, photos, used):
     result = Imported()
-    categories = _by_name(user.categories.all(), lambda c: category_key(c.name))
+    categories = Categories(user)
     gear_items = _by_name(user.gear_items.order_by("name"), lambda i: _gear_key(i.name, i.brand))
     pack_lists = _by_name(user.pack_lists.all(), lambda p: folded(p.name))
     lists_before = set(pack_lists)  # those added below join pack_lists, for the Treks that name them
@@ -311,7 +307,7 @@ def _import(user, data, photos, used):
     for row in _list(data, "categories"):
         name = _text(row, "name")
         if name:
-            _category(user, name, categories)
+            categories.find_or_add(name)
 
     gear = {}  # the archive's Gear Item ids → this User's Gear Items
     replaces = {}  # Gear Items added here → the archive id of the Gear Item they replace
@@ -328,7 +324,7 @@ def _import(user, data, photos, used):
         item = GearItem(
             owner=user, name=name, brand=brand,
             status=_text(row, "status", GearItem.Status.OWNED),
-            category=_category(user, _text(row, "category") or fallback_category_name(), categories),
+            category=categories.find_or_add(_text(row, "category") or fallback_category_name()),
             weight_grams=row.get("weight_grams", 0), quantity_owned=row.get("quantity_owned", 1),
             price=row.get("price"), purchase_date=_date(row, "purchase_date"),
             product_url=_text(row, "product_url"), notes=notes,
@@ -357,6 +353,7 @@ def _import(user, data, photos, used):
     def entries(rows, what, model, **parent):
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
             raise ArchiveError(_damaged("entries", what))
+        found = []
         for row in rows:
             ref = row.get("gear_item")
             if isinstance(ref, bool) or not isinstance(ref, int):
@@ -369,7 +366,8 @@ def _import(user, data, photos, used):
             if model is TrekEntry:
                 fields.update(packed=row.get("packed", False), unused=row.get("unused", False),
                               frozen_weight_grams=row.get("frozen_weight_grams"))
-            _checked(model(gear_item=item, **parent, **fields), what)
+            found.append(_check(model(gear_item=item, **parent, **fields), what))
+        return found
 
     for row in _list(data, "pack_lists"):
         name = _text(row, "name")
@@ -379,7 +377,7 @@ def _import(user, data, photos, used):
             continue
         pack_list = _checked(PackList(owner=user, name=name, description=_text(row, "description"),
                                       target_base_weight_grams=row.get("target_base_weight_grams")), what)
-        entries(row.get("entries", []), what, PackListEntry, pack_list=pack_list)
+        fill(pack_list, entries(row.get("entries", []), what, PackListEntry, pack_list=pack_list))
         pack_lists.setdefault(folded(name), pack_list)
         if created_at := _moment(row.get("created_at")):
             PackList.objects.filter(pk=pack_list.pk).update(created_at=created_at, updated_at=created_at)
@@ -403,7 +401,7 @@ def _import(user, data, photos, used):
         trek.source_pack_list = pack_lists.get(folded(source)) if source else None
         trek.done_at = _moment(row.get("done_at")) if trek.status == Trek.Status.DONE else None
         trek = _checked(trek, what)
-        entries(row.get("entries", []), what, TrekEntry, trek=trek)
+        fill(trek, entries(row.get("entries", []), what, TrekEntry, trek=trek))
         if trek.follows_list and not same_contents(trek):
             # A Planned Trek shows its Pack List as it is. This one held something else, in an older Doger or
             # with another list of that name: without a list it keeps it, and the User can put it in one.
