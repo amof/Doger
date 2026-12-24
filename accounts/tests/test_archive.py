@@ -10,12 +10,10 @@ from decimal import Decimal
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.test import RequestFactory
 from django.utils import timezone
 from PIL import Image
 
 from accounts import archive
-from doger.middleware import RequestSizeLimitMiddleware
 from gear.images import process_upload
 from gear.models import GearItem, Label
 from gear.tests.test_images import DAMAGED_PNG
@@ -274,13 +272,37 @@ def test_errors_are_shown_on_the_profile(signed_in, hiker):
     assert "Nothing was imported. This is not a Doger archive" in page
 
 
-def test_only_the_import_accepts_a_large_upload():
-    middleware = RequestSizeLimitMiddleware(lambda request: "passed on")
-    big = {"CONTENT_LENGTH": str(50_000_000)}
+def send(client, url, megabytes):
+    """Announce an upload this large, and send nothing: the answer tells whether Doger would have read it."""
+    return client.post(url, **{"CONTENT_LENGTH": str(megabytes * 1_000_000), "wsgi.input": io.BytesIO()})
 
-    assert middleware(RequestFactory().post("/auth/me/import/", **big)) == "passed on"
-    assert middleware(RequestFactory().post("/gear/new/", **big)).status_code == 413
-    assert middleware(RequestFactory().post("/auth/me/import/", CONTENT_LENGTH=str(300_000_000))).status_code == 413
+
+def test_only_the_import_accepts_a_large_upload(signed_in):
+    assert send(signed_in, "/gear/new/", 50).status_code == 413
+    assert send(signed_in, "/auth/me/import/", 50).status_code == 302
+
+
+def test_who_is_signed_out_sends_no_more_than_a_user(client):
+    assert send(client, "/auth/login/", 50).status_code == 413
+    assert send(client, "/auth/me/import/", 530).status_code == 413
+    assert send(client, "/auth/me/import/", 50).url == "/auth/login/?next=/auth/me/import/"
+
+
+def test_an_archive_with_all_the_photos_a_user_may_have_can_be_imported(signed_in, hiker, instance_is_set_up):
+    # It stopped at 200 MB, however much their photos could take: what they downloaded could not come back.
+    def answer(megabytes):
+        return send(signed_in, "/auth/me/import/", megabytes)
+
+    assert answer(510).status_code == 302
+    assert "up to 520 MB" in answer(530).content.decode()
+
+    instance_is_set_up.storage_limit_mb = 2000
+    instance_is_set_up.save()
+    assert answer(2010).status_code == 302
+
+    hiker.is_superuser = True  # the Local Admin, whose photos have no limit
+    hiker.save()
+    assert answer(9000).status_code == 302
 
 
 def test_names_differing_in_the_case_of_accented_letters_are_the_same(hiker, media, make_item):

@@ -33,7 +33,7 @@ from doger import version
 from doger.names import folded
 from gear.categories import Categories
 from gear.images import process_upload
-from gear.storage import StorageFull, check_room, used as storage_used
+from gear.storage import StorageFull, check_room, limit as storage_limit, used as storage_used
 from gear.models import GearItem, Label, fallback_category_name, normalise_label
 from packing.contents import fill, same_contents
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
@@ -42,6 +42,12 @@ FORMAT = "doger-archive"
 VERSION = 1
 DATA = "doger.json"
 MAX_DATA_BYTES = 20_000_000
+
+
+def max_bytes(user):
+    """How large an archive this User may import: all the photos they may have, and the data. None: no limit."""
+    photos = storage_limit(user)
+    return None if photos is None else photos + MAX_DATA_BYTES
 
 
 class ArchiveError(Exception):

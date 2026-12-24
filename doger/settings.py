@@ -224,10 +224,9 @@ STORAGES = {
 MEDIA_ROOT = DATA_DIR / "media"
 GEAR_IMAGE_MAX_BYTES = 10_000_000
 DATA_UPLOAD_MAX_MEMORY_SIZE = 12_000_000
-# A request body larger than this is refused before it is read (the largest is a photo upload).
+# A request body larger than this is refused before it is read (the largest is a photo upload), except for
+# importing a whole archive (accounts:import_data): see accounts.archive.max_bytes.
 MAX_REQUEST_BYTES = 12_000_000
-# Except for importing a whole archive (accounts:import_data), photos included.
-ARCHIVE_MAX_BYTES = 200_000_000
 MEDIA_URL = "media/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

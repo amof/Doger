@@ -105,7 +105,7 @@ After 5 wrong passwords for one account within 15 minutes, that account cannot s
 
 Everything Doger stores (the SQLite database and images) is in the `doger-data` volume, mounted at `/data` in the container. That volume is the only thing to back up or move.
 
-Each User can also take their own data with them: on the Profile, **Download all my data** gives one file (an Archive) with their Gear Items and photos, Pack Lists and Treks, and **Import** brings such a file into any Doger, adding only what that User does not have yet. An Archive can be up to 200 MB; if your reverse proxy limits upload sizes, allow that much on `/auth/me/import/`.
+Each User can also take their own data with them: on the Profile, **Download all my data** gives one file (an Archive) with their Gear Items and photos, Pack Lists and Treks, and **Import** brings such a file into any Doger, adding only what that User does not have yet. An Archive can be as large as **Photos of each User** (500 MB unless you change it) and 20 MB more, and yours has no limit; if your reverse proxy limits upload sizes, allow that much on `/auth/me/import/`.
 
 The container runs as user and group `1000:1000` by default. To use another user, set `DOGER_UID` and `DOGER_GID` in `.env`. If you replace the named volume with a folder on the host, make sure that user can write to it:
 
