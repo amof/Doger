@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A first sign-in through authentik no longer fails when the username has an accent that authentik writes as a separate character, and someone else has the same one. Nor can anyone join any more with a username that only looks the same.
 - With weights in ounces, saving a Gear Item or a Pack List no longer changes its weight or Target Base Weight by a gram or so when only something else was edited. A Gear Item of 1 g became one of 0 g.
 - Ticking several boxes of a packing checklist quickly no longer shows some of them as not packed on a slow connection. A tick that could not be saved is taken back, with a message.
+- When authentik hangs, Doger gives up after 10 seconds, rather than being unavailable to everyone, those with a password included.
 
 ## [0.4.0] - 2026-12-23
 

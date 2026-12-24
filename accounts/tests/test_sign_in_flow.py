@@ -248,6 +248,26 @@ def test_the_state_of_a_link_reaches_authentik_and_the_session(client, hiker, di
 
 
 @pytest.mark.django_db
+def test_an_authentik_that_never_answers_is_given_up_on(client, settings, monkeypatch):
+    """It held a server thread for as long as it kept quiet: a few of them, and Doger answered nobody."""
+    import socket
+    import time
+
+    from accounts import oidc
+
+    with socket.create_server(("127.0.0.1", 0)) as silent:  # it takes the connection, and says nothing
+        settings.OIDC_DISCOVERY_URL = f"http://127.0.0.1:{silent.getsockname()[1]}/.well-known/openid-configuration"
+        monkeypatch.setattr(oidc, "_oauth", None)
+        monkeypatch.setattr(oidc, "TIMEOUT", 0.3)
+        started = time.monotonic()
+
+        response = client.get("/auth/authentik/")
+
+    assert response.status_code == 502 and "could not be reached" in response.content.decode()
+    assert time.monotonic() - started < 5
+
+
+@pytest.mark.django_db
 def test_an_issuer_that_is_not_the_one_expected_is_refused_without_an_error_page(client, discovery, caplog):
     from accounts import oidc
 
