@@ -1,13 +1,12 @@
 import hashlib
 import hmac
 import secrets
+import time
 import zoneinfo
-from datetime import timedelta
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.utils import timezone
 
 # Unambiguous characters: no 0/O, 1/I/L.
 _CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -28,8 +27,8 @@ class InstanceSettings(models.Model):
     setup_code_hash = models.CharField(max_length=64, blank=True, editable=False)
     # Whether anyone who reaches Doger can become a Local User, without an Invitation.
     registration_open = models.BooleanField(default=False)
-    registrations_since = models.DateTimeField(null=True, blank=True, editable=False)
-    registrations_count = models.PositiveIntegerField(default=0, editable=False)
+    # When the latest ones registered, in seconds since 1970: those of the last hour, and maybe older ones.
+    registration_times = models.JSONField(default=list, blank=True, editable=False)
     # How much the photos of each User may take. The Local Admin has no limit.
     storage_limit_mb = models.PositiveIntegerField(
         default=500, validators=[MinValueValidator(1), MaxValueValidator(1_000_000)])
@@ -58,15 +57,12 @@ class InstanceSettings(models.Model):
 
     def count_registration(self):
         """Count one more registration; False when it is one too many, or registration is closed."""
-        now = timezone.now()
-        if not self.registration_open:
+        now = time.time()
+        last_hour = [at for at in self.registration_times if now - at < 3600]
+        if not self.registration_open or len(last_hour) >= self.REGISTRATIONS_PER_HOUR:
             return False
-        if self.registrations_since is None or now - self.registrations_since >= timedelta(hours=1):
-            self.registrations_since, self.registrations_count = now, 0
-        if self.registrations_count >= self.REGISTRATIONS_PER_HOUR:
-            return False
-        self.registrations_count += 1
-        self.save(update_fields=["registrations_since", "registrations_count"])
+        self.registration_times = [*last_hour, now]
+        self.save(update_fields=["registration_times"])
         return True
 
     def new_setup_code(self):

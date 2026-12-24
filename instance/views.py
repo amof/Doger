@@ -39,6 +39,6 @@ def setup(request):
             current.setup_completed_at = timezone.now()
             current.setup_code_hash = ""
             current.save()
-        login(request, admin, backend="django.contrib.auth.backends.ModelBackend")
+        login(request, admin)
         return redirect("gear:home")
     return render(request, "instance/setup.html", {"form": form})

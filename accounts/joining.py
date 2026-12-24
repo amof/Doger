@@ -1,4 +1,5 @@
-"""How someone becomes a Local User: with an Invitation, or by registering while the Local Admin allows it."""
+"""How someone becomes a Local User, with an Invitation or by registering while the Local Admin allows it, and
+how one who forgot their password chooses another."""
 
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
@@ -14,8 +15,8 @@ class CannotJoin(Exception):
     """What to tell the person."""
 
 
-class InvitationGone(CannotJoin):
-    pass
+class LinkGone(Exception):
+    """The Invitation or the link to reset a password was used, revoked or replaced meanwhile, or is too old."""
 
 
 def join(username, password, invitation=None):
@@ -25,9 +26,23 @@ def join(username, password, invitation=None):
     with transaction.atomic():
         if invitation:
             if not invitation.use():
-                raise InvitationGone
+                raise LinkGone
         elif not InstanceSettings.load().count_registration():
             raise CannotJoin(_("Too many people registered in the last hour. Try again later."))
         if usernames.taken(username):
             raise CannotJoin(_("This username is already taken."))
         return User.objects.create(username=User.normalize_username(username), password=password)
+
+
+def reset_password(reset, password):
+    """Give the User of this link their new password, which ends the sessions they had. Return that User."""
+    password = make_password(password)  # as in join()
+    with transaction.atomic():
+        if not reset.use():
+            raise LinkGone
+        user = User.objects.get(pk=reset.user_id)  # again: they may have been disabled or made an admin since
+        if not user.may_reset_password:
+            raise LinkGone
+        user.password = password
+        user.save(update_fields=["password"])
+        return user

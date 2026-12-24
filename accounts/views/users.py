@@ -11,14 +11,15 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from ..forms import JoiningForm
+from instance.forms import JoiningForm
+
 from ..models import Invitation, PasswordReset, User
 
 
 def local_admin_only(view):
     @wraps(view)
     def guarded(request, *args, **kwargs):
-        if not request.user.is_superuser:
+        if not request.user.is_local_admin:
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return never_cache(guarded)
@@ -79,7 +80,7 @@ def revoke_invitation(request, pk):
 @require_POST
 def make_reset_link(request, pk):
     user = _someone(pk)
-    if not user.has_password or not user.is_active:
+    if not user.may_reset_password:
         return redirect("accounts:users")
     return _page(request, new_link={"url": _link("accounts:reset_password", PasswordReset.issue(user)), "user": user})
 

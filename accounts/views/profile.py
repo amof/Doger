@@ -74,7 +74,7 @@ def import_data(request):
 def delete_account(request):
     """The User deletes their account and everything in it: Gear Items and photos, Pack Lists, Treks, Labels."""
     user = request.user
-    if user.is_superuser:
+    if user.is_local_admin:
         messages.error(request, _("An admin account cannot be deleted here: another admin deletes it from the "
                                   "admin pages."))
     elif request.POST.get("username") != user.username:

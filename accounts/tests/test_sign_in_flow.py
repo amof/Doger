@@ -233,6 +233,21 @@ def test_sign_in_and_out_with_either_issuer_mode_of_authentik(client, settings, 
 
 
 @pytest.mark.django_db
+def test_the_state_of_a_link_reaches_authentik_and_the_session(client, hiker, discovery):
+    from urllib.parse import parse_qs, urlsplit
+
+    discovery(f"{AUTHENTIK}/application/o/doger/")
+    hiker.set_password("correct horse battery staple")
+    hiker.save()
+    client.force_login(hiker)
+
+    [state] = parse_qs(urlsplit(client.get("/auth/me/authentik/").url).query)["state"]
+
+    assert state.startswith("link.") and len(state) > 40
+    assert any(key.endswith(state) for key, _ in client.session.items())  # what authlib compares the answer with
+
+
+@pytest.mark.django_db
 def test_an_issuer_that_is_not_the_one_expected_is_refused_without_an_error_page(client, discovery, caplog):
     from accounts import oidc
 

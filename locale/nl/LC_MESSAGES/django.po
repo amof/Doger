@@ -159,22 +159,6 @@ msgid "New password again"
 msgstr "Nieuw wachtwoord nog eens"
 
 #: accounts/forms.py
-msgid "Anyone can register"
-msgstr "Iedereen kan zich registreren"
-
-#: accounts/forms.py
-msgid "Photos of each User"
-msgstr "Foto’s van elke gebruiker"
-
-#: accounts/forms.py
-msgid "Whoever reaches the sign-in page can create an account, without an Invitation."
-msgstr "Wie op de inlogpagina komt, kan een account aanmaken, zonder uitnodiging."
-
-#: accounts/forms.py
-msgid "Over it, new photos are refused and everything else goes on. You have no limit."
-msgstr "Daarboven worden nieuwe foto’s geweigerd en gaat al het andere door. Voor jou geldt geen limiet."
-
-#: accounts/forms.py
 msgid "This is not your current password."
 msgstr "Dit is niet je huidige wachtwoord."
 
@@ -719,6 +703,10 @@ msgstr "Iemand uitnodigen"
 msgid "Registration and storage"
 msgstr "Registratie en opslag"
 
+#: accounts/templates/accounts/users.html
+msgid "MB"
+msgstr "MB"
+
 #: accounts/throttle.py
 msgid "Too many wrong passwords for this account. Try again in 15 minutes."
 msgstr "Te veel foute wachtwoorden voor dit account. Probeer het over 15 minuten opnieuw."
@@ -786,6 +774,14 @@ msgstr "authentik is ontkoppeld."
 #, python-format
 msgid "authentik was not linked. %(reason)s"
 msgstr "authentik is niet gekoppeld. %(reason)s"
+
+#: accounts/views/sign_in.py
+msgid "This authentik account is already linked to another account in Doger. Sign in with it, disconnect authentik on its Profile, then link authentik here again."
+msgstr "Dit authentik-account is in Doger al aan een ander account gekoppeld. Log daarmee in, ontkoppel authentik via het profiel en koppel authentik hier daarna opnieuw."
+
+#: accounts/views/sign_in.py
+msgid "This authentik account already has its own account in Doger, an admin account. Another admin has to delete it from the admin pages before you can link authentik here."
+msgstr "Dit authentik-account heeft al een eigen account in Doger, een beheerdersaccount. Een andere beheerder moet het op de beheerpagina’s verwijderen voordat je authentik hier kunt koppelen."
 
 #: accounts/views/sign_in.py
 msgid "This authentik account already has its own account in Doger. Sign in with it, download its data if it has any, delete that account from its Profile, then link authentik here again."
@@ -1813,6 +1809,22 @@ msgstr "Tijdzone"
 #: instance/forms.py
 msgid "This setup code is not valid. Check the container logs for the current one."
 msgstr "Deze installatiecode is niet geldig. De huidige staat in de logs van de container."
+
+#: instance/forms.py
+msgid "Anyone can register"
+msgstr "Iedereen kan zich registreren"
+
+#: instance/forms.py
+msgid "Photos of each User"
+msgstr "Foto’s van elke gebruiker"
+
+#: instance/forms.py
+msgid "Whoever reaches the sign-in page can create an account, without an Invitation."
+msgstr "Wie op de inlogpagina komt, kan een account aanmaken, zonder uitnodiging."
+
+#: instance/forms.py
+msgid "Over it, new photos are refused and everything else goes on. You have no limit."
+msgstr "Daarboven worden nieuwe foto’s geweigerd en gaat al het andere door. Voor jou geldt geen limiet."
 
 #: instance/templates/instance/setup.html
 msgid "Set up Doger"

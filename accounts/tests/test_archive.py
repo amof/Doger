@@ -25,12 +25,6 @@ pytestmark = pytest.mark.django_db
 D = datetime.date
 
 
-@pytest.fixture
-def media(settings, tmp_path):
-    settings.MEDIA_ROOT = tmp_path / "media"
-    return settings.MEDIA_ROOT
-
-
 def webp(colour="red"):
     buf = io.BytesIO()
     Image.new("RGB", (40, 30), colour).save(buf, "WEBP")

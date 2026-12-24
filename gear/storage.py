@@ -32,7 +32,7 @@ def used(user):
 
 def limit(user):
     """In bytes; None for the Local Admin, who has none."""
-    return None if user.is_superuser else InstanceSettings.load().storage_limit_mb * MB
+    return None if user.is_local_admin else InstanceSettings.load().storage_limit_mb * MB
 
 
 def photo_size(name):
@@ -40,16 +40,17 @@ def photo_size(name):
     return sum(_size(n) for n in (name, thumb_name(name), card_name(name))) if name else 0
 
 
-def check_room(user, adding, replacing="", now=None):
+def check_room(user, adding, replacing="", already_used=None):
     """Raise StorageFull when this many more bytes are too many.
 
-    replacing: the photo that goes away; now: what is used already, for who adds many photos and keeps count.
+    replacing: the photo that goes away; already_used: in bytes, for who adds many photos and keeps count.
     """
     allowed = limit(user)
     if allowed is None:
         return
-    now = used(user) if now is None else now
-    if now - photo_size(replacing) + adding > allowed:
+    if already_used is None:
+        already_used = used(user)
+    if already_used - photo_size(replacing) + adding > allowed:
         raise StorageFull(_("Your photos take %(used)s MB of the %(limit)s MB you have: there is no room for this. "
                             "Remove some photos first.")
-                          % {"used": number_format(now / MB, 1), "limit": number_format(allowed // MB)})
+                          % {"used": number_format(already_used / MB, 1), "limit": number_format(allowed // MB)})

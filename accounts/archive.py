@@ -30,9 +30,10 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from doger import version
+from doger.names import folded
 from gear.images import process_upload
 from gear.storage import StorageFull, check_room, used as storage_used
-from gear.models import GearItem, Label, category_key, fallback_category_name, folded, normalise_label
+from gear.models import GearItem, Label, category_key, fallback_category_name, normalise_label
 from packing.models import MAX_QUANTITY, PackList, PackListEntry, Trek, TrekEntry
 from packing.outings import same_contents
 
@@ -266,7 +267,7 @@ def _gear_key(name, brand):
 
 
 def _by_name(objects, key):
-    """The User's objects by key: names are compared in Python, not by SQLite (see gear.models.folded)."""
+    """The User's objects by key: names are compared in Python, not by SQLite (see doger.names.folded)."""
     found = {}
     for obj in objects:
         found.setdefault(key(obj), obj)
@@ -283,7 +284,7 @@ def _save_photos(user, zf, data, photos):
             continue
         if image := _image(zf, row.get("image"), what):
             try:
-                check_room(user, image.size, now=taken)
+                check_room(user, image.size, already_used=taken)
             except StorageFull as exc:
                 raise ArchiveError(" ".join(exc.messages)) from exc
             taken += image.size

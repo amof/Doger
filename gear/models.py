@@ -9,6 +9,8 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext, pgettext_lazy
 
+from doger.names import folded
+
 from .images import image_path
 
 # The Categories every User starts with, stored in English. As long as a Category has one of these names, in any
@@ -84,12 +86,6 @@ class Category(models.Model):
             cls.objects.bulk_create(
                 cls(owner=owner, name=str(name), position=i) for i, name in enumerate(DEFAULT_CATEGORIES)
             )
-
-
-def folded(name):
-    """A name as compared ignoring case, for every letter: SQLite's iexact and LOWER() fold ASCII letters only,
-    so "Équipement" and "équipement" differ there. Compare names with this, in Python."""
-    return name.casefold()
 
 
 def normalise_label(text):

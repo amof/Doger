@@ -14,6 +14,8 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.cache import cache
 from django.utils.translation import gettext_lazy as _
 
+from doger.names import folded
+
 from . import usernames
 
 LIMIT = 5
@@ -22,7 +24,12 @@ MESSAGE = _("Too many wrong passwords for this account. Try again in 15 minutes.
 
 
 def _key(username):
-    return "doger-sign-in-failures:" + hashlib.sha256(username.strip().casefold().encode()).hexdigest()
+    """One count whatever the capitals, except when two usernames differ by them alone: then one for each, or
+    either User could clear the count of the other by signing in."""
+    username = username.strip()
+    if len(usernames.alike(username)) < 2:
+        username = folded(username)
+    return "doger-sign-in-failures:" + hashlib.sha256(username.encode()).hexdigest()
 
 
 def locked(username):

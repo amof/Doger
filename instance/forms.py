@@ -5,6 +5,8 @@ from django.utils.translation import gettext_lazy as _
 
 from accounts.forms import NewUserForm
 
+from .models import InstanceSettings
+
 
 def time_zone_choices():
     return [(tz, tz.replace("_", " ")) for tz in sorted(zoneinfo.available_timezones()) if "/" in tz or tz == "UTC"]
@@ -27,3 +29,17 @@ class SetupForm(NewUserForm):
         if not self.instance.check_setup_code(code):
             raise forms.ValidationError(_("This setup code is not valid. Check the container logs for the current one."))
         return code
+
+
+class JoiningForm(forms.ModelForm):
+    """Who may join, and how much each User may store."""
+
+    class Meta:
+        model = InstanceSettings
+        fields = ["registration_open", "storage_limit_mb"]
+        labels = {"registration_open": _("Anyone can register"), "storage_limit_mb": _("Photos of each User")}
+        help_texts = {
+            "registration_open": _("Whoever reaches the sign-in page can create an account, without an Invitation."),
+            "storage_limit_mb": _("Over it, new photos are refused and everything else goes on. You have no limit."),
+        }
+        widgets = {"storage_limit_mb": forms.NumberInput(attrs={"min": 1})}

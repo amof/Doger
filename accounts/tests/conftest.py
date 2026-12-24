@@ -4,6 +4,8 @@ from unittest import mock
 
 import pytest
 
+from . import PASSWORD
+
 ID_CLAIMS = {
     "iss": "https://auth.example.org/application/o/doger/", "sub": "abc123",
     "preferred_username": "julien", "email": "julien@example.org", "name": "Julien D.",
@@ -16,7 +18,7 @@ def provider():
     from django.http import HttpResponseRedirect
 
     fake = mock.Mock()
-    fake.authorize_redirect.side_effect = lambda request, redirect_uri: HttpResponseRedirect(
+    fake.authorize_redirect.side_effect = lambda request, redirect_uri, **params: HttpResponseRedirect(
         "https://auth.example.org/authorize?redirect_uri=" + redirect_uri)
     fake.authorize_access_token.return_value = {"access_token": "t", "userinfo": dict(ID_CLAIMS)}
     with mock.patch("accounts.oidc.client", return_value=fake):
@@ -26,9 +28,6 @@ def provider():
 @pytest.fixture
 def id_claims():
     return dict(ID_CLAIMS)
-
-
-PASSWORD = "correct horse battery staple"
 
 
 @pytest.fixture

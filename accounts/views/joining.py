@@ -2,21 +2,18 @@
 
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_not_required
-from django.contrib.auth.hashers import make_password
-from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 
-from .. import throttle
+from .. import joining, throttle
 from ..forms import NewPasswordForm, NewUserForm
-from ..joining import CannotJoin, InvitationGone, join
 from ..models import Invitation, PasswordReset
 
 
 def _sign_in(request, user):
-    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    login(request, user)
     return redirect("gear:home")
 
 
@@ -33,10 +30,10 @@ def _join(request, invitation=None):
     form = NewUserForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
-            user = join(form.cleaned_data["username"], form.cleaned_data["password1"], invitation)
-        except InvitationGone:
+            user = joining.join(form.cleaned_data["username"], form.cleaned_data["password1"], invitation)
+        except joining.LinkGone:
             return _invitation_gone(request)
-        except CannotJoin as exc:
+        except joining.CannotJoin as exc:
             form.add_error(None, str(exc))
         else:
             return _sign_in(request, user)
@@ -74,18 +71,14 @@ def reset_password(request, token):
         return _signed_in_already(request)
     gone = _("This link was used already, or is too old. Ask for a new one.")
     reset = PasswordReset.find(token)
-    # Someone who only signs in through authentik must not get a password this way either.
-    if not reset or not reset.user.is_active or not reset.user.has_password:
+    if not reset or not reset.user.may_reset_password:
         return _link_gone(request, gone)
-    user = reset.user
-    form = NewPasswordForm(request.POST or None, user=user)
+    form = NewPasswordForm(request.POST or None, user=reset.user)
     if request.method == "POST" and form.is_valid():
-        password = make_password(form.cleaned_data["password1"])  # slow: not while holding SQLite's write lock
-        with transaction.atomic():
-            if not reset.use():
-                return _link_gone(request, gone)
-            user.password = password
-            user.save(update_fields=["password"])  # ends the sessions they had
+        try:
+            user = joining.reset_password(reset, form.cleaned_data["password1"])
+        except joining.LinkGone:
+            return _link_gone(request, gone)
         throttle.succeeded(user.username)
         return _sign_in(request, user)
-    return render(request, "accounts/reset_password.html", {"form": form, "username": user.username})
+    return render(request, "accounts/reset_password.html", {"form": form, "username": reset.user.username})

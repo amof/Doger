@@ -81,12 +81,6 @@ def jpeg_bytes():
     return buf.getvalue()
 
 
-@pytest.fixture(autouse=True)
-def media(settings, tmp_path):
-    settings.MEDIA_ROOT = tmp_path / "media"
-    return settings.MEDIA_ROOT
-
-
 @pytest.fixture
 def web(monkeypatch):
     """Fake internet: URL → Fetched or FetchError."""
@@ -111,7 +105,7 @@ def rab(web):
     return web
 
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media")]
 
 
 def test_fetch_details_returns_the_fields_and_an_image(signed_in, rab):

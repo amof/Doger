@@ -1,9 +1,8 @@
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model, password_validation
+from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.utils.translation import gettext_lazy as _
-
-from instance.models import InstanceSettings
 
 from . import throttle, usernames
 
@@ -94,15 +93,20 @@ class PasswordChangeForm(NewPasswordForm):
         return current
 
 
-class JoiningForm(forms.ModelForm):
-    """Who may join, and how much each User may store."""
+class OneUsernameMixin:
+    """For Django's admin pages, which would let two usernames differ by capitals beyond ASCII, or on a change."""
 
-    class Meta:
-        model = InstanceSettings
-        fields = ["registration_open", "storage_limit_mb"]
-        labels = {"registration_open": _("Anyone can register"), "storage_limit_mb": _("Photos of each User")}
-        help_texts = {
-            "registration_open": _("Whoever reaches the sign-in page can create an account, without an Invitation."),
-            "storage_limit_mb": _("Over it, new photos are refused and everything else goes on. You have no limit."),
-        }
-        widgets = {"storage_limit_mb": forms.NumberInput(attrs={"min": 1})}
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        # Two Users from before this rule can still be edited, as long as their usernames stay.
+        if "username" in self.changed_data and usernames.taken(username, others_than=self.instance):
+            raise forms.ValidationError(_("This username is already taken."))
+        return username
+
+
+class AdminUserAddForm(OneUsernameMixin, AdminUserCreationForm):
+    pass
+
+
+class AdminUserEditForm(OneUsernameMixin, UserChangeForm):
+    pass

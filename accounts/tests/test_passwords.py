@@ -5,7 +5,7 @@ from django.test import Client
 
 from accounts import throttle, usernames
 
-from .conftest import PASSWORD
+from . import PASSWORD
 
 pytestmark = pytest.mark.django_db
 NEW = "a brand new long password"

@@ -1,10 +1,9 @@
 """Ticket 36: anyone can register, when the Local Admin allows it."""
 
-from datetime import timedelta
+import time
 
 import pytest
 from django.test import Client
-from django.utils import timezone
 
 from instance.models import InstanceSettings
 
@@ -48,21 +47,30 @@ def test_twenty_in_an_hour_at_most_and_deleting_users_gives_none_back(opened, dj
     assert "Too many people registered" in register().content.decode()
     assert not django_user_model.objects.exists()
 
-    InstanceSettings.objects.update(registrations_since=timezone.now() - timedelta(hours=1))
+    an_hour_ago = [at - 3600 for at in InstanceSettings.load().registration_times]
+    InstanceSettings.objects.update(registration_times=an_hour_ago)
     assert register().status_code == 302
+
+
+def test_any_hour_counts_not_one_that_starts_with_the_first(opened):
+    now = time.time()
+    InstanceSettings.objects.update(registration_times=[now - 3601] + [now - 60] * 19)
+
+    assert register("last").status_code == 302
+    assert "Too many people registered" in register("one-more").content.decode()
 
 
 def test_a_refused_form_does_not_count(opened):
     register()
     register("PAUL")
 
-    assert InstanceSettings.load().registrations_count == 1
+    assert len(InstanceSettings.load().registration_times) == 1
 
 
 def test_an_invitation_works_whatever_the_limit(admin_client, client, opened):
     from accounts.models import Invitation
 
-    InstanceSettings.objects.update(registrations_since=timezone.now(), registrations_count=20)
+    InstanceSettings.objects.update(registration_times=[time.time()] * 20)
     link = f"/auth/invitation/{Invitation.issue()}/"
 
     response = client.post(link, {"username": "paul", "password1": PASSWORD, "password2": PASSWORD})

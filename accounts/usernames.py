@@ -1,13 +1,19 @@
 """Usernames are the same whatever their capitals: phones like to start them with one."""
 
-from gear.models import folded
+from doger.names import folded
 
 from .models import User
 
 
-def taken(username):
+def alike(username, others_than=None):
+    """The usernames that are this one or differ from it by capitals alone; others_than: a User to leave out."""
     wanted = folded(User.normalize_username(username))
-    return any(folded(name) == wanted for name in User.objects.values_list("username", flat=True).iterator())
+    names = User.objects.exclude(pk=others_than and others_than.pk).values_list("username", flat=True)
+    return [name for name in names.iterator() if folded(name) == wanted]
+
+
+def taken(username, others_than=None):
+    return bool(alike(username, others_than))
 
 
 def stored(username):
@@ -15,6 +21,5 @@ def stored(username):
 
     Older Users may have usernames that differ by capitals alone: then only the exact one finds its User.
     """
-    wanted = folded(username)
-    same = [name for name in User.objects.values_list("username", flat=True).iterator() if folded(name) == wanted]
+    same = alike(username)
     return same[0] if len(same) == 1 else username

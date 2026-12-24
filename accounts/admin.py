@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
+from .forms import AdminUserAddForm, AdminUserEditForm
 from .models import User
 from .throttle import AdminSignInForm
 
@@ -12,6 +13,8 @@ admin.site.login_form = AdminSignInForm
 class DogerUserAdmin(UserAdmin):
     """For what the Users page does not do. What a User has stays private to them: it is neither shown nor named."""
 
+    form = AdminUserEditForm
+    add_form = AdminUserAddForm
     list_display = ("username", "display_name", "email", "is_active", "is_superuser", "last_login")
     readonly_fields = ("oidc_issuer", "oidc_subject")
     fieldsets = UserAdmin.fieldsets + (

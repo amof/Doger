@@ -10,7 +10,7 @@ from django.utils import timezone
 from accounts.models import Invitation, PasswordReset
 from packing.models import PackList, Trek
 
-from .conftest import PASSWORD
+from . import PASSWORD
 
 pytestmark = pytest.mark.django_db
 NEW = "a brand new long password"
@@ -171,6 +171,37 @@ def test_none_for_who_has_no_password_or_is_disabled_or_is_the_local_admin(clien
     assert choose(client, reset).status_code == 404  # the link made before
 
 
+def test_nor_for_who_became_an_admin_since(client, local_user, reset):
+    local_user.is_superuser = True
+    local_user.save()
+
+    assert client.get(reset).status_code == 404
+    assert choose(client, reset).status_code == 404
+    local_user.refresh_from_db()
+    assert local_user.check_password(PASSWORD)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("change", [{}, {"is_superuser": True}, {"is_active": False}])
+def test_it_hashes_outside_the_transaction_and_looks_at_the_user_again(client, local_user, monkeypatch, change):
+    from django.db import connection
+
+    from accounts import joining
+
+    def hash_slowly(password):
+        assert not connection.in_atomic_block
+        type(local_user).objects.filter(pk=local_user.pk).update(**change or {"display_name": "Marie"})
+        return "!new"
+
+    link = f"/auth/reset/{PasswordReset.issue(local_user)}/"
+    before = local_user.password
+    monkeypatch.setattr(joining, "make_password", hash_slowly)
+
+    assert choose(client, link).status_code == (404 if change else 302)
+    local_user.refresh_from_db()
+    assert local_user.password == (before if change else "!new")
+
+
 # ---------- disabling and deleting ----------
 
 def test_disabling_shuts_every_way_in_and_enabling_opens_them_again(client, admin_client, local_user, make_item):
@@ -222,3 +253,36 @@ def test_the_admin_pages_neither_list_nor_name_gear(admin_client, local_user, ma
     assert admin_client.get("/admin/gear/gearitem/").status_code == 404
     page = admin_client.get(f"/admin/accounts/user/{local_user.pk}/delete/").content.decode()
     assert "marie" in page and "Secret tent" not in page and "Shelter" not in page
+
+
+# ---------- Django's admin pages ----------
+
+def edit(admin_client, user, username):
+    return admin_client.post(f"/admin/accounts/user/{user.pk}/change/", {
+        "username": username, "is_active": "on", "date_joined_0": "2026-12-01", "date_joined_1": "10:00:00"})
+
+
+def test_the_admin_pages_refuse_a_username_taken_but_for_its_capitals(admin_client, local_user, django_user_model):
+    paul = django_user_model.objects.create_user("paul", password=PASSWORD)
+    django_user_model.objects.create_user("Élodie", password=PASSWORD)
+
+    assert "already taken" in edit(admin_client, paul, "MARIE").content.decode()
+    added = admin_client.post("/admin/accounts/user/add/", {"username": "élodie", "usable_password": "true",
+                                                            "password1": NEW, "password2": NEW})
+    assert "already taken" in added.content.decode()
+
+    assert edit(admin_client, paul, "Paul").status_code == 302  # their own, with a capital
+    paul.refresh_from_db()
+    assert paul.username == "Paul" and django_user_model.objects.count() == 4
+
+
+def test_two_older_users_alike_can_still_be_edited_there(admin_client, local_user, django_user_model):
+    django_user_model.objects.create_user("Marie", password=PASSWORD)
+
+    assert edit(admin_client, local_user, "marie").status_code == 302
+
+
+def test_the_unit_of_the_storage_is_translated(admin_client):
+    page = admin_client.get("/auth/users/", headers={"Accept-Language": "fr"}).content.decode()
+
+    assert "<em>Mo</em>" in page

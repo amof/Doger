@@ -20,9 +20,9 @@
   <ul class="people">
     {% for someone in users %}
     <li{% if not someone.is_active %} class="is-off"{% endif %}>
-      <div class="who"><b>{{ someone }}</b>{% if someone.is_superuser %} <span class="badge badge-retired">{% translate "Local admin" %}</span>{% endif %}{% if not someone.is_active %} <span class="badge badge-warn">{% translate "Disabled" %}</span>{% endif %}
+      <div class="who"><b>{{ someone }}</b>{% if someone.is_local_admin %} <span class="badge badge-retired">{% translate "Local admin" %}</span>{% endif %}{% if not someone.is_active %} <span class="badge badge-warn">{% translate "Disabled" %}</span>{% endif %}
         <small>{% if someone.display_name and someone.display_name != someone.username %}{{ someone.username }} · {% endif %}{% if someone.has_password and someone.oidc_subject %}{% translate "Password and authentik" %}{% elif someone.oidc_subject %}authentik{% else %}{% translate "Password" %}{% endif %} · {% if someone.last_login %}{% blocktranslate trimmed with date=someone.last_login|date:_("j M Y") %}signed in {{ date }}{% endblocktranslate %}{% else %}{% translate "never signed in" %}{% endif %}</small></div>
-      {% if not someone.is_superuser %}
+      {% if not someone.is_local_admin %}
       <form method="post" action="{% url 'accounts:set_active' someone.pk %}">{% csrf_token %}<button class="btn btn-sm" name="active" value="{% if someone.is_active %}no{% else %}yes{% endif %}">{% if someone.is_active %}{% translate "Disable" %}{% else %}{% translate "Enable" %}{% endif %}</button></form>
       <details class="menu"><summary class="btn btn-ghost btn-icon" aria-label="{% translate "More" %}: {{ someone }}" title="{% translate "More" %}">⋯</summary><div>
         {% if someone.has_password and someone.is_active %}<form method="post" action="{% url 'accounts:make_reset_link' someone.pk %}">{% csrf_token %}<button>{% include "_icon.html" with name="key" %}{% translate "Reset password" %}</button></form>{% endif %}
@@ -53,7 +53,7 @@
   <div class="short-fields">
     <div class="joining-open"><label class="switch">{{ form.registration_open }}<span></span><b class="sr-only">{{ form.registration_open.label }}</b></label>
       <div><b>{{ form.registration_open.label }}</b><small class="field-help">{{ form.registration_open.help_text }}</small></div></div>
-    {% include "gear/_item_field.html" with field=form.storage_limit_mb suffix="MB" css="joining-limit" %}
+    {% include "gear/_item_field.html" with field=form.storage_limit_mb suffix=_("MB") css="joining-limit" %}
   </div>
   <div class="form-actions"><button type="submit" class="btn btn-primary">{% translate "Save" %}</button></div>
 </form>

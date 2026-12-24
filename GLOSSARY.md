@@ -8,7 +8,7 @@ A self-hosted inventory of a hiker's trekking gear: what they own, what they pac
 
 **User**:
 A person who signs in to Doger; each User owns their own Gear, Pack Lists and Treks, private to them.
-_Avoid_: Account, member
+_Avoid_: Member; Account, except in texts about signing in, joining and deleting, where people expect it ("Create an account")
 
 **Local User**:
 A User who signs in with a username and a password kept by Doger, rather than through authentik.

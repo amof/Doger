@@ -3,7 +3,7 @@
 {% block title %}{% translate "Profile" %}{% endblock %}
 {% block content %}
 <div class="page-head profile-head"><div class="grow"><h1>{{ user }}</h1><p class="muted">{% translate "Your gear and Treks in numbers, and how Doger shows you weights and prices." %}</p></div>
-  {% if user.is_superuser %}<a class="btn" href="{% url 'accounts:users' %}">{% include "_icon.html" with name="users" %}{% translate "Users" %}</a>{% endif %}
+  {% if user.is_local_admin %}<a class="btn" href="{% url 'accounts:users' %}">{% include "_icon.html" with name="users" %}{% translate "Users" %}</a>{% endif %}
   {# Phones have no top bar, where the other one is. #}
   <form class="show-sm" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">{% include "_icon.html" with name="sign-out" %}{% translate "Sign out" %}</button></form>
 </div>
@@ -50,7 +50,7 @@
         <button type="submit" class="btn">{% translate "Import" %}</button>
       </div>
     </form>
-    {% if not user.is_superuser %}
+    {% if not user.is_local_admin %}
     <details class="data-part data-delete">
       <summary class="is-danger">{% translate "Delete my account" %}</summary>
       <form class="form" method="post" action="{% url 'accounts:delete_account' %}">

@@ -1,6 +1,7 @@
 """Signing in and out: with a password, or through authentik, which the Profile can also link."""
 
 import logging
+import secrets
 
 from authlib.integrations.base_client import OAuthError
 from django.conf import settings
@@ -22,6 +23,9 @@ logger = logging.getLogger(__name__)
 NEXT_KEY = "doger_next"
 # While a Local User links authentik from their Profile: their primary key.
 LINK_KEY = "doger_link_authentik_to"
+# How the state of such a request to authentik starts. It comes back with the answer, and authlib checks it, so an
+# answer to a link is never taken for one to a sign-in, nor the reverse, whatever other tabs do meanwhile.
+LINK_STATE = "link."
 
 
 def _safe_next(request, url):
@@ -30,8 +34,8 @@ def _safe_next(request, url):
     return reverse("gear:home")
 
 
-def _failed(request, reason, linking=None):
-    if linking is not None and request.user.is_authenticated:
+def _failed(request, reason, linking=False):
+    if linking and request.user.is_authenticated:
         messages.error(request, _("authentik was not linked. %(reason)s") % {"reason": reason})
         return redirect("accounts:profile")
     return render(request, "accounts/sign_in_failed.html", {"reason": reason}, status=400)
@@ -64,7 +68,6 @@ def oidc_start(request):
     if not settings.OIDC_ENABLED:
         return redirect("accounts:login")
     request.session[NEXT_KEY] = _safe_next(request, request.GET.get("next"))
-    request.session.pop(LINK_KEY, None)  # of a link that was given up: this is a sign-in
     return _go_to_authentik(request)
 
 
@@ -77,13 +80,13 @@ def link_authentik(request):
             or request.headers.get("Sec-Fetch-Site") == "cross-site"):
         return redirect("accounts:profile")
     request.session[LINK_KEY] = request.user.pk
-    return _go_to_authentik(request)
+    return _go_to_authentik(request, state=LINK_STATE + secrets.token_urlsafe(32))
 
 
-def _go_to_authentik(request):
+def _go_to_authentik(request, **params):
     redirect_uri = settings.BASE_URL + reverse("accounts:callback")
     try:
-        return oidc.client().authorize_redirect(request, redirect_uri)
+        return oidc.client().authorize_redirect(request, redirect_uri, **params)
     except OAuthError as exc:  # such as an issuer that is not the one expected: see DOGER_OIDC_ISSUER
         logger.error("Sign-in could not start: %s", exc)
         return _failed(request, _("The answer from authentik could not be verified."))
@@ -99,14 +102,14 @@ def callback(request):
     """authentik sends the browser back here, after a sign-in or to link it to a Local User."""
     if not settings.OIDC_ENABLED:
         return redirect("accounts:login")
-    linking = request.session.pop(LINK_KEY, None)
+    linking = request.GET.get("state", "").startswith(LINK_STATE)
     if "error" in request.GET:
         return _failed(request, request.GET.get("error_description") or request.GET["error"], linking)
     try:
         token = oidc.client().authorize_access_token(request)
         claims = token.get("userinfo") or {}
-        if linking is not None:
-            return _finish_linking(request, linking, claims)
+        if linking:
+            return _finish_linking(request, claims)
         user = oidc.provision_user(claims)
     except (OAuthError, ValueError) as exc:
         logger.warning("Sign-in failed: %s", exc)
@@ -120,20 +123,32 @@ def callback(request):
                       {"reason": _("This account is disabled in Doger.")}, status=403)
 
     next_url = request.session.pop(NEXT_KEY, None)
-    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    login(request, user)
     oidc.remember_sign_in(request, token)
     return redirect(_safe_next(request, next_url))
 
 
-def _finish_linking(request, user_pk, claims):
-    if request.user.pk != user_pk:  # signed out meanwhile
+def _identity_taken(owner):
+    """What to do about the User who has this identity already."""
+    if owner.has_password:
+        return _("This authentik account is already linked to another account in Doger. Sign in with it, disconnect "
+                 "authentik on its Profile, then link authentik here again.")
+    if owner.is_local_admin:  # who cannot delete their account from the Profile
+        return _("This authentik account already has its own account in Doger, an admin account. Another admin has to "
+                 "delete it from the admin pages before you can link authentik here.")
+    return _("This authentik account already has its own account in Doger. Sign in with it, download its data if it "
+             "has any, delete that account from its Profile, then link authentik here again.")
+
+
+def _finish_linking(request, claims):
+    if not request.user.is_authenticated or request.user.pk != request.session.get(LINK_KEY):  # signed out meanwhile
         return redirect("accounts:login")
     try:
         oidc.link(request.user, claims)
-    except oidc.IdentityTaken:
-        messages.error(request, _(
-            "This authentik account already has its own account in Doger. Sign in with it, download its data if it "
-            "has any, delete that account from its Profile, then link authentik here again."))
+    except oidc.SessionOver:
+        return redirect("accounts:login")
+    except oidc.IdentityTaken as exc:
+        messages.error(request, _identity_taken(exc.owner))
     else:
         messages.success(request, _("You can now sign in through authentik too."))
     return redirect("accounts:profile")

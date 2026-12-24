@@ -69,6 +69,7 @@ def provision_user(claims):
         )
         user.set_unusable_password()
     _follow(user, claims)
+    user.save()
     return user
 
 
@@ -78,11 +79,18 @@ def _follow(user, claims):
     user.first_name = (claims.get("given_name") or "")[:150]
     user.last_name = (claims.get("family_name") or "")[:150]
     user.display_name = (claims.get("name") or claims.get("preferred_username") or user.username)[:150]
-    user.save()
 
 
 class IdentityTaken(Exception):
-    """This identity in authentik already signs in as another User."""
+    """This identity in authentik already signs in as another User, its owner."""
+
+    def __init__(self, owner):
+        super().__init__(owner.pk)
+        self.owner = owner
+
+
+class SessionOver(Exception):
+    """The User was disabled or deleted, or their password changed, while authentik answered."""
 
 
 @transaction.atomic
@@ -91,10 +99,15 @@ def link(user, claims):
     issuer, subject = claims.get("iss", ""), claims.get("sub", "")
     if not issuer or not subject:
         raise ValueError("ID token has no issuer or subject")
-    if User.objects.filter(oidc_issuer=issuer, oidc_subject=subject).exclude(pk=user.pk).exists():
-        raise IdentityTaken
-    user.oidc_issuer, user.oidc_subject = issuer, subject
-    _follow(user, claims)
+    # Again, now that this transaction is the only one writing: user was read before authentik was asked.
+    current = User.objects.filter(pk=user.pk, is_active=True, password=user.password).first()
+    if current is None:
+        raise SessionOver
+    if owner := User.objects.filter(oidc_issuer=issuer, oidc_subject=subject).exclude(pk=user.pk).first():
+        raise IdentityTaken(owner)
+    current.oidc_issuer, current.oidc_subject = issuer, subject
+    _follow(current, claims)
+    current.save(update_fields=["oidc_issuer", "oidc_subject", "email", "first_name", "last_name", "display_name"])
 
 
 def unlink(user):

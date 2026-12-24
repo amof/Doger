@@ -53,6 +53,17 @@ class User(AbstractUser):
         """Whether this is a Local User. Those who came through authentik have an unusable password."""
         return bool(self.password) and self.has_usable_password()
 
+    @property
+    def is_local_admin(self):
+        """Whether they manage this Doger: the Users page is theirs, and they have no storage limit."""
+        return self.is_superuser
+
+    @property
+    def may_reset_password(self):
+        """With a link. Not the Local Admin, who has the command line; nor who only signs in through authentik,
+        for whom it would be a way in that outlives their removal there."""
+        return self.is_active and self.has_password and not self.is_local_admin
+
 
 def _hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
