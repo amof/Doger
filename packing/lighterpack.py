@@ -91,12 +91,15 @@ def _from_text_cell(text):
 
 def parse(data):
     text = data.decode("utf-8-sig", errors="replace") if isinstance(data, bytes) else data
-    reader = csv.reader(io.StringIO(text))
-    header = [h.strip().lower() for h in next(reader, [])]
+    try:
+        lines = list(csv.reader(io.StringIO(text, newline=None)))  # whatever its line ends
+    except csv.Error:  # not a list of gear, such as a cell larger than csv reads
+        lines = []
+    header = [h.strip().lower() for h in lines[0]] if lines else []
     if header[:len(EXPECTED)] != EXPECTED:
         raise ImportError_(_("This is not a LighterPack CSV export (its columns are different)."))
     rows = []
-    for raw in reader:
+    for raw in lines[1:]:
         if not any(cell.strip() for cell in raw):
             continue
         # Missing cells count as empty; cells past the expected columns are left out.
